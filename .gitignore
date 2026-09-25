@@ -1,0 +1,20 @@
+# kbuild output
+*.o
+*.o.*
+*.ko
+*.ko.*
+*.mod
+*.mod.*
+*.cmd
+.tmp_*
+.*.cmd
+Module.symvers
+modules.order
+*.symvers
+*.order
+
+# editor / tooling
+__pycache__/
+*.pyc
+*.swp
+compile_commands.json
