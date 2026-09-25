@@ -73,28 +73,14 @@ static int send_feature_cmd(struct usb_device *udev, u8 opcode, u8 sub, u16 coun
 	return 0;
 }
 
-static_assert(sizeof(union ajazz_pixel) == 2, "RGB565 pixel must be 16 bits");
-
-/*
- * Quantise 8-bit-per-channel RGB to the panel's 5-6-5 format. Full red plus
- * full blue, the brightest pink the panel can show, is 0xF81F.
- */
-static union ajazz_pixel ajazz_pixel_from_rgb(u8 r, u8 g, u8 b)
-{
-	union ajazz_pixel px = { .raw = 0 };
-
-	px.r = r >> 3;
-	px.g = g >> 2;
-	px.b = b >> 3;
-	return px;
-}
+static_assert(sizeof(ajazz_pixel_t) == 2, "RGB565 pixel must be 16 bits");
 
 /*
  * Build the 33024-byte image payload: a 256-byte header describing one static
  * frame, 32768 bytes of RGB565 pixels, then 0xFF out to 9 whole 4096-byte
  * chunks.
  */
-static void build_solid_frame(u8 *payload, u16 rgb565)
+static void build_solid_frame(u8 *payload, ajazz_pixel_t pixel)
 {
 	struct ajazz_image_header *hdr = (struct ajazz_image_header *)payload;
 	__le16 *pixels = (__le16 *)(payload + DISPLAY_HEADER_SIZE);
@@ -106,7 +92,7 @@ static void build_solid_frame(u8 *payload, u16 rgb565)
 	hdr->frame_delay[0] = 0;	/* 0 = hold, no per-frame delay */
 
 	for (i = 0; i < DISPLAY_PIXEL_COUNT; i++)
-		pixels[i] = cpu_to_le16(rgb565);
+		pixels[i] = cpu_to_le16(pixel);
 }
 
 /* One 4096-byte HID output report on the data pipe (interrupt OUT, EP 0x03). */
@@ -161,9 +147,8 @@ static void read_chunk_ack(struct usb_device *udev)
 	kfree(ack);
 }
 
-int ajazz_display_draw_solid(struct usb_device *udev, u8 r, u8 g, u8 b)
+int ajazz_display_draw_solid(struct usb_device *udev, ajazz_pixel_t pixel)
 {
-	union ajazz_pixel px = ajazz_pixel_from_rgb(r, g, b);
 	u8 *payload;
 	unsigned int sent = 0;
 	int ret;
@@ -172,7 +157,7 @@ int ajazz_display_draw_solid(struct usb_device *udev, u8 r, u8 g, u8 b)
 	if (!payload)
 		return -ENOMEM;
 
-	build_solid_frame(payload, px.raw);
+	build_solid_frame(payload, pixel);
 
 	ret = send_feature_cmd(udev, AJAZZ_OP_START, 0x00, 0);
 	if (ret < 0)
@@ -191,10 +176,8 @@ int ajazz_display_draw_solid(struct usb_device *udev, u8 r, u8 g, u8 b)
 		sent += AJAZZ_DATA_CHUNK_SIZE;
 	}
 
-	pr_info("ajazz_display: %u bytes in %u chunks, rgb(%u,%u,%u) = 0x%04x\n",
-		sent, (unsigned int)DISPLAY_CHUNK_COUNT,
-		(unsigned int)r, (unsigned int)g, (unsigned int)b,
-		(unsigned int)px.raw);
+	pr_info("ajazz_display: %u bytes in %u chunks, pixel 0x%04x\n",
+		sent, (unsigned int)DISPLAY_CHUNK_COUNT, (unsigned int)pixel);
 
 	ret = send_feature_cmd(udev, AJAZZ_OP_SAVE, 0x00, 0);
 	if (ret < 0)

@@ -106,6 +106,8 @@ static int ajazz_probe(struct usb_interface *interface,
 {
 	struct usb_device *udev = interface_to_usbdev(interface);
 	int iface_num = interface->cur_altsetting->desc.bInterfaceNumber;
+	struct ajazz_rgb color;
+	ajazz_pixel_t pixel;
 	int ret;
 
 	/*
@@ -123,16 +125,21 @@ static int ajazz_probe(struct usb_interface *interface,
 		return -EINVAL;
 	}
 
+	color = (struct ajazz_rgb){ .r = (u8)r, .g = (u8)g, .b = (u8)b };
+	pixel = ajazz_pixel_from_rgb(color);
+
 	if (take_data_interface) {
 		ret = ajazz_take_data_interface(interface);
 		if (ret)
 			return ret;
 	}
 
-	dev_info(&interface->dev, "ajazz_display: control interface %d bound\n",
-		 iface_num);
+	dev_info(&interface->dev,
+		 "ajazz_display: control interface %d bound, rgb(%u,%u,%u) = 0x%04x\n",
+		 iface_num, (unsigned int)color.r, (unsigned int)color.g,
+		 (unsigned int)color.b, (unsigned int)pixel);
 
-	ret = ajazz_display_draw_solid(udev, (u8)r, (u8)g, (u8)b);
+	ret = ajazz_display_draw_solid(udev, pixel);
 	if (ret)
 		dev_err(&interface->dev, "ajazz_display: render failed: %d\n",
 			ret);

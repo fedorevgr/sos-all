@@ -37,7 +37,6 @@
 #include <linux/types.h>
 #include <linux/usb.h>
 #include <linux/hid.h>
-#include <asm/byteorder.h>
 
 /* The keyboard spoofs Apple's vendor ID; it is a Sonix OEM design. */
 #define USB_VENDOR_ID_AJAZZ		0x05ac
@@ -71,37 +70,35 @@
 	((DISPLAY_IMAGE_SIZE + AJAZZ_DATA_CHUNK_SIZE - 1) / AJAZZ_DATA_CHUNK_SIZE)
 #define DISPLAY_PAYLOAD_SIZE		(DISPLAY_CHUNK_COUNT * AJAZZ_DATA_CHUNK_SIZE)
 
-/* Sanity: without one of these, the bit order below is undefined. */
-#if !defined(__LITTLE_ENDIAN_BITFIELD) && !defined(__BIG_ENDIAN_BITFIELD)
-#error "no bitfield ordering macro; <asm/byteorder.h> was not pulled in"
-#endif
+/*
+ * A pixel as the panel wants it: RGB565 in a 16-bit word, little-endian on the
+ * wire, so the low byte goes first.
+ *
+ * A plain typedef rather than a bitfield struct on purpose. Bitfield order
+ * inside a storage unit is implementation-defined, and because reading a
+ * bitfield is never a constant expression the layout cannot be asserted at
+ * compile time either -- so a bitfield version would have been unverifiable
+ * code for no gain over one shift expression.
+ */
+typedef u16 ajazz_pixel_t;
+
+/* 8-bit-per-channel colour, the way a caller thinks about it. */
+struct ajazz_rgb {
+	u8 r;
+	u8 g;
+	u8 b;
+};
 
 /*
- * Panel pixel format: RGB565, little-endian on the wire.
- *
- * Bitfield order inside a storage unit is implementation-defined. gcc on a
- * little-endian target gives the first-declared field the least significant
- * bits, so declaring b, g, r lands them on bits 0-4, 5-10 and 11-15, which is
- * exactly the wire layout. That is why the declaration order looks backwards.
- * A big-endian target allocates them the other way round, hence the guard.
- *
- * The layout cannot be checked with static_assert: reading a bitfield is never
- * a constant expression, so the guard above is the only thing keeping this
- * honest. sizeof() can be checked, and is, in display.c.
- *
- * With a u16 base type the union is two bytes with or without __packed; an
- * `unsigned int` base type would silently make it four.
+ * Quantise 8 bits per channel down to the panel's 5-6-5. Full red plus full
+ * blue, the brightest pink the panel can show, is 0xF81F.
  */
-union ajazz_pixel {
-	u16 raw;
-	struct {
-#ifdef __LITTLE_ENDIAN_BITFIELD
-		u16 b:5, g:6, r:5;
-#else
-		u16 r:5, g:6, b:5;
-#endif
-	} __packed;
-} __packed;
+static inline ajazz_pixel_t ajazz_pixel_from_rgb(struct ajazz_rgb c)
+{
+	return ((ajazz_pixel_t)(c.r & 0xf8) << 8) |
+	       ((ajazz_pixel_t)(c.g & 0xfc) << 3) |
+	       (c.b >> 3);
+}
 
 /* HID class request plumbing for the control pipe. */
 #define USB_HID_REPORT_TYPE_FEATURE	0x03

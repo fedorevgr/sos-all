@@ -108,24 +108,25 @@ Pixels are RGB565, little-endian, row-major, top-to-bottom, left-to-right,
 32768 bytes for 128x128. One static frame is 256 + 32768 = 33024 bytes, padded
 with `0xFF` to 9 chunks = 36864 bytes.
 
-In code that pixel is `union ajazz_pixel` in `protocol.h`: a `u16 raw` overlapping
-a 5/6/5 bitfield struct, so a channel can be set by name. Two things about it are
-not obvious and are worth keeping:
+In code that pixel is `ajazz_pixel_t` in `protocol.h`: a typedef for `u16`, the
+RGB565 word as it goes on the wire, little-endian so the low byte goes first.
 
-- Bitfield order inside a storage unit is implementation-defined. gcc on a
-  little-endian target gives the first-declared field the least significant
-  bits, so the fields are declared `b, g, r` to land on bits 0-4, 5-10 and
-  11-15 — the declaration order looks backwards on purpose. A big-endian target
-  allocates them the other way round, hence the `__LITTLE_ENDIAN_BITFIELD`
-  guard.
-- The layout cannot be checked with `static_assert`, because reading a bitfield
-  is never a constant expression. `static_assert(sizeof(union ajazz_pixel) ==
-  2)` is as far as the compiler goes, so the guard is what keeps this correct.
-  Expect no `offsetof`-style proof.
+A bitfield struct was tried and dropped. Bitfield order inside a storage unit is
+implementation-defined, so correctness would depend on an `__LITTLE_ENDIAN_BITFIELD`
+guard, and because reading a bitfield is never a constant expression the layout
+cannot be asserted at compile time either. A typedef plus one shift expression is
+portable and checkable, and compiles to the same instructions.
 
-With a `u16` base type the union is two bytes with or without `__packed`. With an
-`unsigned int` base type it would silently be four. Both forms compile to the
-same shift-and-or sequence, so there is no cost either way.
+`struct ajazz_rgb` holds the colour the way a caller thinks about it, and
+`ajazz_pixel_from_rgb()` — a `static inline` in the same header — quantises it to
+the panel's 5-6-5:
+
+    struct ajazz_rgb color = { .r = 255, .g = 0, .b = 255 };
+    ajazz_pixel_t pixel = ajazz_pixel_from_rgb(color);
+
+    ajazz_display_draw_solid(udev, pixel);
+
+Full red plus full blue, the brightest pink the panel can show, is 0xF81F.
 
 ### Sources
 
@@ -152,8 +153,8 @@ Expect, in order:
 
 ```
 ajazz_display: taking interface 2 over from usbhid
-ajazz_display: control interface 3 bound
-ajazz_display: 36864 bytes in 9 chunks, rgb(255,0,255) = 0xf81f
+ajazz_display: control interface 3 bound, rgb(255,0,255) = 0xf81f
+ajazz_display: 36864 bytes in 9 chunks, pixel 0xf81f
 ajazz_display: frame committed
 ```
 
