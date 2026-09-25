@@ -73,14 +73,20 @@ static int send_feature_cmd(struct usb_device *udev, u8 opcode, u8 sub, u16 coun
 	return 0;
 }
 
+static_assert(sizeof(union ajazz_pixel) == 2, "RGB565 pixel must be 16 bits");
+
 /*
- * Encode 8-bit-per-channel RGB as RGB565: 5 bits red, 6 bits green, 5 bits
- * blue. Full red + full blue, the brightest pink the panel can show, is
- * 0xF81F.
+ * Quantise 8-bit-per-channel RGB to the panel's 5-6-5 format. Full red plus
+ * full blue, the brightest pink the panel can show, is 0xF81F.
  */
-static u16 ajazz_rgb565(u8 r, u8 g, u8 b)
+static union ajazz_pixel ajazz_pixel_from_rgb(u8 r, u8 g, u8 b)
 {
-	return ((u16)(r & 0xf8) << 8) | ((u16)(g & 0xfc) << 3) | (b >> 3);
+	union ajazz_pixel px = { .raw = 0 };
+
+	px.r = r >> 3;
+	px.g = g >> 2;
+	px.b = b >> 3;
+	return px;
 }
 
 /*
@@ -157,7 +163,7 @@ static void read_chunk_ack(struct usb_device *udev)
 
 int ajazz_display_draw_solid(struct usb_device *udev, u8 r, u8 g, u8 b)
 {
-	u16 rgb565 = ajazz_rgb565(r, g, b);
+	union ajazz_pixel px = ajazz_pixel_from_rgb(r, g, b);
 	u8 *payload;
 	unsigned int sent = 0;
 	int ret;
@@ -166,7 +172,7 @@ int ajazz_display_draw_solid(struct usb_device *udev, u8 r, u8 g, u8 b)
 	if (!payload)
 		return -ENOMEM;
 
-	build_solid_frame(payload, rgb565);
+	build_solid_frame(payload, px.raw);
 
 	ret = send_feature_cmd(udev, AJAZZ_OP_START, 0x00, 0);
 	if (ret < 0)
@@ -188,7 +194,7 @@ int ajazz_display_draw_solid(struct usb_device *udev, u8 r, u8 g, u8 b)
 	pr_info("ajazz_display: %u bytes in %u chunks, rgb(%u,%u,%u) = 0x%04x\n",
 		sent, (unsigned int)DISPLAY_CHUNK_COUNT,
 		(unsigned int)r, (unsigned int)g, (unsigned int)b,
-		(unsigned int)rgb565);
+		(unsigned int)px.raw);
 
 	ret = send_feature_cmd(udev, AJAZZ_OP_SAVE, 0x00, 0);
 	if (ret < 0)

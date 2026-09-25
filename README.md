@@ -108,6 +108,25 @@ Pixels are RGB565, little-endian, row-major, top-to-bottom, left-to-right,
 32768 bytes for 128x128. One static frame is 256 + 32768 = 33024 bytes, padded
 with `0xFF` to 9 chunks = 36864 bytes.
 
+In code that pixel is `union ajazz_pixel` in `protocol.h`: a `u16 raw` overlapping
+a 5/6/5 bitfield struct, so a channel can be set by name. Two things about it are
+not obvious and are worth keeping:
+
+- Bitfield order inside a storage unit is implementation-defined. gcc on a
+  little-endian target gives the first-declared field the least significant
+  bits, so the fields are declared `b, g, r` to land on bits 0-4, 5-10 and
+  11-15 — the declaration order looks backwards on purpose. A big-endian target
+  allocates them the other way round, hence the `__LITTLE_ENDIAN_BITFIELD`
+  guard.
+- The layout cannot be checked with `static_assert`, because reading a bitfield
+  is never a constant expression. `static_assert(sizeof(union ajazz_pixel) ==
+  2)` is as far as the compiler goes, so the guard is what keeps this correct.
+  Expect no `offsetof`-style proof.
+
+With a `u16` base type the union is two bytes with or without `__packed`. With an
+`unsigned int` base type it would silently be four. Both forms compile to the
+same shift-and-or sequence, so there is no cost either way.
+
 ### Sources
 
 | Project | Why it matters |
