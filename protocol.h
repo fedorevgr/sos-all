@@ -80,7 +80,25 @@
  * compile time either -- so a bitfield version would have been unverifiable
  * code for no gain over one shift expression.
  */
+#define RED_BITS 5
+#define GREEN_BITS 6
+#define BLUE_BITS 5
+
+#define RED_OFFSET (GREEN_BITS + BLUE_BITS)
+#define GREEN_OFFSET (BLUE_BITS)
+#define BLUE_OFFSET (0)
+
+#define MASK_5        GENMASK(4, 0)
+#define MASK_6        GENMASK(5, 0)
+
 typedef u16 ajazz_pixel_t;
+
+#define RED_SHIFT(c)  ((ajazz_pixel_t)(c & MASK_5) << RED_OFFSET)
+#define GREEN_SHIFT(c) ((ajazz_pixel_t)(c & MASK_6) << GREEN_OFFSET)
+#define BLUE_SHIFT(c) ((ajazz_pixel_t)(c & MASK_5) << BLUE_OFFSET)
+
+
+// #asserteq ((RED_BITS + GREEN_BITS + BLUE_BITS) == sizeof(ajazz_pixel_t))
 
 /* 8-bit-per-channel colour, the way a caller thinks about it. */
 struct ajazz_rgb {
@@ -95,9 +113,7 @@ struct ajazz_rgb {
  */
 static inline ajazz_pixel_t ajazz_pixel_from_rgb(struct ajazz_rgb c)
 {
-	return ((ajazz_pixel_t)(c.r & 0xf8) << 8) |
-	       ((ajazz_pixel_t)(c.g & 0xfc) << 3) |
-	       (c.b >> 3);
+	return RED_SHIFT(c.r) | GREEN_SHIFT(c.g) | BLUE_SHIFT(c.b);
 }
 
 /* HID class request plumbing for the control pipe. */

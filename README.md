@@ -41,10 +41,12 @@ That is why this driver exists. usbhid leaves the interface unbound, there is
 no hidraw node for it, and userspace cannot reach the control pipe on its own.
 
 Interface 2, by contrast, is claimed by usbhid (via hid-apple, which binds on
-the Apple VID alone). The probe detaches it and claims it, because the
-per-chunk status report we have to read would otherwise be consumed by
-usbhid's input polling. `needs_binding` is set so the USB core hands the
-interface back to usbhid once this driver goes away.
+the Apple VID alone). The probe detaches it and claims it for the duration of a
+single upload, because the per-chunk status report we have to read would
+otherwise be consumed by usbhid's input polling. It is released as soon as the
+chunks are out and handed back with `device_attach()`. Clearing the binding is
+not self-healing: the only caller of `usb_unbind_and_rebind_marked_interfaces()`
+is the hub reset path, so a `needs_binding` flag is never acted on here.
 
 **Only the wired link works.** The 2.4 GHz receiver exposes 32- and 64-byte
 vendor interfaces with no 4096-byte output report, so the image path is
@@ -152,7 +154,7 @@ sudo rmmod ajazz_display
 Expect, in order:
 
 ```
-ajazz_display: taking interface 2 over from usbhid
+ajazz_display: taking interface 2 from usbhid
 ajazz_display: control interface 3 bound, rgb(255,0,255) = 0xf81f
 ajazz_display: 36864 bytes in 9 chunks, pixel 0xf81f
 ajazz_display: frame committed
@@ -186,6 +188,31 @@ naming the three values, before the data interface is touched.
 Channels are quantised to 5-6-5 bits, which is all the panel shows: `rgb(255,
 8, 8)` and `rgb(255, 15, 15)` are the same pixels. If the image appears but
 the colours are wrong, the byte order is the suspect, not the arithmetic.
+
+## Pitfalls found on hardware
+
+Both of these cost a debugging session, so they are written down.
+
+- **`-EAGAIN` (-11) from `usb_control_msg()` means the transfer buffer is on the
+  kernel stack.** `usb_hcd_map_urb_for_dma()` refuses to DMA-map it:
+
+      } else if (object_is_on_stack(urb->transfer_buffer)) {
+              WARN_ONCE(1, "transfer buffer is on stack\n");
+              ret = -EAGAIN;
+      }
+
+  Every buffer handed to `usb_control_msg()` or `usb_interrupt_msg()` here is
+  `kmalloc`ed for exactly that reason. The original version passed a stack
+  `struct ajazz_cmd_packet`, which failed on the very first transfer before a
+  single byte was sent. `dmesg | grep "on stack"` finds the warning.
+
+- **`needs_binding` does not rebind anything on its own.**
+  `usb_driver_release_interface()` clears the binding and nothing further
+  happens; the flag is only read by the hub's reset path
+  (`usb_unbind_and_rebind_marked_interfaces()` has one caller, in
+  `drivers/usb/core/hub.c`). An interface released this way sits driverless, and
+  its hidraw node never comes back. Use `device_attach()`, which is what the
+  sysfs `bind` attribute does.
 
 ## Open questions
 

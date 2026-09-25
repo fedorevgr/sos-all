@@ -24,16 +24,36 @@ static_assert(DISPLAY_CHUNK_COUNT == 9, "33024 rounded up to 4096-byte chunks");
  */
 static int send_feature_cmd(struct usb_device *udev, u8 opcode, u8 sub, u16 count)
 {
-	struct ajazz_cmd_packet cmd;
+	struct ajazz_cmd_packet *cmd;
 	u8 *rsp;
 	int ret;
 
-	memset(&cmd, 0, sizeof(cmd));
-	cmd.prefix = AJAZZ_CMD_PREFIX;
-	cmd.opcode = opcode;
-	cmd.subcommand = sub;
-	cmd.count_lo = count & 0xff;
-	cmd.count_hi = (count >> 8) & 0xff;
+	/*
+	 * Heap, not stack. The transfer buffer is handed to the HCD for DMA
+	 * mapping, and usb_hcd_map_urb_for_dma() refuses a buffer that lives on
+	 * the kernel stack:
+	 *
+	 *	if (object_is_on_stack(urb->transfer_buffer)) {
+	 *		WARN_ONCE(1, "transfer buffer is on stack\n");
+	 *		ret = -EAGAIN;
+	 *	}
+	 *
+	 * so a stack struct comes back as -EAGAIN (-11) on the first transfer
+	 * and nothing is ever sent. kmalloc memory is DMA-safe.
+	 */
+	cmd = kmalloc(sizeof(*cmd), GFP_KERNEL);
+	rsp = kmalloc(AJAZZ_ACK_SIZE, GFP_KERNEL);
+	if (!cmd || !rsp) {
+		ret = -ENOMEM;
+		goto out;
+	}
+
+	memset(cmd, 0, sizeof(*cmd));
+	cmd->prefix = AJAZZ_CMD_PREFIX;
+	cmd->opcode = opcode;
+	cmd->subcommand = sub;
+	cmd->count_lo = count & 0xff;
+	cmd->count_hi = (count >> 8) & 0xff;
 
 	ret = usb_control_msg(udev,
 			      usb_sndctrlpipe(udev, 0),
@@ -41,36 +61,37 @@ static int send_feature_cmd(struct usb_device *udev, u8 opcode, u8 sub, u16 coun
 			      USB_REQ_TYPE_FEATURE_SET,
 			      USB_REQ_VALUE_FEATURE,
 			      AJAZZ_INTERFACE_CONTROL,
-			      &cmd,
-			      sizeof(cmd),
+			      cmd,
+			      sizeof(*cmd),
 			      USB_TIMEOUT_MS);
 	if (ret < 0) {
 		pr_err("ajazz_display: SET_REPORT opcode 0x%02x failed: %d\n",
 		       opcode, ret);
-		return ret;
+		goto out;
 	}
 
 	msleep(AJAZZ_CMD_DELAY_MS);
 
-	rsp = kmalloc(AJAZZ_ACK_SIZE, GFP_KERNEL);
-	if (rsp) {
-		ret = usb_control_msg(udev,
-				      usb_rcvctrlpipe(udev, 0),
-				      HID_REQ_GET_REPORT,
-				      USB_REQ_TYPE_FEATURE_GET,
-				      USB_REQ_VALUE_FEATURE,
-				      AJAZZ_INTERFACE_CONTROL,
-				      rsp,
-				      AJAZZ_ACK_SIZE,
-				      AJAZZ_ACK_TIMEOUT_MS);
-		if (ret < 0)
-			pr_debug("ajazz_display: handshake after 0x%02x: %d\n",
-				 opcode, ret);
-		kfree(rsp);
-	}
+	ret = usb_control_msg(udev,
+			      usb_rcvctrlpipe(udev, 0),
+			      HID_REQ_GET_REPORT,
+			      USB_REQ_TYPE_FEATURE_GET,
+			      USB_REQ_VALUE_FEATURE,
+			      AJAZZ_INTERFACE_CONTROL,
+			      rsp,
+			      AJAZZ_ACK_SIZE,
+			      AJAZZ_ACK_TIMEOUT_MS);
+	if (ret < 0)
+		pr_debug("ajazz_display: handshake after 0x%02x: %d\n",
+			 opcode, ret);
 
 	msleep(AJAZZ_CMD_DELAY_MS);
-	return 0;
+	ret = 0;
+
+out:
+	kfree(cmd);
+	kfree(rsp);
+	return ret;
 }
 
 static_assert(sizeof(ajazz_pixel_t) == 2, "RGB565 pixel must be 16 bits");
