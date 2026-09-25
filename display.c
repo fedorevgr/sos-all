@@ -74,11 +74,21 @@ static int send_feature_cmd(struct usb_device *udev, u8 opcode, u8 sub, u16 coun
 }
 
 /*
+ * Encode 8-bit-per-channel RGB as RGB565: 5 bits red, 6 bits green, 5 bits
+ * blue. Full red + full blue, the brightest pink the panel can show, is
+ * 0xF81F.
+ */
+static u16 ajazz_rgb565(u8 r, u8 g, u8 b)
+{
+	return ((u16)(r & 0xf8) << 8) | ((u16)(g & 0xfc) << 3) | (b >> 3);
+}
+
+/*
  * Build the 33024-byte image payload: a 256-byte header describing one static
  * frame, 32768 bytes of RGB565 pixels, then 0xFF out to 9 whole 4096-byte
  * chunks.
  */
-static void build_pink_frame(u8 *payload)
+static void build_solid_frame(u8 *payload, u16 rgb565)
 {
 	struct ajazz_image_header *hdr = (struct ajazz_image_header *)payload;
 	__le16 *pixels = (__le16 *)(payload + DISPLAY_HEADER_SIZE);
@@ -90,7 +100,7 @@ static void build_pink_frame(u8 *payload)
 	hdr->frame_delay[0] = 0;	/* 0 = hold, no per-frame delay */
 
 	for (i = 0; i < DISPLAY_PIXEL_COUNT; i++)
-		pixels[i] = cpu_to_le16(COLOR_PINK_RGB565);
+		pixels[i] = cpu_to_le16(rgb565);
 }
 
 /* One 4096-byte HID output report on the data pipe (interrupt OUT, EP 0x03). */
@@ -145,8 +155,9 @@ static void read_chunk_ack(struct usb_device *udev)
 	kfree(ack);
 }
 
-int ajazz_display_fill_pink(struct usb_device *udev)
+int ajazz_display_draw_solid(struct usb_device *udev, u8 r, u8 g, u8 b)
 {
+	u16 rgb565 = ajazz_rgb565(r, g, b);
 	u8 *payload;
 	unsigned int sent = 0;
 	int ret;
@@ -155,7 +166,7 @@ int ajazz_display_fill_pink(struct usb_device *udev)
 	if (!payload)
 		return -ENOMEM;
 
-	build_pink_frame(payload);
+	build_solid_frame(payload, rgb565);
 
 	ret = send_feature_cmd(udev, AJAZZ_OP_START, 0x00, 0);
 	if (ret < 0)
@@ -174,14 +185,16 @@ int ajazz_display_fill_pink(struct usb_device *udev)
 		sent += AJAZZ_DATA_CHUNK_SIZE;
 	}
 
-	pr_info("ajazz_display: %u bytes in %u chunks\n",
-		sent, (unsigned int)DISPLAY_CHUNK_COUNT);
+	pr_info("ajazz_display: %u bytes in %u chunks, rgb(%u,%u,%u) = 0x%04x\n",
+		sent, (unsigned int)DISPLAY_CHUNK_COUNT,
+		(unsigned int)r, (unsigned int)g, (unsigned int)b,
+		(unsigned int)rgb565);
 
 	ret = send_feature_cmd(udev, AJAZZ_OP_SAVE, 0x00, 0);
 	if (ret < 0)
 		goto out;
 
-	pr_info("ajazz_display: pink frame committed\n");
+	pr_info("ajazz_display: frame committed\n");
 
 out:
 	kfree(payload);

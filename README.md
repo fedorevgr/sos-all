@@ -1,18 +1,19 @@
 # ajazz_display
 
 Out-of-tree Linux USB driver for the TFT panel on the Ajazz AK832 Pro
-(Sonix SN32F299 family). On probe it draws a solid pink frame on the panel.
+(Sonix SN32F299 family). On probe it fills the 128x128 panel with one solid
+colour chosen from the module parameters `r`, `g`, `b`.
 
-Module `ajazz_display`, version 0.4, GPL.
+Module `ajazz_display`, version 0.5, GPL.
 
 ## Status
 
 Builds clean against 7.2.3-arch1-3 (`make`, no warnings at `W=1`).
 
-**The image upload path has not been run on hardware yet.** The protocol below
-is taken from four independent reverse-engineering projects and cross-checked
-against this machine's USB descriptors, but the actual byte sequence has not
-been exercised. Test it with `tools/ajazz_upload.py` first — see Testing.
+**The image upload path has not been exercised on hardware yet.** The protocol
+below comes from four independent reverse-engineering projects and is
+cross-checked against this machine's USB descriptors, but the byte sequence has
+not been run. Load it and watch `dmesg`.
 
 ## USB layout
 
@@ -119,44 +120,52 @@ with `0xFF` to 9 chunks = 36864 bytes.
 Where they disagree, this driver follows aks075 (the decompile plus capture).
 The disagreements are documented in `ajazz-ak820-config/docs/protocol-notes.md`.
 
-## Build
+## Build and load
 
 ```
-make            # builds ajazz_display.ko against the running kernel
-make clean
+make
+sudo insmod ajazz_display.ko
+dmesg | tail
+sudo rmmod ajazz_display
+```
+
+Expect, in order:
+
+```
+ajazz_display: taking interface 2 over from usbhid
+ajazz_display: control interface 3 bound
+ajazz_display: 36864 bytes in 9 chunks, rgb(255,0,255) = 0xf81f
+ajazz_display: frame committed
 ```
 
 Needs the matching kernel headers. clang cannot build this against a gcc-built
 kernel tree; use gcc.
 
-## Testing
+## Parameters
 
-Load the module:
+| Parameter | Default | Meaning |
+|---|---|---|
+| `r` | 255 | red channel, 0-255 |
+| `g` | 0 | green channel, 0-255 |
+| `b` | 255 | blue channel, 0-255 |
+| `take_data_interface` | Y | claim interface 2 from usbhid; `N` binds the control pipe only |
 
-```
-sudo insmod ajazz_display.ko
-dmesg | tail
-```
-
-Expect `taking interface 2 over from usbhid`, then `36864 bytes in 9 chunks`,
-then `pink frame committed`.
-
-If the panel stays dark, test the protocol in userspace before suspecting the
-driver — that is what `tools/ajazz_upload.py` is for. It drives the same two
-interfaces through libusb, prints every acknowledgement the device returns,
-and restores the kernel drivers on the way out:
+The colour is a load-time parameter, so change it by reloading:
 
 ```
-sudo ./tools/ajazz_upload.py --list
-sudo ./tools/ajazz_upload.py --color f81f
-sudo ./tools/ajazz_upload.py --raw frame.rgb565   # 128x128 RGB565, 32768 bytes
+sudo insmod ajazz_display.ko r=255 g=0   b=0      # red
+sudo insmod ajazz_display.ko r=0   g=255 b=0      # green
+sudo insmod ajazz_display.ko r=0   g=0   b=255    # blue
+sudo insmod ajazz_display.ko r=255 g=255 b=255    # white
+sudo insmod ajazz_display.ko r=0   g=0   b=0      # black
 ```
 
-Module parameter:
+Out-of-range values are rejected in `probe` with `-EINVAL` and a message
+naming the three values, before the data interface is touched.
 
-```
-sudo insmod ajazz_display.ko take_data_interface=N   # control pipe only
-```
+Channels are quantised to 5-6-5 bits, which is all the panel shows: `rgb(255,
+8, 8)` and `rgb(255, 15, 15)` are the same pixels. If the image appears but
+the colours are wrong, the byte order is the suspect, not the arithmetic.
 
 ## Open questions
 
@@ -172,11 +181,12 @@ sudo insmod ajazz_display.ko take_data_interface=N   # control pipe only
 3. **The `0xF0` FINISH packet.** Omitted here. If images appear but do not
    survive a power cycle, try adding it.
 
-4. **Rendering still happens in `probe`.** The full upload is roughly 9 chunks
-   plus 9 ACKs plus three control round trips, on the USB probe workqueue. It
-   should move to its own workqueue; that needs `cancel_work_sync` handling on
+4. **Rendering still happens in `probe`.** The upload is 9 chunks plus 9 ACKs
+   plus three control round trips, run on the USB probe workqueue. It should
+   move to its own workqueue; that needs `cancel_work_sync` handling on
    disconnect, so it wants hardware to test against.
 
-5. **Resolution independent of colour depth.** Colour is assumed RGB565
-   little-endian. If the picture appears but the colours are wrong, the byte
-   order is the suspect, not the geometry.
+5. **Colour change requires a reload.** A `module_param_cb` that redraws in
+   place would be nicer than insmod/rmmod per colour, but it means holding a
+   `usb_device` reference across calls, which is worth doing only once the
+   upload itself is confirmed.

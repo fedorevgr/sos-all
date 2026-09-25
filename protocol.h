@@ -70,9 +70,6 @@
 	((DISPLAY_IMAGE_SIZE + AJAZZ_DATA_CHUNK_SIZE - 1) / AJAZZ_DATA_CHUNK_SIZE)
 #define DISPLAY_PAYLOAD_SIZE		(DISPLAY_CHUNK_COUNT * AJAZZ_DATA_CHUNK_SIZE)
 
-/* RGB565, little-endian on the wire. 0xF81F is full red + full blue. */
-#define COLOR_PINK_RGB565		0xF81F
-
 /* HID class request plumbing for the control pipe. */
 #define USB_HID_REPORT_TYPE_FEATURE	0x03
 

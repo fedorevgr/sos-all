@@ -8,7 +8,28 @@
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("IU7 Student");
 MODULE_DESCRIPTION("Ajazz AK832 Pro USB Display Controller");
-MODULE_VERSION("0.4");
+MODULE_VERSION("0.5");
+
+/*
+ * Colour to fill the panel with, changed by reloading the module:
+ *
+ *	sudo insmod ajazz_display.ko r=255 g=0 b=0     red
+ *	sudo insmod ajazz_display.ko r=0 g=255 b=0     green
+ *	sudo insmod ajazz_display.ko r=0 g=0 b=255     blue
+ *
+ * The default is full red plus full blue, the brightest pink the RGB565 panel
+ * can show (0xF81F).
+ */
+static unsigned int r = 255;
+static unsigned int g = 0;
+static unsigned int b = 255;
+
+module_param(r, uint, 0444);
+MODULE_PARM_DESC(r, "Red channel, 0-255 (default 255)");
+module_param(g, uint, 0444);
+MODULE_PARM_DESC(g, "Green channel, 0-255 (default 0)");
+module_param(b, uint, 0444);
+MODULE_PARM_DESC(b, "Blue channel, 0-255 (default 255)");
 
 static bool take_data_interface = true;
 module_param(take_data_interface, bool, 0644);
@@ -95,6 +116,13 @@ static int ajazz_probe(struct usb_interface *interface,
 	if (iface_num != AJAZZ_INTERFACE_CONTROL)
 		return -ENODEV;
 
+	if (r > 255 || g > 255 || b > 255) {
+		dev_err(&interface->dev,
+			"ajazz_display: r, g and b must each be 0-255, got %u/%u/%u\n",
+			r, g, b);
+		return -EINVAL;
+	}
+
 	if (take_data_interface) {
 		ret = ajazz_take_data_interface(interface);
 		if (ret)
@@ -104,7 +132,7 @@ static int ajazz_probe(struct usb_interface *interface,
 	dev_info(&interface->dev, "ajazz_display: control interface %d bound\n",
 		 iface_num);
 
-	ret = ajazz_display_fill_pink(udev);
+	ret = ajazz_display_draw_solid(udev, (u8)r, (u8)g, (u8)b);
 	if (ret)
 		dev_err(&interface->dev, "ajazz_display: render failed: %d\n",
 			ret);
