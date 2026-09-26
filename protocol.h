@@ -34,6 +34,8 @@
 #ifndef _AJAZZ_PROTOCOL_H
 #define _AJAZZ_PROTOCOL_H
 
+#include <linux/bits.h>
+#include <linux/build_bug.h>
 #include <linux/types.h>
 #include <linux/usb.h>
 #include <linux/hid.h>
@@ -88,17 +90,10 @@
 #define GREEN_OFFSET (BLUE_BITS)
 #define BLUE_OFFSET (0)
 
-#define MASK_5        GENMASK(4, 0)
-#define MASK_6        GENMASK(5, 0)
-
 typedef u16 ajazz_pixel_t;
 
-#define RED_SHIFT(c)  ((ajazz_pixel_t)(c & MASK_5) << RED_OFFSET)
-#define GREEN_SHIFT(c) ((ajazz_pixel_t)(c & MASK_6) << GREEN_OFFSET)
-#define BLUE_SHIFT(c) ((ajazz_pixel_t)(c & MASK_5) << BLUE_OFFSET)
-
-
-// #asserteq ((RED_BITS + GREEN_BITS + BLUE_BITS) == sizeof(ajazz_pixel_t))
+static_assert((RED_BITS + GREEN_BITS + BLUE_BITS) == 8 * sizeof(ajazz_pixel_t),
+	      "5-6-5 must fill the pixel word exactly");
 
 /* 8-bit-per-channel colour, the way a caller thinks about it. */
 struct ajazz_rgb {
@@ -108,12 +103,27 @@ struct ajazz_rgb {
 };
 
 /*
- * Quantise 8 bits per channel down to the panel's 5-6-5. Full red plus full
- * blue, the brightest pink the panel can show, is 0xF81F.
+ * Quantise 8 bits per channel down to the panel's 5-6-5.
+ *
+ * Full red plus full blue, the brightest pink the panel can show, is 0xF81F.
+ * The input is scaled across the channel, not masked into it: an earlier
+ * version of this took the low 5 or 6 bits of the channel and shifted them
+ * into place, which happens to be right for the extremes 0 and 255 -- all the
+ * module parameters it was ever fed -- and silently renders rgb(128, 128, 128)
+ * as black.
  */
+static inline u8 ajazz_quantise(u8 value, u8 bits)
+{
+	u16 max = GENMASK(bits - 1, 0);
+
+	return (u8)(((u16)value * max + 127) / 255);
+}
+
 static inline ajazz_pixel_t ajazz_pixel_from_rgb(struct ajazz_rgb c)
 {
-	return RED_SHIFT(c.r) | GREEN_SHIFT(c.g) | BLUE_SHIFT(c.b);
+	return (ajazz_pixel_t)ajazz_quantise(c.r, RED_BITS) << RED_OFFSET |
+	       (ajazz_pixel_t)ajazz_quantise(c.g, GREEN_BITS) << GREEN_OFFSET |
+	       (ajazz_pixel_t)ajazz_quantise(c.b, BLUE_BITS) << BLUE_OFFSET;
 }
 
 /* HID class request plumbing for the control pipe. */
