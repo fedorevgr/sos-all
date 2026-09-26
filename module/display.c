@@ -95,25 +95,37 @@ out:
 }
 
 static_assert(sizeof(ajazz_pixel_t) == 2, "RGB565 pixel must be 16 bits");
+static_assert(DISPLAY_FRAME_SIZE == DISPLAY_PIXEL_COUNT * sizeof(ajazz_pixel_t),
+	      "the frame buffer is one pixel per 16-bit word");
 
 /*
- * Build the 33024-byte image payload: a 256-byte header describing one static
- * frame, 32768 bytes of RGB565 pixels, then 0xFF out to 9 whole 4096-byte
- * chunks.
+ * Wrap one caller-supplied 32768-byte RGB565 frame into the payload the panel
+ * expects: 0xFF everywhere, then the 256-byte header describing a single static
+ * frame, then the pixels. @payload is DISPLAY_PAYLOAD_SIZE bytes and @rgb565
+ * DISPLAY_FRAME_SIZE.
  */
-static void build_solid_frame(u8 *payload, ajazz_pixel_t pixel)
+void ajazz_frame_fill(u8 *payload, const u8 *rgb565)
 {
 	struct ajazz_image_header *hdr = (struct ajazz_image_header *)payload;
-	__le16 *pixels = (__le16 *)(payload + DISPLAY_HEADER_SIZE);
-	unsigned int i;
 
 	memset(payload, 0xFF, DISPLAY_PAYLOAD_SIZE);
 
 	hdr->frame_count = 1;		/* static image, not an animation */
 	hdr->frame_delay[0] = 0;	/* 0 = hold, no per-frame delay */
 
-	for (i = 0; i < DISPLAY_PIXEL_COUNT; i++)
-		pixels[i] = cpu_to_le16(pixel);
+	memcpy(payload + DISPLAY_HEADER_SIZE, rgb565, DISPLAY_FRAME_SIZE);
+}
+
+/*
+ * Copy a complete caller-supplied image (its own header plus pixels,
+ * DISPLAY_IMAGE_SIZE bytes) and pad with 0xFF out to whole chunks. This is the
+ * animated case: the caller owns the frame table, so the module stays out of
+ * the timing policy.
+ */
+void ajazz_image_pad(u8 *payload, const u8 *image)
+{
+	memset(payload, 0xFF, DISPLAY_PAYLOAD_SIZE);
+	memcpy(payload, image, DISPLAY_IMAGE_SIZE);
 }
 
 /* One 4096-byte HID output report on the data pipe (interrupt OUT, EP 0x03). */
@@ -168,45 +180,35 @@ static void read_chunk_ack(struct usb_device *udev)
 	kfree(ack);
 }
 
-int ajazz_display_draw_solid(struct usb_device *udev, ajazz_pixel_t pixel)
+int ajazz_display_upload(struct usb_device *udev, const u8 *payload)
 {
-	u8 *payload;
 	unsigned int sent = 0;
 	int ret;
 
-	payload = kmalloc(DISPLAY_PAYLOAD_SIZE, GFP_KERNEL);
-	if (!payload)
-		return -ENOMEM;
-
-	build_solid_frame(payload, pixel);
-
 	ret = send_feature_cmd(udev, AJAZZ_OP_START, 0x00, 0);
 	if (ret < 0)
-		goto out;
+		return ret;
 
 	ret = send_feature_cmd(udev, AJAZZ_OP_IMAGE_CFG, AJAZZ_IMAGE_CFG_SUB,
 			       DISPLAY_CHUNK_COUNT);
 	if (ret < 0)
-		goto out;
+		return ret;
 
 	while (sent < DISPLAY_PAYLOAD_SIZE) {
 		ret = send_data_chunk(udev, payload + sent);
 		if (ret < 0)
-			goto out;
+			return ret;
 		read_chunk_ack(udev);
 		sent += AJAZZ_DATA_CHUNK_SIZE;
 	}
 
-	pr_info("ajazz_display: %u bytes in %u chunks, pixel 0x%04x\n",
-		sent, (unsigned int)DISPLAY_CHUNK_COUNT, (unsigned int)pixel);
+	pr_debug("ajazz_display: %u bytes in %u chunks sent\n",
+		 sent, (unsigned int)DISPLAY_CHUNK_COUNT);
 
 	ret = send_feature_cmd(udev, AJAZZ_OP_SAVE, 0x00, 0);
 	if (ret < 0)
-		goto out;
+		return ret;
 
-	pr_info("ajazz_display: frame committed\n");
-
-out:
-	kfree(payload);
-	return ret;
+	pr_debug("ajazz_display: frame committed\n");
+	return 0;
 }

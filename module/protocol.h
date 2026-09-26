@@ -10,8 +10,12 @@
  *
  * Interface 3 declares no IN endpoint, so usbhid refuses it
  * ("usbhid 6-6:1.3: couldn't find an input interrupt endpoint") and it is left
- * unbound. That is why this driver exists: there is no hidraw node for the
- * control pipe and userspace cannot drive it.
+ * unbound, so there is no hidraw node for the control pipe. libusb can still
+ * claim it after detaching whatever holds it -- cli/ajazz_upload.py does
+ * exactly that -- but then every frame is driven from ring 3 with the kernel
+ * out of the loop, and the per-chunk status report on interface 2 races
+ * usbhid's input polling. This driver keeps both pipes under one privileged
+ * owner instead, and exposes one character device to user space.
  *
  * Wire protocol cross-checked against four independent implementations:
  *   aar-rafi/aks075-linux               Ghidra decompile of the vendor's
@@ -49,6 +53,14 @@
 /* Interface 2: image data pipe. Usage page 0xFF68, 4096-byte output report. */
 #define AJAZZ_INTERFACE_DATA		2
 
+/*
+ * The wired keyboard declares interfaces 0-3. The 2.4 GHz receiver shares the
+ * VID/PID and declares five, none of them carrying the 4096-byte output report,
+ * so its interface count is what tells the two apart without parsing the HID
+ * report descriptor. cli/ajazz_upload.py picks the device the same way.
+ */
+#define AJAZZ_INTERFACES_WIRED		4
+
 #define AJAZZ_EP_DATA_OUT		0x03	/* interrupt OUT, interface 2 */
 #define AJAZZ_EP_DATA_IN		0x84	/* interrupt IN,  interface 2 (chunk ACK) */
 
@@ -75,6 +87,11 @@
 /*
  * A pixel as the panel wants it: RGB565 in a 16-bit word, little-endian on the
  * wire, so the low byte goes first.
+ *
+ * Since rendering moved to user space, the byte stream written to
+ * /dev/ajazz_display is already in this form and the module no longer converts
+ * anything. ajazz_pixel_from_rgb() stays as the reference conversion, and
+ * cli/ajazz_solid.py carries a copy of it, so the two agree by construction.
  *
  * A plain typedef rather than a bitfield struct on purpose. Bitfield order
  * inside a storage unit is implementation-defined, and because reading a
