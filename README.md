@@ -1,19 +1,101 @@
 # ajazz_display
 
 Out-of-tree Linux USB driver for the TFT panel on the Ajazz AK832 Pro
-(Sonix SN32F299 family). On probe it fills the 128x128 panel with one solid
-colour chosen from the module parameters `r`, `g`, `b`.
+(Sonix SN32F299 family). It exposes the panel as `/dev/ajazz_display`, and any
+process that writes one 128x128 RGB565 frame to it gets that frame on the
+display.
 
-Module `ajazz_display`, version 0.5, GPL.
+Module `ajazz_display`, version 0.6, GPL.
 
 ## Status
 
-Builds clean against 7.2.3-arch1-3 (`make`, no warnings at `W=1`).
+v0.5 built clean against 7.2.3-arch1-3 (`make`, no warnings at `W=1`).
 
-**The image upload path has not been exercised on hardware yet.** The protocol
-below comes from four independent reverse-engineering projects and is
-cross-checked against this machine's USB descriptors, but the byte sequence has
-not been run. Load it and watch `dmesg`.
+**The v0.6 character-device rework has not been compiled or run yet**, and the
+image upload path itself has not been exercised on hardware in either version.
+The protocol below comes from four independent reverse-engineering projects and
+is cross-checked against this machine's USB descriptors, but the byte sequence
+has not been run. Load it and watch `dmesg`.
+
+## Layout
+
+```
+Makefile          build entry point: make, make clean, make check
+module/           the kernel module: main.c (char device, lifecycle),
+                  display.c (USB transport), protocol.h (wire format),
+                  its own kbuild Makefile
+cli/              development tools run by hand during bring-up
+daemon/           the renderer -- not written yet, read daemon/README.md first
+docs/             sequence diagrams and design notes, indexed by docs/README.md
+```
+
+What goes where: ring-0 code in `module/`, tools a human runs during bring-up in
+`cli/`, the renderer in `daemon/`, and explanations, sequences and open
+questions in `docs/`. The module builds to `module/ajazz_display.ko`. This file
+stays the single entry point rather than turning into a manual; the detail lives
+in the per-directory READMEs.
+
+## Architecture: mechanism in ring 0, policy in ring 3
+
+The module owns the two USB pipes and nothing else. It claims the control
+interface, streams bytes to the panel, and reads back the per-chunk status the
+firmware waits for. It does not draw, does not format text, does not know what a
+font is, and does not read system metrics.
+
+Everything about what the panel *shows* -- colours, layout, refresh interval --
+is decided in user space and arrives through the character device. The split
+follows the usual mechanism/policy line: rendering changes constantly and is
+where the bugs are, and a bad pointer there should be a `SIGSEGV` in an
+unprivileged process, not a kernel panic.
+
+```
+        user space                          kernel space
+  ┌───────────────────────┐          ┌──────────────────────────────┐
+  │ renderer / daemon     │          │ ajazz_display                │
+  │  - reads /proc/stat,  │          │  - claims interface 3 (EP0   │
+  │    /proc/meminfo      │          │    feature reports) and 2    │
+  │  - rasterises text    │          │  - 4096-byte chunk streaming │
+  │    into 128x128 RGB565│          │  - per-chunk status read     │
+  │  - write(32768 bytes) ├─────────►│  - wraps in header + padding │
+  └───────────────────────┘  /dev/   │  - START/IMAGE_CFG/SAVE      │
+                             ajazz_  └──────────────────────────────┘
+                             display
+```
+
+Note what is *not* in the kernel: the metrics. `/proc/stat` already reports
+`procs_running` and `procs_blocked`, `/proc/meminfo` the memory figures, and
+`/proc/loadavg` the load. Walking `task_struct` under RCU to recompute what
+procfs publishes is exactly the policy-in-ring-0 mistake this split avoids, so
+the renderer opens those files itself.
+
+### Interface: `/dev/ajazz_display`
+
+A `miscdevice`, so the node appears without a manual `mknod`. Mode 0600: opening
+it needs root, and there is no `chown` hook yet (a udev rule is the usual fix if
+that becomes annoying).
+
+| Operation | Behaviour |
+|---|---|
+| `open()` | `-ENODEV` if no panel is present, `-EBUSY` if another process already has it. On success it claims interface 2 from usbhid and holds it until `release()`. |
+| `write()` | Exactly `32768` bytes (`DISPLAY_FRAME_SIZE`) of little-endian RGB565, row-major, top-to-bottom: one complete static frame. `33024` bytes (`DISPLAY_IMAGE_SIZE`) are also accepted -- a complete image including its own 256-byte header, for animations. Anything else is `-EINVAL`. Returns the byte count once the frame is committed. |
+| `release()` | Hands interface 2 back to usbhid. |
+
+The write blocks for the duration of the upload: six command delays plus nine
+per-chunk status reads, so roughly 1-4 s per frame. That is a property of the
+firmware handshake, not of this interface, and it is the reason refresh rates
+are measured in seconds.
+
+The 256-byte header and the `0xFF` padding are built in the kernel, because they
+are wire framing and `protocol.h` owns them. The user-space contract is only
+"32768 bytes of pixels".
+
+Exclusive access is the USB interface claim itself rather than an extra mutex:
+`open()` takes interface 2, `release()` gives it back, and a second process gets
+`-EBUSY`. Holding the claim for as long as the descriptor is open, instead of
+per frame, means a daemon pushing frames does not detach and reattach usbhid
+around every one of them.
+
+`read()` is deliberately not implemented -- see the note on metrics above.
 
 ## USB layout
 
@@ -37,20 +119,33 @@ Interface 3 has no interrupt IN endpoint, so usbhid refuses it:
 usbhid 6-6:1.3: couldn't find an input interrupt endpoint
 ```
 
-That is why this driver exists. usbhid leaves the interface unbound, there is
-no hidraw node for it, and userspace cannot reach the control pipe on its own.
+It is therefore left unbound and has no hidraw node -- but "userspace cannot
+reach it" would be the wrong conclusion. `cli/ajazz_upload.py` reaches it
+today: libusb detaches whatever holds an interface and claims it directly, and
+that script drives both pipes from ring 3. The honest reason this module exists
+is that the two pipes need one privileged owner:
+
+- the 4096-byte data pipe has to be taken away from usbhid, because the
+  per-chunk status report on `ep_84` would otherwise be consumed by its input
+  polling, and it has to stay ours for as long as the frames keep coming;
+- a frame is nine 4096-byte transfers plus their status reads, and the firmware
+  counts chunks from `IMAGE_CFG` and never re-syncs, so a competing reader
+  mid-sequence corrupts the image rather than merely stealing a report.
 
 Interface 2, by contrast, is claimed by usbhid (via hid-apple, which binds on
-the Apple VID alone). The probe detaches it and claims it for the duration of a
-single upload, because the per-chunk status report we have to read would
-otherwise be consumed by usbhid's input polling. It is released as soon as the
-chunks are out and handed back with `device_attach()`. Clearing the binding is
+the Apple VID alone). `open()` detaches it and claims it, `release()` gives it
+back, so the keyboard is never in a half-driven state for longer than one
+program's run. It is handed back with `device_attach()`. Clearing the binding is
 not self-healing: the only caller of `usb_unbind_and_rebind_marked_interfaces()`
 is the hub reset path, so a `needs_binding` flag is never acted on here.
 
 **Only the wired link works.** The 2.4 GHz receiver exposes 32- and 64-byte
 vendor interfaces with no 4096-byte output report, so the image path is
-structurally absent over that link.
+structurally absent over that link. Both devices are usually plugged in at once,
+and the character device is a single global node, so `probe()` refuses any
+device that does not declare exactly `AJAZZ_INTERFACES_WIRED` (4) interfaces --
+without that check whichever of the two probed first would take the slot and
+lock the real panel out.
 
 ## Protocol
 
@@ -116,19 +211,27 @@ RGB565 word as it goes on the wire, little-endian so the low byte goes first.
 A bitfield struct was tried and dropped. Bitfield order inside a storage unit is
 implementation-defined, so correctness would depend on an `__LITTLE_ENDIAN_BITFIELD`
 guard, and because reading a bitfield is never a constant expression the layout
-cannot be asserted at compile time either. A typedef plus one shift expression is
-portable and checkable, and compiles to the same instructions.
+cannot be asserted at compile time either. A typedef plus one arithmetic
+expression is portable and checkable, and compiles to the same instructions.
 
-`struct ajazz_rgb` holds the colour the way a caller thinks about it, and
-`ajazz_pixel_from_rgb()` — a `static inline` in the same header — quantises it to
-the panel's 5-6-5:
+`struct ajazz_rgb` holds a colour the way a caller thinks about it, and
+`ajazz_pixel_from_rgb()` -- a `static inline` in the same header -- quantises it
+to the panel's 5-6-5:
 
     struct ajazz_rgb color = { .r = 255, .g = 0, .b = 255 };
-    ajazz_pixel_t pixel = ajazz_pixel_from_rgb(color);
+    ajazz_pixel_t pixel = ajazz_pixel_from_rgb(color);   /* 0xF81F */
 
-    ajazz_display_draw_solid(udev, pixel);
+Nothing in the module calls it any more: frames are produced in user space, and
+`cli/ajazz_solid.py` carries a copy of the same arithmetic so a colour picked
+there and a colour picked in C agree. The transfer is quantised by *scaling*
+each channel across its range. An earlier version of this masked the low 5 or 6
+bits of the channel and shifted them into place, which is right for the extremes
+0 and 255 -- everything the old module parameters were ever given -- and renders
+`rgb(128, 128, 128)` as pure black. If a frame ever looks too dark, that
+conversion is the first suspect.
 
-Full red plus full blue, the brightest pink the panel can show, is 0xF81F.
+Full red plus full blue, the brightest pink the panel can show, is 0xF81F; mid
+grey is 0x8410.
 
 ### Sources
 
@@ -145,8 +248,9 @@ The disagreements are documented in `ajazz-ak820-config/docs/protocol-notes.md`.
 ## Build and load
 
 ```
-make
-sudo insmod ajazz_display.ko
+make                                     # builds module/ajazz_display.ko
+make check                               # syntax-checks cli/*.py
+sudo insmod module/ajazz_display.ko
 dmesg | tail
 sudo rmmod ajazz_display
 ```
@@ -154,40 +258,72 @@ sudo rmmod ajazz_display
 Expect, in order:
 
 ```
-ajazz_display: taking interface 2 from usbhid
-ajazz_display: control interface 3 bound, rgb(255,0,255) = 0xf81f
-ajazz_display: 36864 bytes in 9 chunks, pixel 0xf81f
-ajazz_display: frame committed
+ajazz_display: /dev/ajazz_display ready
+ajazz_display: control interface 3 bound; write 32768 bytes to /dev/ajazz_display for a frame
 ```
+
+That is all `insmod` does now: the panel stays black until something writes a
+frame, and the interfaces are not touched until then. Then push one:
+
+```
+sudo ./cli/ajazz_solid.py --rgb 255,0,255
+```
+
+and expect these two lines from `dmesg` plus the tool's own timing:
+
+```
+ajazz_display: taking interface 2 from usbhid
+ajazz_display: opened, interface 2 claimed, ready for frames
+```
+
+```
+/dev/ajazz_display: 128x128 RGB565, 32768 bytes, rgb(255,0,255) = 0xf81f
+committed in N.NNs
+```
+
+The timing is dominated by the per-chunk status reads, which time out at 300 ms
+each: a frame takes as long as the device is slow to answer, so the number is
+whatever the panel says it is.
+
+Per-frame progress is `pr_debug`, not `pr_info`, so that a renderer pushing
+frames every few seconds does not fill the ring buffer. To watch it anyway:
+
+    sudo bash -c 'echo "file display.c +p" > /sys/kernel/debug/dynamic_debug/control'
+
+If the panel shows its clock instead of your frame, press `Fn` + `Del`: the
+clock page and an uploaded image are separate pages (`Fn` + `Ins` per the vendor
+manual), and a successful upload that is simply not the visible page looks
+exactly like a failed one. See `docs/display-modes.md`.
+
+`rmmod` while the node is open blocks until the process closes it, because the
+file operations hold a module reference.
 
 Needs the matching kernel headers. clang cannot build this against a gcc-built
 kernel tree; use gcc.
+
+## Error behaviour
+
+| What happens | What you get |
+|---|---|
+| `open()` with no keyboard on the cable | `-ENODEV` |
+| `open()` while another process holds the node | `-EBUSY` |
+| `write()` of any size other than 32768 or 33024 | `-EINVAL`, and a `pr_err` naming the two sizes |
+| Writing while the keyboard is unplugged mid-frame | the transfer fails, `write()` returns a negative errno, and the frame is not committed |
+| `rmmod` with the node open | the unload waits for `close()` |
 
 ## Parameters
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `r` | 255 | red channel, 0-255 |
-| `g` | 0 | green channel, 0-255 |
-| `b` | 255 | blue channel, 0-255 |
-| `take_data_interface` | Y | claim interface 2 from usbhid; `N` binds the control pipe only |
+| `take_data_interface` | Y | claim interface 2 from usbhid on `open()`; `N` binds the control pipe only, and `write()` then fails with `-ENODEV` |
 
-The colour is a load-time parameter, so change it by reloading:
+There are no colour parameters any more. They were the last piece of rendering
+policy in the module; `cli/ajazz_solid.py --rgb 255,0,0` is the replacement,
+and it goes through exactly the same `write()` path a daemon would.
 
-```
-sudo insmod ajazz_display.ko r=255 g=0   b=0      # red
-sudo insmod ajazz_display.ko r=0   g=255 b=0      # green
-sudo insmod ajazz_display.ko r=0   g=0   b=255    # blue
-sudo insmod ajazz_display.ko r=255 g=255 b=255    # white
-sudo insmod ajazz_display.ko r=0   g=0   b=0      # black
-```
-
-Out-of-range values are rejected in `probe` with `-EINVAL` and a message
-naming the three values, before the data interface is touched.
-
-Channels are quantised to 5-6-5 bits, which is all the panel shows: `rgb(255,
-8, 8)` and `rgb(255, 15, 15)` are the same pixels. If the image appears but
-the colours are wrong, the byte order is the suspect, not the arithmetic.
+Channels are quantised to 5-6-5 bits, which is all the panel shows, by scaling
+rather than truncation (see above). If the image appears but the colours are
+wrong, the byte order is the suspect, not the arithmetic.
 
 ## Pitfalls found on hardware
 
@@ -216,24 +352,55 @@ Both of these cost a debugging session, so they are written down.
 
 ## Open questions
 
-1. **Panel geometry.** 128x128 is assumed. The 1.06" size and the image sizes
-   are consistent with it, but if an upload lands and the picture is shifted,
-   clipped or wrapped, this is the first thing to re-check.
+1. **Panel geometry - settle this before anything else.** 128x128, 32768 bytes
+   per frame, is inherited from the AK820 Pro and AKS075 write-ups. Those
+   devices enumerate as `0x0C45:0x8009`. The one public project that targets
+   *this* device (`05ac:024f`, "AJAZZ AK832 Pro") draws a **160x96** image,
+   30720 bytes per frame, still in 4096-byte chunks. If 160x96 is right, a
+   32768-byte frame shears in 32-pixel steps and loses its bottom quarter.
+   `cli/ajazz_pattern.py --width 160 --height 96` generates a pattern whose
+   border and diagonal make the answer obvious on the panel; see
+   `docs/display-modes.md`.
 
-2. **Chunk framing.** aks075 uses 4096-byte chunks with a 256-byte header and a
-   per-chunk ACK; gohv uses 4123-byte chunks, no header, no ACK. gohv works on
-   AK820 Pro, aks075 is decompiled from the vendor binary. This driver follows
-   aks075.
+2. **Chunk framing, and one byte of IMAGE_CFG.** aks075 uses 4096-byte chunks
+   with a 256-byte header and a per-chunk ACK; gohv uses 4123-byte chunks, no
+   header, no ACK. gohv works on AK820 Pro, aks075 is decompiled from the vendor
+   binary, and this driver follows aks075. But the one public implementation for
+   *this* device model agrees with us on the envelope, the opcodes, the chunk
+   size and the per-chunk read-back, and still differs in two places:
+   `IMAGE_CFG` byte 2 is a 1-based slot index (`04 72 01`) where we send
+   `0x03`, and a static frame's delay byte is never zero there. An upload that
+   is accepted and shows nothing should try that byte first. Details and line
+   references in `docs/reference-diff.md`.
 
 3. **The `0xF0` FINISH packet.** Omitted here. If images appear but do not
    survive a power cycle, try adding it.
 
-4. **Rendering still happens in `probe`.** The upload is 9 chunks plus 9 ACKs
-   plus three control round trips, run on the USB probe workqueue. It should
-   move to its own workqueue; that needs `cancel_work_sync` handling on
-   disconnect, so it wants hardware to test against.
+4. **Rendering has moved out of the kernel.** `probe()` no longer draws
+   anything; see the architecture section. The remaining question here is
+   whether holding interface 2 for the whole life of the open descriptor is
+   acceptable: while a renderer runs, that interface has no hidraw node. The
+   per-chunk status report needs it gone during a frame anyway, so the cost is
+   only the idle window between frames -- but it is a deliberate trade, not an
+   accident.
 
-5. **Colour change requires a reload.** A `module_param_cb` that redraws in
-   place would be nicer than insmod/rmmod per colour, but it means holding a
-   `usb_device` reference across calls, which is worth doing only once the
-   upload itself is confirmed.
+5. **Refresh rate ceiling.** One commit is six command delays plus nine status
+   reads, so 1-4 s per frame. A system monitor on this panel updates every few
+   seconds and cannot do better; that is the firmware's handshake, not the
+   driver's inefficiency. If a faster path exists, it is in the unverified
+   parts of the protocol (the `0xF0` FINISH and the alternate chunk framing),
+   not in the module. Note also that each refresh is a flash commit -- the
+   firmware writes pixel data to non-volatile flash as chunks arrive -- so a 2 s
+   cadence is on the order of 40,000 uploads a day, and no public source
+   quantifies this panel's write endurance. Redraw only when a value changes,
+   and use the panel's own animation (2-510 ms per frame, played from flash) for
+   anything that has to look live.
+
+6. **One panel per boot.** The character device is a single global node, so a
+   second keyboard with a panel is refused with `-ENODEV` and logged. Per-device
+   nodes would mean `device_create()` and a minor per probe instead of a fixed
+   `miscdevice`.
+
+7. **No metrics in the module, by design.** If the assignment ever needs ring-0
+   collection of kernel data, `/proc` is still the better place for it; the
+   module would only add an ABI to maintain.
