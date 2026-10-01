@@ -1,0 +1,20 @@
+@startuml Containers
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(user, "Пользователь")
+
+System_Boundary(c1, "Программный комплекс телеметрии") {
+    Container(daemon, "Демон рендеринга", "C / Rust", "Опрашивает метрики, генерирует UI-дашборд 128x128, растеризует шрифты в RGB565")
+    ContainerDb(chardev, "Файл устройства /dev/ajazz_display", "VFS miscdevice", "Канал взаимодействия пространства пользователя и ядра (IPC)")
+    Container(lkm, "Загружаемый модуль ядра", "C (Linux Kernel Module)", "Предоставляет VFS-интерфейс, опрашивает структуры ядра, управляет передачей по USB")
+}
+
+System_Ext(kernel_subs, "Подсистемы ядра", "Планировщик, память, CPU accounting")
+System_Ext(keyboard_hw, "Клавиатура с дисплеем", "Sonix MCU: Interface 2 (Data), Interface 3 (Control)")
+
+Rel(user, daemon, "Запускает")
+Rel(daemon, chardev, "1. Читает telemetry_struct (read)\n2. Записывает RGB565-кадр 32KB (write)", "POSIX VFS API")
+Rel(chardev, lkm, "Диспетчеризирует в fops_read / fops_write", "Internal VFS")
+Rel(lkm, kernel_subs, "Прямое чтение структур в Ring 0", "Internal C API")
+Rel(lkm, keyboard_hw, "Передача команд (Feature) и чанков данных (Interrupt)", "USB Core API")
+@enduml

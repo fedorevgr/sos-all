@@ -12,6 +12,7 @@ Module.symvers
 modules.order
 *.symvers
 *.order
+out/
 
 # editor / tooling
 __pycache__/

@@ -1,0 +1,12 @@
+@startuml Context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(user, "Пользователь", "Наблюдает системные метрики на аппаратном дисплее")
+System(telemetry_sys, "ПК мониторинга телеметрии", "Собирает метрики ядра, формирует кадр и передает его на периферийное устройство")
+System_Ext(linux_kernel, "Ядро Linux (Ring 0)", "Подсистемы планировщика, учета памяти и процессорного времени")
+System_Ext(keyboard, "USB-клавиатура (Ajazz AK832 Pro)", "Периферийное устройство с TFT-экраном 128x128 под управлением контроллера Sonix")
+
+Rel(user, telemetry_sys, "Запускает сервис / конфигурирует")
+Rel(telemetry_sys, linux_kernel, "Опрашивает внутренние структуры данных")
+Rel(telemetry_sys, keyboard, "Передает команды и поток пикселей (RGB565)", "USB HID Protocol")
+@enduml

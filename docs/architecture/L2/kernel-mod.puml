@@ -1,0 +1,62 @@
+@startuml KernelMod
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Диаграмма компонентов (C4 Component) — Загружаемый модуль ядра (ajazz_display.ko)
+
+Container(daemon, "Пользовательский демон (ajazz_daemon)", "C / Rust", "Периодически опрашивает телеметрию ядра и передает сформированный RGB565-кадр 32 КБ")
+ContainerDb(dev_node, "Файл устройства", "VFS miscdevice: /dev/ajazz_display", "Символьное устройство для межпроцессного взаимодействия между Ring 3 и Ring 0")
+
+Container_Boundary(kernel_mod, "Загружаемый модуль ядра (ajazz_display.ko)") {
+    Component(fops, "VFS CharDev Handler", "miscdevice, file_operations", "Обрабатывает системные вызовы open, release, read, write. Валидация указателей, copy_to_user/copy_from_user, синхронизация через mutex.")
+
+    Component(collector, "Kernel Metrics Harvester", "Ядерный сборщик телеметрии", "Координирует аудит ядра и агрегирует метрики в struct ajazz_telemetry для передачи в Ring 3.")
+
+    Component(task_auditor, "Task Auditor", "RCU, for_each_process", "Обход task_struct под rcu_read_lock(). Подсчет процессов: TASK_RUNNING, TASK_INTERRUPTIBLE, TASK_UNINTERRUPTIBLE (D-state), EXIT_ZOMBIE.")
+    Component(cpu_monitor, "CPU Monitor", "kernel_cpustat", "Считывание распределения процессорного времени (тики CPUTIME_USER, CPUTIME_SYSTEM, IDLE, IOWAIT).")
+    Component(mem_auditor, "Memory Auditor", "si_meminfo", "Считывание характеристик оперативной памяти (Total, Used, Buffers/Cached, Free).")
+
+    Component(packager, "Frame Container Builder", "display.c (ajazz_frame_fill)", "Принимает 32 768 Б пикселей, формирует 256-байтный заголовок анимации (frame_count=1, delay=0) и дополняет 0xFF-паддингом до 36 864 Б (9 чанков).")
+
+    Component(usb_ctrl, "Control Pipe FSM", "usb_control_msg (EP0)", "Управляет FSM дисплея: формирование и посылка Feature Reports START (0x18), IMAGE_CFG (0x72), SAVE (0x02) на Interface 3 с валидацией GET_REPORT.")
+    Component(usb_data, "Data Pipe Streamer", "usb_interrupt_msg", "Потоковая прокачка 9 блоков по 4096 Б в EP 0x03 OUT (Interface 2) с синхронным приемом и верификацией ACK (0x01, 0x5A) из EP 0x84 IN.")
+
+    Component(usb_lifecycle, "USB Hotplug Manager", "struct usb_driver", "Обработка событий probe/disconnect, учет ссылок kref, открепление Interface 2 от usbhid и захват через usb_driver_claim_interface().")
+}
+
+System_Ext(kernel_sched, "Планировщик ядра (Scheduler)", "task_struct, списки задач RCU")
+System_Ext(kernel_stats, "Учет процессорного времени", "kernel_cpustat, jiffies")
+System_Ext(kernel_mm, "Подсистема памяти (MM)", "si_meminfo, страницы памяти")
+System_Ext(usbcore, "Подсистема USB Core", "usb_control_msg, usb_interrupt_msg, URB")
+System_Ext(keyboard_hw, "Аппаратная USB-клавиатура (Ajazz AK832 Pro)", "Контроллер Sonix SN32F299, TFT 128x128 (GC9107)\nInterface 2 (Data: EP 0x03 OUT, EP 0x84 IN)\nInterface 3 (Control: EP 0x00 Feature Reports)")
+
+Rel(daemon, dev_node, "1. Чтение метрик read()\n2. Запись кадра write()", "POSIX VFS API")
+Rel(dev_node, fops, "Маршрутизация системных вызовов", "file_operations")
+
+Rel(fops, collector, "Запрос актуальной телеметрии при read()")
+Rel(collector, task_auditor, "Запуск аудита задач")
+Rel(collector, cpu_monitor, "Запрос статистики CPU")
+Rel(collector, mem_auditor, "Запрос статистики памяти")
+
+Rel(task_auditor, kernel_sched, "Итерация по процессам", "rcu_read_lock()")
+Rel(cpu_monitor, kernel_stats, "Чтение тиков CPU", "C API ядра")
+Rel(mem_auditor, kernel_mm, "Вызов si_meminfo()", "C API ядра")
+
+Rel(collector, fops, "Готовая struct ajazz_telemetry")
+Rel(fops, daemon, "Возврат метрик в Ring 3 (copy_to_user)", "POSIX read")
+
+Rel(fops, packager, "Сырой буфер 32 КБ (copy_from_user) при write()", "Внутренний вызов C")
+Rel(packager, usb_ctrl, "1. Инициализация сессии кадра (START, IMAGE_CFG)")
+Rel(packager, usb_data, "2. Потоковая передача 9 чанков (36 КБ)")
+Rel(packager, usb_ctrl, "3. Фиксация кадра на экране (SAVE)")
+
+Rel(usb_lifecycle, fops, "Предоставляет контекст устройства (struct ajazz_device)")
+Rel(usb_lifecycle, usbcore, "Регистрация драйвера (usb_register) и захват Interface 2", "USB Core API")
+
+Rel(usb_ctrl, usbcore, "Control transfers (SET_REPORT / GET_REPORT)", "usb_control_msg()")
+Rel(usb_data, usbcore, "Interrupt transfers (Data OUT 4096B / ACK IN 64B)", "usb_interrupt_msg()")
+
+Rel(usbcore, keyboard_hw, "Физические пакеты по шине USB 2.0", "USB Wire Protocol")
+
+@enduml

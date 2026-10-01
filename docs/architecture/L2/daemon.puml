@@ -1,0 +1,39 @@
+@startuml Components
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+Container_Boundary(user_app, "Пользовательский демон (Ring 3)") {
+    Component(loop, "Daemon Orchestrator", "Таймер", "Задает частоту обновления (1 Гц)")
+    Component(tel_client, "Telemetry Client", "VFS Reader", "Читает struct ajazz_telemetry")
+    Component(ui_engine, "UI Layout Engine", "Координатор графики", "Формирует разметку экрана, полосы загрузки, цвета")
+    Component(font_engine, "Font Rasterizer", "Растровый знакогенератор", "Переводит текст в матрицу пикселей RGB565")
+    Component(writer, "Display Proxy", "VFS Writer", "Записывает массив 32KB пикселей в устройство")
+
+    Rel(loop, tel_client, "Запуск тика")
+    Rel(tel_client, ui_engine, "Сырые метрики")
+    Rel(ui_engine, font_engine, "Строки для отрисовки")
+    Rel(font_engine, writer, "Готовый фреймбуфер 128x128")
+}
+
+Container_Boundary(kernel_mod, "Загружаемый модуль ядра (Ring 0)") {
+    Component(fops, "VFS Interface (miscdevice)", "file_operations", "Обрабатывает read/write, синхронизация мьютексом")
+    Component(collector, "Telemetry Harvester", "Ядерный сборщик", "Обход task_struct, cpustat, si_meminfo")
+    Component(packager, "Frame Packager", "Формирователь контейнера", "Добавляет 256Б GIF-заголовок и 0xFF паддинг до 36KB")
+    Component(usb_ctrl, "USB Control Engine", "Feature Reports", "Управляет FSM (START/IMAGE_CFG/SAVE) на Interface 3")
+    Component(usb_data, "USB Data Streamer", "Interrupt Transfers", "Шлет чанки по 4096Б в EP 0x03 и читает ACK из EP 0x84")
+    Component(usb_lifecycle, "Hotplug Manager", "usb_driver", "Обработка probe/disconnect, захват Interface 2")
+
+    Rel(fops, collector, "При read(): сбор телеметрии")
+    Rel(fops, packager, "При write(): валидация и упаковка")
+    Rel(packager, usb_ctrl, "1. Инициализация сессии")
+    Rel(packager, usb_data, "2. Потоковая заливка чанков")
+    Rel(packager, usb_ctrl, "3. Фиксация кадра")
+    Rel(usb_lifecycle, usb_ctrl, "Предоставляет дескриптор udev")
+}
+
+ContainerDb(dev_node, "Файл устройства", "/dev/ajazz_display")
+
+Rel(tel_client, dev_node, "read()")
+Rel(writer, dev_node, "write()")
+Rel(dev_node, fops, "Диспетчеризация")
+
+@enduml

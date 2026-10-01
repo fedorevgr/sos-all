@@ -9,24 +9,54 @@ Module `ajazz_display`, version 0.6, GPL.
 
 ## Status
 
-v0.5 built clean against 7.2.3-arch1-3 (`make`, no warnings at `W=1`).
+Working end to end on the target machine: kernel 7.2.3-arch1-3, wired keyboard
+`05ac:024f` `bcdDevice 1.04`.
 
-**The v0.6 character-device rework has not been compiled or run yet**, and the
-image upload path itself has not been exercised on hardware in either version.
-The protocol below comes from four independent reverse-engineering projects and
-is cross-checked against this machine's USB descriptors, but the byte sequence
-has not been run. Load it and watch `dmesg`.
+- `make` builds `module/ajazz_display.ko` clean, no warnings at `W=1`.
+- `insmod` registers the driver and creates `/dev/ajazz_display`. The panel stays
+  black until something writes a frame; the USB interfaces are not touched until
+  then.
+- `sudo ./cli/ajazz_solid.py --rgb 255,0,255` opens the device, takes interface 2
+  from usbhid and commits the frame. The panel shows the colour.
+
+From `journalctl -k` (`dmesg` is restricted here), one open and one frame:
+
+```
+ajazz_display: /dev/ajazz_display ready
+ajazz_display 6-6:1.3: ajazz_display: control interface 3 bound; write 32768 bytes to /dev/ajazz_display for a frame
+ajazz_display 6-6:1.3: ajazz_display: taking interface 2 from usbhid
+ajazz_display: opened, interface 2 claimed, ready for frames
+```
+
+and the tool reports the frame size and where it got the pixels, then the elapsed
+time once the write returns.
+
+The commit itself is `pr_debug`, so it is not in a default log; `write()` returning
+32768 is the evidence that it landed. To see it anyway, turn dynamic debug on as
+described under Build and load.
+
+Three separate opens each logged `taking interface 2 from usbhid`, which means
+usbhid had re-bound the interface in between every time. That is the release path
+working on hardware, not just the claim path.
+
+**What is verified is one solid colour, and a solid colour is the one image that
+cannot tell you whether the geometry is right**: every pixel is identical, so a
+shear or a missing strip is invisible. Panel geometry is still open (question 1)
+and `cli/ajazz_pattern.py` is what settles it.
 
 ## Layout
 
 ```
-Makefile          build entry point: make, make clean, make check
+Makefile          build entry point: make, make clean, make check, make docs
 module/           the kernel module: main.c (char device, lifecycle),
                   display.c (USB transport), protocol.h (wire format),
                   its own kbuild Makefile
 cli/              development tools run by hand during bring-up
 daemon/           the renderer -- not written yet, read daemon/README.md first
-docs/             sequence diagrams and design notes, indexed by docs/README.md
+docs/architecture/ C4 sources in PlantUML: L0 context, L1 containers,
+                  L2 components (the daemon and the module)
+docs/sequence/    sequence diagrams and protocol notes, indexed by its README
+docs/out/         rendered diagrams, written by `make docs`
 ```
 
 What goes where: ring-0 code in `module/`, tools a human runs during bring-up in
@@ -120,10 +150,10 @@ usbhid 6-6:1.3: couldn't find an input interrupt endpoint
 ```
 
 It is therefore left unbound and has no hidraw node -- but "userspace cannot
-reach it" would be the wrong conclusion. `cli/ajazz_upload.py` reaches it
-today: libusb detaches whatever holds an interface and claims it directly, and
-that script drives both pipes from ring 3. The honest reason this module exists
-is that the two pipes need one privileged owner:
+reach it" would be the wrong conclusion: libusb detaches whatever holds an
+interface and claims it directly, and that is how this protocol was brought up in
+the first place, entirely from ring 3. The honest reason this module exists is
+that the two pipes need one privileged owner:
 
 - the 4096-byte data pipe has to be taken away from usbhid, because the
   per-chunk status report on `ep_84` would otherwise be consumed by its input
@@ -250,6 +280,7 @@ The disagreements are documented in `ajazz-ak820-config/docs/protocol-notes.md`.
 ```
 make                                     # builds module/ajazz_display.ko
 make check                               # syntax-checks cli/*.py
+make docs                                # renders docs/architecture into docs/out
 sudo insmod module/ajazz_display.ko
 dmesg | tail
 sudo rmmod ajazz_display
@@ -293,7 +324,7 @@ frames every few seconds does not fill the ring buffer. To watch it anyway:
 If the panel shows its clock instead of your frame, press `Fn` + `Del`: the
 clock page and an uploaded image are separate pages (`Fn` + `Ins` per the vendor
 manual), and a successful upload that is simply not the visible page looks
-exactly like a failed one. See `docs/display-modes.md`.
+exactly like a failed one. See `docs/sequence/display-modes.md`.
 
 `rmmod` while the node is open blocks until the process closes it, because the
 file operations hold a module reference.
@@ -360,7 +391,7 @@ Both of these cost a debugging session, so they are written down.
    32768-byte frame shears in 32-pixel steps and loses its bottom quarter.
    `cli/ajazz_pattern.py --width 160 --height 96` generates a pattern whose
    border and diagonal make the answer obvious on the panel; see
-   `docs/display-modes.md`.
+   `docs/sequence/display-modes.md`.
 
 2. **Chunk framing, and one byte of IMAGE_CFG.** aks075 uses 4096-byte chunks
    with a 256-byte header and a per-chunk ACK; gohv uses 4123-byte chunks, no
@@ -371,7 +402,7 @@ Both of these cost a debugging session, so they are written down.
    `IMAGE_CFG` byte 2 is a 1-based slot index (`04 72 01`) where we send
    `0x03`, and a static frame's delay byte is never zero there. An upload that
    is accepted and shows nothing should try that byte first. Details and line
-   references in `docs/reference-diff.md`.
+   references in `docs/sequence/reference-diff.md`.
 
 3. **The `0xF0` FINISH packet.** Omitted here. If images appear but do not
    survive a power cycle, try adding it.
@@ -382,7 +413,9 @@ Both of these cost a debugging session, so they are written down.
    acceptable: while a renderer runs, that interface has no hidraw node. The
    per-chunk status report needs it gone during a frame anyway, so the cost is
    only the idle window between frames -- but it is a deliberate trade, not an
-   accident.
+   accident. The claim/release cycle itself is now confirmed on hardware: three
+   consecutive opens each logged `taking interface 2 from usbhid`, so the
+   interface was re-bound to usbhid between every one of them.
 
 5. **Refresh rate ceiling.** One commit is six command delays plus nine status
    reads, so 1-4 s per frame. A system monitor on this panel updates every few

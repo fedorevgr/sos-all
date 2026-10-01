@@ -25,3 +25,35 @@ clean:
 check:
 	python3 -m py_compile cli/*.py
 	@echo "cli: ok"
+
+# Architecture diagrams: every docs/architecture/**/*.puml is rendered into
+# docs/out/architecture/ keeping the same directory shape, so L0/schema.puml
+# lands in docs/out/architecture/L0/. Levels that have no source yet (L1, L2)
+# simply contribute nothing.
+#
+# PlantUML and the C4 library are a user-local install, see
+# ~/.local/share/plantuml/README.md. Graphviz is not needed: PlantUML falls
+# back to its built-in Smetana layout. PNG is the default because the diagrams
+# end up in a document; `make docs PUML_FLAGS=-tsvg` for vector
+# (svg | png | pdf | txt).
+#
+# The output file is named after the diagram, not the source: `@startuml Context`
+# in L0/schema.puml produces Context.png. Two sources in the same level must not
+# share a diagram name or they will overwrite each other.
+PLANTUML   ?= plantuml
+PUML_FLAGS ?= -tpng
+DOCS_SRC   := docs/architecture
+DOCS_OUT   := docs/out/architecture
+
+.PHONY: docs
+
+docs:
+	@files=$$(find $(DOCS_SRC) -name '*.puml' | sort); \
+	if [ -z "$$files" ]; then echo "docs: no .puml sources under $(DOCS_SRC)"; exit 0; fi; \
+	for f in $$files; do \
+		d="$(DOCS_OUT)/$$(dirname "$${f#$(DOCS_SRC)/}")"; \
+		mkdir -p "$$d"; \
+		echo "  PUML $$f -> $$d/"; \
+		$(PLANTUML) $(PUML_FLAGS) -o "$(CURDIR)/$$d" "$$f" || exit 1; \
+	done; \
+	echo "docs: ok"
