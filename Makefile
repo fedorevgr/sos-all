@@ -40,6 +40,7 @@ check:
 # The output file is named after the diagram, not the source: `@startuml Context`
 # in L0/schema.puml produces Context.png. Two sources in the same level must not
 # share a diagram name or they will overwrite each other.
+export PLANTUML_LIMIT_SIZE ?= 16384
 PLANTUML   ?= plantuml
 PUML_FLAGS ?= -tpng
 DOCS_SRC   := docs/architecture
