@@ -1,0 +1,143 @@
+# /etc/ajazz/config.toml
+# Пример конфигурационного файла для Rust-демона рендеринга (ajazz-daemon)
+#
+# Конфигурация поддерживает горячую перезагрузку (hot-reload через inotify)
+# без необходимости перезапуска системной службы.
+
+[daemon]
+# Путь к символьному устройству, предоставляемому модулем ajazz_display.ko
+device_path = "/dev/ajazz_display"
+
+# Интервал обновления кадров (в секундах).
+# Рекомендуется значение >= 2с для снижения нагрузки на SPI Flash память контроллера.
+update_interval_sec = 2
+
+# Автоматическая синхронизация аппаратных часов (RTC) клавиатуры
+time_sync_on_startup = true
+time_sync_interval_hours = 24
+
+# Идентификатор страницы, отображаемой по умолчанию при старте
+default_page = "system_summary"
+
+# Unix domain socket для управления через CLI-утилиту ajazzctl
+socket_path = "/run/ajazz/daemon.sock"
+
+# Общая цветовая палитра оформления (HEX преобразуется в 16-битный RGB565)
+[theme]
+background     = "#000000"   # Черный фон (энергоэффективно для TFT)
+text_primary   = "#FFFFFF"   # Основной текст
+text_secondary = "#888888"   # Второстепенные подписи
+accent         = "#00FF66"   # Акцентный цвет (зеленый терминальный)
+warning        = "#FFB000"   # Предупреждения (> 75% загрузки)
+critical       = "#FF3333"   # Критический статус (> 90% или наличие D-state процессов)
+bar_background = "#222222"   # Подложка прогресс-баров
+
+# ==============================================================================
+# Декларативное описание страниц (экранов 128x128)
+# Страницы можно переключать через ajazzctl или системным сигналом SIGUSR1
+# ==============================================================================
+
+# --- Страница 1: Сводная системная телеметрия ---
+[[pages]]
+id = "system_summary"
+name = "System Summary"
+enabled = true
+
+[[pages.widgets]]
+type = "header"
+title = "MONITOR"
+x = 4
+y = 4
+color = "accent"
+
+[[pages.widgets]]
+# График / бар загрузки процессора
+type = "cpu_bar"
+label = "CPU"
+x = 4
+y = 20
+width = 120
+height = 14
+show_percentage = true
+
+[[pages.widgets]]
+# График / бар использования оперативной памяти
+type = "mem_bar"
+label = "MEM"
+x = 4
+y = 40
+width = 120
+height = 14
+show_percentage = true
+
+[[pages.widgets]]
+# Аудит состояния задач ядра (Running, Uninterruptible/D-state, Zombie)
+type = "task_status"
+x = 4
+y = 62
+warn_on_d_state = true   # Подсвечивать красным, если есть зависшие в I/O процессы
+
+[[pages.widgets]]
+# Аптайм системы
+type = "uptime"
+x = 4
+y = 108
+prefix = "UP: "
+
+
+# --- Страница 2: Крупные часы и дата ---
+[[pages]]
+id = "clock_page"
+name = "Digital Clock"
+enabled = true
+
+[[pages.widgets]]
+type = "digital_clock"
+format = "%H:%M:%S"
+font = "large"
+x = 10
+y = 35
+color = "accent"
+
+[[pages.widgets]]
+type = "calendar_date"
+format = "%a, %d %b %Y"
+font = "small"
+x = 12
+y = 75
+color = "text_secondary"
+
+
+# --- Страница 3: Детальный статус планировщика ---
+[[pages]]
+id = "sched_detail"
+name = "Scheduler & Tasks"
+enabled = false
+
+[[pages.widgets]]
+type = "header"
+title = "TASKS AUDIT"
+x = 4
+y = 4
+
+[[pages.widgets]]
+type = "task_breakdown"
+x = 4
+y = 24
+show_total = true
+show_running = true
+show_blocked = true
+show_zombie = true
+
+
+# --- Страница 4: Статическое изображение / логотип ---
+[[pages]]
+id = "custom_logo"
+name = "Custom Logo"
+enabled = false
+
+[[pages.widgets]]
+type = "bitmap"
+path = "/etc/ajazz/boot_logo.raw" # Сгенерированный бинарный буфер 128x128 RGB565
+x = 0
+y = 0

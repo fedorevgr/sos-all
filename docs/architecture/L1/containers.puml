@@ -4,17 +4,24 @@
 Person(user, "Пользователь")
 
 System_Boundary(c1, "Программный комплекс телеметрии") {
-    Container(daemon, "Демон рендеринга", "C / Rust", "Опрашивает метрики, генерирует UI-дашборд 128x128, растеризует шрифты в RGB565")
-    ContainerDb(chardev, "Файл устройства /dev/ajazz_display", "VFS miscdevice", "Канал взаимодействия пространства пользователя и ядра (IPC)")
-    Container(lkm, "Загружаемый модуль ядра", "C (Linux Kernel Module)", "Предоставляет VFS-интерфейс, опрашивает структуры ядра, управляет передачей по USB")
+    ContainerDb(config, "Файл конфигурации", "TOML: /etc/ajazz/config.toml", "Декларативное описание экранов, виджетов, цветовой палитры и интервалов опроса")
+    Container(cli, "Консольный клиент (ajazzctl)", "Rust CLI", "Интерфейс управления: смена страниц, запрос статуса, ручной запуск синхронизации RTC")
+    Container(daemon, "Демон рендеринга (ajazz-daemon)", "Rust (tokio, inotify)", "Опрашивает метрики ядра, компонует виджеты, растеризует кадр 128x128 в RGB565, синхронизирует время RTC")
+    ContainerDb(chardev, "Файл устройства /dev/ajazz_display", "VFS miscdevice (0600)", "Канал взаимодействия Ring 3 и Ring 0: чтение телеметрии и запись мультиплексированных пакетов/кадров")
+    Container(lkm, "Модуль ядра (ajazz_display.ko)", "C (Linux Kernel Module)", "Предоставляет VFS-интерфейс, напрямую опрашивает структуры ядра, реализует USB FSM и передачу по шине")
 }
 
-System_Ext(kernel_subs, "Подсистемы ядра", "Планировщик, память, CPU accounting")
-System_Ext(keyboard_hw, "Клавиатура с дисплеем", "Sonix MCU: Interface 2 (Data), Interface 3 (Control)")
+System_Ext(kernel_subs, "Подсистемы ядра", "Планировщик (task_struct), память (si_meminfo), учет CPU (kernel_cpustat)")
+System_Ext(keyboard_hw, "USB-клавиатура (Ajazz AK832 Pro)", "Контроллер Sonix SN32F299, TFT 128x128, аппаратный RTC:\nInterface 2 (Data: 4096B OUT / 64B ACK IN)\nInterface 3 (Control: 64B Feature Reports)")
 
-Rel(user, daemon, "Запускает")
-Rel(daemon, chardev, "1. Читает telemetry_struct (read)\n2. Записывает RGB565-кадр 32KB (write)", "POSIX VFS API")
-Rel(chardev, lkm, "Диспетчеризирует в fops_read / fops_write", "Internal VFS")
-Rel(lkm, kernel_subs, "Прямое чтение структур в Ring 0", "Internal C API")
-Rel(lkm, keyboard_hw, "Передача команд (Feature) и чанков данных (Interrupt)", "USB Core API")
+Rel(user, config, "Редактирует конфигурацию экранов")
+Rel(user, cli, "Вызывает команды управления")
+Rel(cli, daemon, "IPC команды (переключение страниц, статус)", "Unix Domain Socket")
+Rel(daemon, config, "Горячее перечитывание при изменениях", "inotify")
+
+Rel(daemon, chardev, "1. Читает struct ajazz_telemetry (read)\n2. Записывает кадры 32KB и команды RTC sync (write)", "POSIX VFS API")
+Rel(chardev, lkm, "Диспетчеризирует в ajazz_read / ajazz_write", "Internal VFS")
+Rel(lkm, kernel_subs, "Прямое чтение структур в Ring 0 под RCU", "Internal C API")
+Rel(lkm, keyboard_hw, "Feature Reports (START/IMAGE_CFG/TIME/SAVE) и Interrupt Chunks (DATA)", "USB Core API")
+
 @enduml

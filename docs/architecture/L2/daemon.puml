@@ -1,39 +1,56 @@
 @startuml Components
 !include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
 
-Container_Boundary(user_app, "Пользовательский демон (Ring 3)") {
-    Component(loop, "Daemon Orchestrator", "Таймер", "Задает частоту обновления (1 Гц)")
-    Component(tel_client, "Telemetry Client", "VFS Reader", "Читает struct ajazz_telemetry")
-    Component(ui_engine, "UI Layout Engine", "Координатор графики", "Формирует разметку экрана, полосы загрузки, цвета")
-    Component(font_engine, "Font Rasterizer", "Растровый знакогенератор", "Переводит текст в матрицу пикселей RGB565")
-    Component(writer, "Display Proxy", "VFS Writer", "Записывает массив 32KB пикселей в устройство")
+LAYOUT_WITH_LEGEND()
 
-    Rel(loop, tel_client, "Запуск тика")
-    Rel(tel_client, ui_engine, "Сырые метрики")
-    Rel(ui_engine, font_engine, "Строки для отрисовки")
-    Rel(font_engine, writer, "Готовый фреймбуфер 128x128")
+title Диаграмма компонентов (C4 Component) — Демон рендеринга на Rust (ajazz-daemon)
+
+ContainerDb(config_file, "Конфигурационный файл", "TOML (/etc/ajazz/config.toml)", "Декларативное описание страниц, палитры и интервалов")
+Container(cli_tool, "Утилита управления (ajazzctl)", "Rust CLI", "Посылает IPC-запросы на переключение страниц или принудительную синхронизацию")
+ContainerDb(dev_node, "Файл устройства", "miscdevice: /dev/ajazz_display", "Символьное устройство ядра для обмена телеметрией и кадрами/командами")
+ContainerDb(proc_fs, "Виртуальная ФС /proc", "Linux procfs", "Интерфейс ядра (/proc/stat, /proc/meminfo) для дебаг-телеметрии без LKM")
+
+Container_Boundary(daemon, "Пользовательский демон рендеринга (Rust / Ring 3)") {
+    Component(update_router, "Config Update Router", "ConfigUpdateInterface trait", "Абстрагирует внешние источники асинхронных изменений (файловые события inotify, IPC-команды) в единый поток ConfigUpdateEvent")
+    Component(cfg_watcher, "Config Watcher", "notify (inotify), impl ConfigUpdateInterface", "Отслеживает изменения config.toml и генерирует событие перезагрузки конфигурации")
+    Component(ipc_server, "IPC Listener", "tokio UnixDomainSocket, impl ConfigUpdateInterface", "Принимает команды от ajazzctl и генерирует события команд управления")
+
+    Component(core, "Core Orchestrator", "tokio::select!", "Главный цикл: принимает внешние события ConfigUpdateEvent, такты таймеров и делегирует диспетчеризацию в CommandDispatcher")
+
+    Component(dispatcher, "Command Dispatcher", "struct CommandDispatcher", "Анализирует конфигурацию и состояние KeyboardState, опрашивает TelemetryClient, запрашивает отрисовку у PageManager и порождает команды SyncCommand (PutFrameCommand, PlaceImageCommand, SyncTimeCommand)")
+
+    Component(tel_client, "Telemetry Abstraction", "trait TelemetryClient (CharDeviceTelemetryClient / ProcfsTelemetryClient)", "Инкапсулирует получение метрик ядра: CharDeviceTelemetryClient читает struct ajazz_telemetry из /dev/ajazz_display, ProcfsTelemetryClient — дебаг-режим без LKM")
+
+    Component(page_manager, "Page Manager", "struct PageManager", "Управляет коллекцией страниц и отрисовывает активную страницу с актуальной телеметрией в кадровый буфер")
+    Component(buffer, "Image Canvas (ImageBuffer)", "image, imageproc, ab_glyph [TODO: think of a better way]", "Растровый буфер 128x128 RgbImage: наложение через imageops::overlay, рендеринг текста/чисел через imageproc::drawing::draw_text_mut + ab_glyph, конвертация в сырой RGB565 (32 768 байт)")
+
+    Component(commands, "Sync Commands", "trait SyncCommand (PutFrameCommand, PlaceImageCommand, SyncTimeCommand)", "PutFrameCommand передает готовый буфер; PlaceImageCommand передает статическую картинку; SyncTimeCommand передает RTC-пакет")
+
+    Component(kbd_state, "Keyboard State", "struct KeyboardState", "Хранит экземпляр KeyboardDevice, статус подключения, метку времени RTC-синхронизации, счетчик кадров и метод sync(SyncCommand)")
+    Component(keyboard, "Keyboard Device Abstraction", "struct KeyboardDevice", "Инкапсулирует адаптер вывода: держит подключаемый writer: Box<dyn Writer>")
+    Component(writer_comp, "Writer Abstraction", "trait Writer (CharDeviceWriter / GraphicsWriter)", "Инкапсулирует методы write_raw и write_packet: CharDeviceWriter пишет в /dev/ajazz_display, GraphicsWriter — дебаг-режим без использования ядра")
 }
 
-Container_Boundary(kernel_mod, "Загружаемый модуль ядра (Ring 0)") {
-    Component(fops, "VFS Interface (miscdevice)", "file_operations", "Обрабатывает read/write, синхронизация мьютексом")
-    Component(collector, "Telemetry Harvester", "Ядерный сборщик", "Обход task_struct, cpustat, si_meminfo")
-    Component(packager, "Frame Packager", "Формирователь контейнера", "Добавляет 256Б GIF-заголовок и 0xFF паддинг до 36KB")
-    Component(usb_ctrl, "USB Control Engine", "Feature Reports", "Управляет FSM (START/IMAGE_CFG/SAVE) на Interface 3")
-    Component(usb_data, "USB Data Streamer", "Interrupt Transfers", "Шлет чанки по 4096Б в EP 0x03 и читает ACK из EP 0x84")
-    Component(usb_lifecycle, "Hotplug Manager", "usb_driver", "Обработка probe/disconnect, захват Interface 2")
+Rel(config_file, cfg_watcher, "События модификации файла", "inotify")
+Rel(cli_tool, ipc_server, "Команды управления (JSON/Text)", "Unix Domain Socket")
 
-    Rel(fops, collector, "При read(): сбор телеметрии")
-    Rel(fops, packager, "При write(): валидация и упаковка")
-    Rel(packager, usb_ctrl, "1. Инициализация сессии")
-    Rel(packager, usb_data, "2. Потоковая заливка чанков")
-    Rel(packager, usb_ctrl, "3. Фиксация кадра")
-    Rel(usb_lifecycle, usb_ctrl, "Предоставляет дескриптор udev")
-}
+Rel(cfg_watcher, update_router, "Реализует ConfigUpdateInterface")
+Rel(ipc_server, update_router, "Реализует ConfigUpdateInterface")
+Rel(update_router, core, "Поток ConfigUpdateEvent (mpsc)", "tokio channel")
 
-ContainerDb(dev_node, "Файл устройства", "/dev/ajazz_display")
+Rel(core, dispatcher, "Делегирует такт диспетчеризации: dispatch(cfg, state)")
+Rel(dispatcher, tel_client, "Опрос телеметрии через read_telemetry()")
+Rel(tel_client, dev_node, "CharDeviceTelemetryClient: read() struct ajazz_telemetry", "POSIX read")
+Rel(tel_client, proc_fs, "ProcfsTelemetryClient: парсинг /proc", "VFS read")
 
-Rel(tel_client, dev_node, "read()")
-Rel(writer, dev_node, "write()")
-Rel(dev_node, fops, "Диспетчеризация")
+Rel(dispatcher, page_manager, "Запрос отрисовки активной страницы: render(tel, &mut buffer)")
+Rel(page_manager, buffer, "Рендерит текст и графику (draw_text_mut, overlay)")
+
+Rel(dispatcher, commands, "Порождает команду: PutFrameCommand(buffer), PlaceImageCommand, SyncTimeCommand")
+Rel(dispatcher, kbd_state, "Передает команду: kbd_state.sync(cmd)")
+Rel(kbd_state, keyboard, "KeyboardState держит KeyboardDevice")
+Rel(commands, keyboard, "execute() вызывает writer.write_raw / writer.write_packet")
+Rel(keyboard, writer_comp, "Делегирует в writer.write_raw / writer.write_packet")
+Rel(writer_comp, dev_node, "CharDeviceWriter: write() (сырой RGB565-кадр или пакет ajazz_user_packet)", "POSIX write")
 
 @enduml
