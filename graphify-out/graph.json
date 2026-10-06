@@ -50,12 +50,39 @@
   },
   "nodes": [
     {
+      "label": "protocol.h",
+      "file_type": "code",
+      "source_file": "module/protocol.h",
+      "source_location": "L1",
+      "id": "module_protocol_h",
+      "community": 14,
+      "norm_label": "protocol.h"
+    },
+    {
+      "label": "ajazz_quantise()",
+      "file_type": "code",
+      "source_file": "module/protocol.h",
+      "source_location": "L132",
+      "id": "protocol_ajazz_quantise",
+      "community": 14,
+      "norm_label": "ajazz_quantise()"
+    },
+    {
+      "label": "ajazz_pixel_from_rgb()",
+      "file_type": "code",
+      "source_file": "module/protocol.h",
+      "source_location": "L139",
+      "id": "protocol_ajazz_pixel_from_rgb",
+      "community": 14,
+      "norm_label": "ajazz_pixel_from_rgb()"
+    },
+    {
       "label": "display.c",
       "file_type": "code",
       "source_file": "module/display.c",
       "source_location": "L1",
       "id": "module_display_c",
-      "community": 3,
+      "community": 11,
       "norm_label": "display.c"
     },
     {
@@ -64,7 +91,7 @@
       "source_file": "module/display.c",
       "source_location": "L25",
       "id": "display_send_feature_cmd",
-      "community": 3,
+      "community": 11,
       "norm_label": "send_feature_cmd()"
     },
     {
@@ -73,7 +100,7 @@
       "source_file": "module/display.c",
       "source_location": "L107",
       "id": "display_ajazz_frame_fill",
-      "community": 3,
+      "community": 11,
       "norm_label": "ajazz_frame_fill()"
     },
     {
@@ -82,7 +109,7 @@
       "source_file": "module/display.c",
       "source_location": "L125",
       "id": "display_ajazz_image_pad",
-      "community": 3,
+      "community": 11,
       "norm_label": "ajazz_image_pad()"
     },
     {
@@ -91,7 +118,7 @@
       "source_file": "module/display.c",
       "source_location": "L132",
       "id": "display_send_data_chunk",
-      "community": 3,
+      "community": 11,
       "norm_label": "send_data_chunk()"
     },
     {
@@ -100,7 +127,7 @@
       "source_file": "module/display.c",
       "source_location": "L164",
       "id": "display_read_chunk_ack",
-      "community": 3,
+      "community": 11,
       "norm_label": "read_chunk_ack()"
     },
     {
@@ -109,8 +136,17 @@
       "source_file": "module/display.c",
       "source_location": "L183",
       "id": "display_ajazz_display_upload",
-      "community": 3,
+      "community": 11,
       "norm_label": "ajazz_display_upload()"
+    },
+    {
+      "label": "ajazz_display_set_time()",
+      "file_type": "code",
+      "source_file": "module/display.c",
+      "source_location": "L216",
+      "id": "display_ajazz_display_set_time",
+      "community": 11,
+      "norm_label": "ajazz_display_set_time()"
     },
     {
       "label": "display.h",
@@ -118,8 +154,251 @@
       "source_file": "module/display.h",
       "source_location": "L1",
       "id": "module_display_h",
-      "community": 13,
+      "community": 15,
       "norm_label": "display.h"
+    },
+    {
+      "label": "main.c",
+      "file_type": "code",
+      "source_file": "module/main.c",
+      "source_location": "L1",
+      "id": "module_main_c",
+      "community": 9,
+      "norm_label": "main.c"
+    },
+    {
+      "label": "ajazz_device_free()",
+      "file_type": "code",
+      "source_file": "module/main.c",
+      "source_location": "L112",
+      "id": "main_ajazz_device_free",
+      "community": 9,
+      "norm_label": "ajazz_device_free()"
+    },
+    {
+      "label": "ajazz_data_interface_take()",
+      "file_type": "code",
+      "source_file": "module/main.c",
+      "source_location": "L132",
+      "id": "main_ajazz_data_interface_take",
+      "community": 9,
+      "norm_label": "ajazz_data_interface_take()"
+    },
+    {
+      "label": "ajazz_data_interface_release()",
+      "file_type": "code",
+      "source_file": "module/main.c",
+      "source_location": "L198",
+      "id": "main_ajazz_data_interface_release",
+      "community": 9,
+      "norm_label": "ajazz_data_interface_release()"
+    },
+    {
+      "label": "ajazz_open()",
+      "file_type": "code",
+      "source_file": "module/main.c",
+      "source_location": "L221",
+      "id": "main_ajazz_open",
+      "community": 9,
+      "norm_label": "ajazz_open()"
+    },
+    {
+      "label": "ajazz_release()",
+      "file_type": "code",
+      "source_file": "module/main.c",
+      "source_location": "L257",
+      "id": "main_ajazz_release",
+      "community": 9,
+      "norm_label": "ajazz_release()"
+    },
+    {
+      "label": "ajazz_read()",
+      "file_type": "code",
+      "source_file": "module/main.c",
+      "source_location": "L279",
+      "id": "main_ajazz_read",
+      "community": 9,
+      "norm_label": "ajazz_read()"
+    },
+    {
+      "label": "ajazz_write()",
+      "file_type": "code",
+      "source_file": "module/main.c",
+      "source_location": "L354",
+      "id": "main_ajazz_write",
+      "community": 11,
+      "norm_label": "ajazz_write()"
+    },
+    {
+      "label": "ajazz_probe()",
+      "file_type": "code",
+      "source_file": "module/main.c",
+      "source_location": "L521",
+      "id": "main_ajazz_probe",
+      "community": 9,
+      "norm_label": "ajazz_probe()"
+    },
+    {
+      "label": "ajazz_disconnect()",
+      "file_type": "code",
+      "source_file": "module/main.c",
+      "source_location": "L572",
+      "id": "main_ajazz_disconnect",
+      "community": 9,
+      "norm_label": "ajazz_disconnect()"
+    },
+    {
+      "label": "ajazz_init()",
+      "file_type": "code",
+      "source_file": "module/main.c",
+      "source_location": "L612",
+      "id": "main_ajazz_init",
+      "community": 9,
+      "norm_label": "ajazz_init()"
+    },
+    {
+      "label": "ajazz_exit()",
+      "file_type": "code",
+      "source_file": "module/main.c",
+      "source_location": "L634",
+      "id": "main_ajazz_exit",
+      "community": 9,
+      "norm_label": "ajazz_exit()"
+    },
+    {
+      "label": "run.py",
+      "file_type": "code",
+      "source_file": "module/tests/run.py",
+      "source_location": "L1",
+      "id": "module_tests_run_py",
+      "community": 7,
+      "norm_label": "run.py"
+    },
+    {
+      "label": "main()",
+      "file_type": "code",
+      "source_file": "module/tests/run.py",
+      "source_location": "L7",
+      "id": "run_main",
+      "community": 7,
+      "norm_label": "main()"
+    },
+    {
+      "label": "test_put_frame.py",
+      "file_type": "code",
+      "source_file": "module/tests/test_put_frame.py",
+      "source_location": "L1",
+      "id": "module_tests_test_put_frame_py",
+      "community": 6,
+      "norm_label": "test_put_frame.py"
+    },
+    {
+      "label": "TestPutFrame",
+      "file_type": "code",
+      "source_file": "module/tests/test_put_frame.py",
+      "source_location": "L7",
+      "id": "test_put_frame_testputframe",
+      "community": 6,
+      "norm_label": "testputframe"
+    },
+    {
+      "label": "BaseDeviceTest",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "id": "basedevicetest",
+      "community": 6,
+      "norm_label": "basedevicetest"
+    },
+    {
+      "label": ".test_put_frame()",
+      "file_type": "code",
+      "source_file": "module/tests/test_put_frame.py",
+      "source_location": "L8",
+      "id": "test_put_frame_testputframe_test_put_frame",
+      "community": 6,
+      "norm_label": ".test_put_frame()"
+    },
+    {
+      "label": "test_sync_time.py",
+      "file_type": "code",
+      "source_file": "module/tests/test_sync_time.py",
+      "source_location": "L1",
+      "id": "module_tests_test_sync_time_py",
+      "community": 6,
+      "norm_label": "test_sync_time.py"
+    },
+    {
+      "label": "TestSyncTime",
+      "file_type": "code",
+      "source_file": "module/tests/test_sync_time.py",
+      "source_location": "L8",
+      "id": "test_sync_time_testsynctime",
+      "community": 6,
+      "norm_label": "testsynctime"
+    },
+    {
+      "label": ".test_sync_time()",
+      "file_type": "code",
+      "source_file": "module/tests/test_sync_time.py",
+      "source_location": "L9",
+      "id": "test_sync_time_testsynctime_test_sync_time",
+      "community": 6,
+      "norm_label": ".test_sync_time()"
+    },
+    {
+      "label": "base.py",
+      "file_type": "code",
+      "source_file": "module/tests/base.py",
+      "source_location": "L1",
+      "id": "module_tests_base_py",
+      "community": 6,
+      "norm_label": "base.py"
+    },
+    {
+      "label": "BaseDeviceTest",
+      "file_type": "code",
+      "source_file": "module/tests/base.py",
+      "source_location": "L11",
+      "id": "base_basedevicetest",
+      "community": 6,
+      "norm_label": "basedevicetest"
+    },
+    {
+      "label": ".setUp()",
+      "file_type": "code",
+      "source_file": "module/tests/base.py",
+      "source_location": "L15",
+      "id": "base_basedevicetest_setup",
+      "community": 6,
+      "norm_label": ".setup()"
+    },
+    {
+      "label": ".write_packet()",
+      "file_type": "code",
+      "source_file": "module/tests/base.py",
+      "source_location": "L19",
+      "id": "base_basedevicetest_write_packet",
+      "community": 6,
+      "norm_label": ".write_packet()"
+    },
+    {
+      "label": ".read_telemetry()",
+      "file_type": "code",
+      "source_file": "module/tests/base.py",
+      "source_location": "L28",
+      "id": "base_basedevicetest_read_telemetry",
+      "community": 6,
+      "norm_label": ".read_telemetry()"
+    },
+    {
+      "label": ".confirm()",
+      "file_type": "code",
+      "source_file": "module/tests/base.py",
+      "source_location": "L34",
+      "id": "base_basedevicetest_confirm",
+      "community": 6,
+      "norm_label": ".confirm()"
     },
     {
       "label": "ajazz_pattern.py",
@@ -127,7 +406,7 @@
       "source_file": "cli/ajazz_pattern.py",
       "source_location": "L1",
       "id": "cli_ajazz_pattern_py",
-      "community": 5,
+      "community": 0,
       "norm_label": "ajazz_pattern.py"
     },
     {
@@ -136,7 +415,7 @@
       "source_file": "cli/ajazz_pattern.py",
       "source_location": "L53",
       "id": "ajazz_pattern_fill",
-      "community": 5,
+      "community": 0,
       "norm_label": "fill()"
     },
     {
@@ -145,7 +424,7 @@
       "source_file": "cli/ajazz_pattern.py",
       "source_location": "L58",
       "id": "ajazz_pattern_draw_pattern",
-      "community": 5,
+      "community": 0,
       "norm_label": "draw_pattern()"
     },
     {
@@ -154,7 +433,7 @@
       "source_file": "cli/ajazz_pattern.py",
       "source_location": "L100",
       "id": "ajazz_pattern_describe",
-      "community": 5,
+      "community": 0,
       "norm_label": "describe()"
     },
     {
@@ -163,7 +442,7 @@
       "source_file": "cli/ajazz_pattern.py",
       "source_location": "L122",
       "id": "ajazz_pattern_main",
-      "community": 5,
+      "community": 0,
       "norm_label": "main()"
     },
     {
@@ -171,7 +450,7 @@
       "file_type": "rationale",
       "source_file": "cli/ajazz_pattern.py",
       "source_location": "L59",
-      "community": 5,
+      "community": 0,
       "norm_label": "render the test pattern for a width x height image, black-padded.",
       "id": "ajazz_pattern_rationale_59"
     },
@@ -180,7 +459,7 @@
       "file_type": "rationale",
       "source_file": "cli/ajazz_pattern.py",
       "source_location": "L101",
-      "community": 5,
+      "community": 0,
       "norm_label": "read back a few pixels so the generator's own output is checkable.",
       "id": "ajazz_pattern_rationale_101"
     },
@@ -190,7 +469,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L1",
       "id": "daemon_src_config_rs",
-      "community": 0,
+      "community": 1,
       "norm_label": "config.rs"
     },
     {
@@ -199,7 +478,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L7",
       "id": "config_configerror",
-      "community": 0,
+      "community": 1,
       "norm_label": "configerror"
     },
     {
@@ -208,7 +487,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L15",
       "id": "config_config",
-      "community": 0,
+      "community": 1,
       "norm_label": "config"
     },
     {
@@ -217,7 +496,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L25",
       "id": "config_config_default",
-      "community": 0,
+      "community": 1,
       "norm_label": ".default()"
     },
     {
@@ -226,7 +505,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L48",
       "id": "config_config_load_from_file",
-      "community": 7,
+      "community": 1,
       "norm_label": ".load_from_file()"
     },
     {
@@ -235,7 +514,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L57",
       "id": "config_daemonconfig",
-      "community": 0,
+      "community": 1,
       "norm_label": "daemonconfig"
     },
     {
@@ -244,7 +523,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L77",
       "id": "config_daemonconfig_default",
-      "community": 0,
+      "community": 1,
       "norm_label": ".default()"
     },
     {
@@ -253,7 +532,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L91",
       "id": "config_default_device_path",
-      "community": 0,
+      "community": 1,
       "norm_label": "default_device_path()"
     },
     {
@@ -262,7 +541,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L95",
       "id": "config_default_update_interval",
-      "community": 0,
+      "community": 1,
       "norm_label": "default_update_interval()"
     },
     {
@@ -271,7 +550,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L99",
       "id": "config_default_true",
-      "community": 0,
+      "community": 1,
       "norm_label": "default_true()"
     },
     {
@@ -280,7 +559,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L103",
       "id": "config_default_time_sync_interval",
-      "community": 0,
+      "community": 1,
       "norm_label": "default_time_sync_interval()"
     },
     {
@@ -289,7 +568,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L107",
       "id": "config_default_page_id",
-      "community": 0,
+      "community": 1,
       "norm_label": "default_page_id()"
     },
     {
@@ -298,7 +577,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L111",
       "id": "config_default_socket_path",
-      "community": 0,
+      "community": 1,
       "norm_label": "default_socket_path()"
     },
     {
@@ -307,7 +586,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L116",
       "id": "config_themeconfig",
-      "community": 0,
+      "community": 1,
       "norm_label": "themeconfig"
     },
     {
@@ -316,7 +595,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L132",
       "id": "config_themeconfig_default",
-      "community": 0,
+      "community": 1,
       "norm_label": ".default()"
     },
     {
@@ -325,7 +604,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L144",
       "id": "config_default_font_path",
-      "community": 0,
+      "community": 1,
       "norm_label": "default_font_path()"
     },
     {
@@ -334,7 +613,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L148",
       "id": "config_default_bg",
-      "community": 0,
+      "community": 1,
       "norm_label": "default_bg()"
     },
     {
@@ -343,7 +622,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L151",
       "id": "config_default_primary",
-      "community": 0,
+      "community": 1,
       "norm_label": "default_primary()"
     },
     {
@@ -352,7 +631,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L154",
       "id": "config_default_accent",
-      "community": 0,
+      "community": 1,
       "norm_label": "default_accent()"
     },
     {
@@ -361,7 +640,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L157",
       "id": "config_default_warning",
-      "community": 0,
+      "community": 1,
       "norm_label": "default_warning()"
     },
     {
@@ -370,7 +649,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L160",
       "id": "config_default_critical",
-      "community": 0,
+      "community": 1,
       "norm_label": "default_critical()"
     },
     {
@@ -379,7 +658,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L165",
       "id": "config_pageconfig",
-      "community": 0,
+      "community": 1,
       "norm_label": "pageconfig"
     },
     {
@@ -388,7 +667,7 @@
       "source_file": "daemon/src/config.rs",
       "source_location": "L174",
       "id": "config_default_refresh_ms",
-      "community": 0,
+      "community": 1,
       "norm_label": "default_refresh_ms()"
     },
     {
@@ -397,7 +676,7 @@
       "source_file": "daemon/src/graphics.rs",
       "source_location": "L1",
       "id": "daemon_src_graphics_rs",
-      "community": 9,
+      "community": 5,
       "norm_label": "graphics.rs"
     },
     {
@@ -406,7 +685,7 @@
       "source_file": "daemon/src/graphics.rs",
       "source_location": "L7",
       "id": "graphics_displayframebuffer",
-      "community": 9,
+      "community": 5,
       "norm_label": "displayframebuffer"
     },
     {
@@ -415,7 +694,7 @@
       "source_file": "daemon/src/graphics.rs",
       "source_location": "L12",
       "id": "graphics_displayframebuffer_default",
-      "community": 9,
+      "community": 5,
       "norm_label": ".default()"
     },
     {
@@ -424,7 +703,7 @@
       "source_file": "daemon/src/graphics.rs",
       "source_location": "L23",
       "id": "graphics_displayframebuffer_new",
-      "community": 9,
+      "community": 5,
       "norm_label": ".new()"
     },
     {
@@ -433,7 +712,7 @@
       "source_file": "daemon/src/graphics.rs",
       "source_location": "L29",
       "id": "graphics_displayframebuffer_with_background",
-      "community": 9,
+      "community": 5,
       "norm_label": ".with_background()"
     },
     {
@@ -442,7 +721,7 @@
       "source_file": "daemon/src/graphics.rs",
       "source_location": "L35",
       "id": "graphics_displayframebuffer_clear",
-      "community": 7,
+      "community": 5,
       "norm_label": ".clear()"
     },
     {
@@ -451,7 +730,7 @@
       "source_file": "daemon/src/graphics.rs",
       "source_location": "L41",
       "id": "graphics_displayframebuffer_canvas",
-      "community": 9,
+      "community": 5,
       "norm_label": ".canvas()"
     },
     {
@@ -460,7 +739,7 @@
       "source_file": "daemon/src/graphics.rs",
       "source_location": "L45",
       "id": "graphics_displayframebuffer_canvas_mut",
-      "community": 9,
+      "community": 5,
       "norm_label": ".canvas_mut()"
     },
     {
@@ -469,7 +748,7 @@
       "source_file": "daemon/src/graphics.rs",
       "source_location": "L49",
       "id": "graphics_displayframebuffer_draw_text",
-      "community": 9,
+      "community": 4,
       "norm_label": ".draw_text()"
     },
     {
@@ -478,7 +757,7 @@
       "source_file": "daemon/src/graphics.rs",
       "source_location": "L61",
       "id": "graphics_displayframebuffer_overlay_image",
-      "community": 9,
+      "community": 5,
       "norm_label": ".overlay_image()"
     },
     {
@@ -487,7 +766,7 @@
       "source_file": "daemon/src/graphics.rs",
       "source_location": "L66",
       "id": "graphics_displayframebuffer_to_rgb565_bytes",
-      "community": 6,
+      "community": 3,
       "norm_label": ".to_rgb565_bytes()"
     },
     {
@@ -496,7 +775,7 @@
       "source_file": "daemon/src/main.rs",
       "source_location": "L1",
       "id": "daemon_src_main_rs",
-      "community": 4,
+      "community": 7,
       "norm_label": "main.rs"
     },
     {
@@ -505,7 +784,7 @@
       "source_file": "sandbox/src/main.rs",
       "source_location": "L7",
       "id": "main_main",
-      "community": 4,
+      "community": 7,
       "norm_label": "main()"
     },
     {
@@ -514,7 +793,7 @@
       "source_file": "daemon/src/pages.rs",
       "source_location": "L1",
       "id": "daemon_src_pages_rs",
-      "community": 11,
+      "community": 4,
       "norm_label": "pages.rs"
     },
     {
@@ -523,7 +802,7 @@
       "source_file": "daemon/src/pages.rs",
       "source_location": "L7",
       "id": "pages_page",
-      "community": 11,
+      "community": 4,
       "norm_label": "page"
     },
     {
@@ -532,7 +811,7 @@
       "source_file": "daemon/src/pages.rs",
       "source_location": "L14",
       "id": "pages_page_from_config",
-      "community": 11,
+      "community": 4,
       "norm_label": ".from_config()"
     },
     {
@@ -541,7 +820,7 @@
       "source_file": "daemon/src/pages.rs",
       "source_location": "L22",
       "id": "pages_page_render",
-      "community": 9,
+      "community": 4,
       "norm_label": ".render()"
     },
     {
@@ -550,7 +829,7 @@
       "source_file": "daemon/src/pages.rs",
       "source_location": "L91",
       "id": "pages_pagemanager",
-      "community": 11,
+      "community": 4,
       "norm_label": "pagemanager"
     },
     {
@@ -559,7 +838,7 @@
       "source_file": "daemon/src/pages.rs",
       "source_location": "L97",
       "id": "pages_pagemanager_from_configs",
-      "community": 1,
+      "community": 2,
       "norm_label": ".from_configs()"
     },
     {
@@ -568,7 +847,7 @@
       "source_file": "daemon/src/pages.rs",
       "source_location": "L110",
       "id": "pages_pagemanager_current_page",
-      "community": 11,
+      "community": 4,
       "norm_label": ".current_page()"
     },
     {
@@ -577,7 +856,7 @@
       "source_file": "daemon/src/pages.rs",
       "source_location": "L114",
       "id": "pages_pagemanager_switch_to",
-      "community": 11,
+      "community": 4,
       "norm_label": ".switch_to()"
     },
     {
@@ -586,7 +865,7 @@
       "source_file": "daemon/src/pages.rs",
       "source_location": "L123",
       "id": "pages_pagemanager_next_page",
-      "community": 11,
+      "community": 4,
       "norm_label": ".next_page()"
     },
     {
@@ -595,7 +874,7 @@
       "source_file": "daemon/src/pages.rs",
       "source_location": "L129",
       "id": "pages_pagemanager_prev_page",
-      "community": 11,
+      "community": 4,
       "norm_label": ".prev_page()"
     },
     {
@@ -604,7 +883,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L1",
       "id": "daemon_src_core_events_rs",
-      "community": 1,
+      "community": 2,
       "norm_label": "events.rs"
     },
     {
@@ -613,7 +892,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L13",
       "id": "events_updateerror",
-      "community": 1,
+      "community": 2,
       "norm_label": "updateerror"
     },
     {
@@ -622,7 +901,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L22",
       "id": "events_corecontext",
-      "community": 1,
+      "community": 2,
       "norm_label": "corecontext"
     },
     {
@@ -631,7 +910,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L30",
       "id": "events_configupdateevent",
-      "community": 1,
+      "community": 2,
       "norm_label": "configupdateevent"
     },
     {
@@ -640,7 +919,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L46",
       "id": "events_configreloadedevent",
-      "community": 1,
+      "community": 2,
       "norm_label": "configreloadedevent"
     },
     {
@@ -649,7 +928,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L51",
       "id": "events_configreloadedevent_new",
-      "community": 1,
+      "community": 2,
       "norm_label": ".new()"
     },
     {
@@ -658,7 +937,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L57",
       "id": "events_configreloadedevent_has_update",
-      "community": 1,
+      "community": 2,
       "norm_label": ".has_update()"
     },
     {
@@ -667,7 +946,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L61",
       "id": "events_configreloadedevent_get_new_config",
-      "community": 1,
+      "community": 2,
       "norm_label": ".get_new_config()"
     },
     {
@@ -676,7 +955,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L65",
       "id": "events_configreloadedevent_execute",
-      "community": 1,
+      "community": 2,
       "norm_label": ".execute()"
     },
     {
@@ -685,7 +964,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L74",
       "id": "events_ipccommandevent",
-      "community": 1,
+      "community": 2,
       "norm_label": "ipccommandevent"
     },
     {
@@ -694,7 +973,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L80",
       "id": "events_ipccommandevent_new",
-      "community": 1,
+      "community": 2,
       "norm_label": ".new()"
     },
     {
@@ -703,7 +982,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L86",
       "id": "events_ipccommandevent_has_update",
-      "community": 1,
+      "community": 7,
       "norm_label": ".has_update()"
     },
     {
@@ -712,7 +991,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L90",
       "id": "events_ipccommandevent_execute",
-      "community": 11,
+      "community": 4,
       "norm_label": ".execute()"
     },
     {
@@ -721,7 +1000,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L155",
       "id": "events_ipccommand",
-      "community": 1,
+      "community": 2,
       "norm_label": "ipccommand"
     },
     {
@@ -730,7 +1009,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L166",
       "id": "events_ipcresponse",
-      "community": 1,
+      "community": 2,
       "norm_label": "ipcresponse"
     },
     {
@@ -739,7 +1018,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L176",
       "id": "events_configupdateinterface",
-      "community": 1,
+      "community": 2,
       "norm_label": "configupdateinterface"
     },
     {
@@ -748,7 +1027,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L186",
       "id": "events_test_config_reloaded_event",
-      "community": 1,
+      "community": 2,
       "norm_label": "test_config_reloaded_event()"
     },
     {
@@ -757,7 +1036,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L212",
       "id": "events_test_ipc_command_event_pause_resume",
-      "community": 1,
+      "community": 2,
       "norm_label": "test_ipc_command_event_pause_resume()"
     },
     {
@@ -766,7 +1045,7 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L257",
       "id": "events_test_ipc_command_event_status",
-      "community": 1,
+      "community": 2,
       "norm_label": "test_ipc_command_event_status()"
     },
     {
@@ -829,7 +1108,7 @@
       "source_file": "daemon/src/core/dispatcher.rs",
       "source_location": "L79",
       "id": "dispatcher_commanddispatcher_page_manager_mut",
-      "community": 4,
+      "community": 7,
       "norm_label": ".page_manager_mut()"
     },
     {
@@ -838,7 +1117,7 @@
       "source_file": "daemon/src/core/mod.rs",
       "source_location": "L1",
       "id": "daemon_src_core_mod_rs",
-      "community": 14,
+      "community": 16,
       "norm_label": "mod.rs"
     },
     {
@@ -847,7 +1126,7 @@
       "source_file": "daemon/src/core/engine.rs",
       "source_location": "L1",
       "id": "daemon_src_core_engine_rs",
-      "community": 4,
+      "community": 7,
       "norm_label": "engine.rs"
     },
     {
@@ -856,7 +1135,7 @@
       "source_file": "daemon/src/core/engine.rs",
       "source_location": "L15",
       "id": "engine_core",
-      "community": 4,
+      "community": 7,
       "norm_label": "core"
     },
     {
@@ -865,7 +1144,7 @@
       "source_file": "daemon/src/core/engine.rs",
       "source_location": "L27",
       "id": "engine_core_new",
-      "community": 6,
+      "community": 3,
       "norm_label": ".new()"
     },
     {
@@ -874,7 +1153,7 @@
       "source_file": "daemon/src/core/engine.rs",
       "source_location": "L109",
       "id": "engine_core_register_update_source",
-      "community": 4,
+      "community": 7,
       "norm_label": ".register_update_source()"
     },
     {
@@ -883,7 +1162,7 @@
       "source_file": "daemon/src/core/engine.rs",
       "source_location": "L113",
       "id": "engine_core_run",
-      "community": 4,
+      "community": 7,
       "norm_label": ".run()"
     },
     {
@@ -892,7 +1171,7 @@
       "source_file": "daemon/src/core/engine.rs",
       "source_location": "L148",
       "id": "engine_core_dispatch_tick",
-      "community": 4,
+      "community": 7,
       "norm_label": ".dispatch_tick()"
     },
     {
@@ -901,7 +1180,7 @@
       "source_file": "daemon/src/core/engine.rs",
       "source_location": "L152",
       "id": "engine_core_handle_update_event",
-      "community": 4,
+      "community": 7,
       "norm_label": ".handle_update_event()"
     },
     {
@@ -910,7 +1189,7 @@
       "source_file": "daemon/src/core/sources.rs",
       "source_location": "L1",
       "id": "daemon_src_core_sources_rs",
-      "community": 7,
+      "community": 5,
       "norm_label": "sources.rs"
     },
     {
@@ -919,7 +1198,7 @@
       "source_file": "daemon/src/core/sources.rs",
       "source_location": "L14",
       "id": "sources_configwatcher",
-      "community": 7,
+      "community": 5,
       "norm_label": "configwatcher"
     },
     {
@@ -928,7 +1207,7 @@
       "source_file": "daemon/src/core/sources.rs",
       "source_location": "L20",
       "id": "sources_configwatcher_new",
-      "community": 7,
+      "community": 5,
       "norm_label": ".new()"
     },
     {
@@ -937,7 +1216,7 @@
       "source_file": "daemon/src/core/sources.rs",
       "source_location": "L29",
       "id": "sources_configwatcher_start",
-      "community": 7,
+      "community": 5,
       "norm_label": ".start()"
     },
     {
@@ -946,7 +1225,7 @@
       "source_file": "daemon/src/core/sources.rs",
       "source_location": "L76",
       "id": "sources_configwatcher_name",
-      "community": 7,
+      "community": 5,
       "norm_label": ".name()"
     },
     {
@@ -955,7 +1234,7 @@
       "source_file": "daemon/src/core/sources.rs",
       "source_location": "L81",
       "id": "sources_ipcserver",
-      "community": 7,
+      "community": 5,
       "norm_label": "ipcserver"
     },
     {
@@ -964,7 +1243,7 @@
       "source_file": "daemon/src/core/sources.rs",
       "source_location": "L86",
       "id": "sources_ipcserver_new",
-      "community": 7,
+      "community": 5,
       "norm_label": ".new()"
     },
     {
@@ -973,7 +1252,7 @@
       "source_file": "daemon/src/core/sources.rs",
       "source_location": "L92",
       "id": "sources_ipcserver_start",
-      "community": 7,
+      "community": 5,
       "norm_label": ".start()"
     },
     {
@@ -982,7 +1261,7 @@
       "source_file": "daemon/src/core/sources.rs",
       "source_location": "L176",
       "id": "sources_ipcserver_name",
-      "community": 7,
+      "community": 5,
       "norm_label": ".name()"
     },
     {
@@ -1081,7 +1360,7 @@
       "source_file": "daemon/src/protocol/device.rs",
       "source_location": "L1",
       "id": "daemon_src_protocol_device_rs",
-      "community": 12,
+      "community": 13,
       "norm_label": "device.rs"
     },
     {
@@ -1090,7 +1369,7 @@
       "source_file": "daemon/src/protocol/device.rs",
       "source_location": "L8",
       "id": "device_keyboarderror",
-      "community": 12,
+      "community": 13,
       "norm_label": "keyboarderror"
     },
     {
@@ -1099,7 +1378,7 @@
       "source_file": "daemon/src/protocol/device.rs",
       "source_location": "L18",
       "id": "device_keyboardstate",
-      "community": 12,
+      "community": 13,
       "norm_label": "keyboardstate"
     },
     {
@@ -1108,7 +1387,7 @@
       "source_file": "daemon/src/protocol/device.rs",
       "source_location": "L26",
       "id": "device_keyboardstate_new",
-      "community": 12,
+      "community": 13,
       "norm_label": ".new()"
     },
     {
@@ -1117,7 +1396,7 @@
       "source_file": "daemon/src/protocol/device.rs",
       "source_location": "L35",
       "id": "device_keyboardstate_cmp",
-      "community": 12,
+      "community": 13,
       "norm_label": ".cmp()"
     },
     {
@@ -1126,7 +1405,7 @@
       "source_file": "daemon/src/protocol/device.rs",
       "source_location": "L40",
       "id": "device_keyboarddevice",
-      "community": 6,
+      "community": 3,
       "norm_label": "keyboarddevice"
     },
     {
@@ -1135,7 +1414,7 @@
       "source_file": "daemon/src/protocol/device.rs",
       "source_location": "L46",
       "id": "device_keyboarddevice_new",
-      "community": 6,
+      "community": 3,
       "norm_label": ".new()"
     },
     {
@@ -1144,7 +1423,7 @@
       "source_file": "daemon/src/protocol/device.rs",
       "source_location": "L53",
       "id": "device_keyboarddevice_new_chardev",
-      "community": 6,
+      "community": 3,
       "norm_label": ".new_chardev()"
     },
     {
@@ -1153,7 +1432,7 @@
       "source_file": "daemon/src/protocol/device.rs",
       "source_location": "L60",
       "id": "device_keyboarddevice_new_debug_graphics",
-      "community": 6,
+      "community": 3,
       "norm_label": ".new_debug_graphics()"
     },
     {
@@ -1162,7 +1441,7 @@
       "source_file": "daemon/src/protocol/device.rs",
       "source_location": "L67",
       "id": "device_keyboarddevice_sync",
-      "community": 2,
+      "community": 4,
       "norm_label": ".sync()"
     },
     {
@@ -1171,7 +1450,7 @@
       "source_file": "daemon/src/protocol/device.rs",
       "source_location": "L71",
       "id": "device_keyboarddevice_writer_mut",
-      "community": 6,
+      "community": 3,
       "norm_label": ".writer_mut()"
     },
     {
@@ -1189,7 +1468,7 @@
       "source_file": "daemon/src/protocol/device.rs",
       "source_location": "L79",
       "id": "device_keyboarddevice_get_state_mut",
-      "community": 6,
+      "community": 3,
       "norm_label": ".get_state_mut()"
     },
     {
@@ -1198,7 +1477,7 @@
       "source_file": "daemon/src/protocol/command.rs",
       "source_location": "L1",
       "id": "daemon_src_protocol_command_rs",
-      "community": 2,
+      "community": 3,
       "norm_label": "command.rs"
     },
     {
@@ -1207,7 +1486,7 @@
       "source_file": "daemon/src/protocol/command.rs",
       "source_location": "L7",
       "id": "command_synccommand",
-      "community": 2,
+      "community": 3,
       "norm_label": "synccommand"
     },
     {
@@ -1216,7 +1495,7 @@
       "source_file": "daemon/src/protocol/command.rs",
       "source_location": "L12",
       "id": "command_putframecommand",
-      "community": 6,
+      "community": 3,
       "norm_label": "putframecommand"
     },
     {
@@ -1225,7 +1504,7 @@
       "source_file": "daemon/src/protocol/command.rs",
       "source_location": "L17",
       "id": "command_putframecommand_new",
-      "community": 6,
+      "community": 3,
       "norm_label": ".new()"
     },
     {
@@ -1234,97 +1513,97 @@
       "source_file": "daemon/src/protocol/command.rs",
       "source_location": "L25",
       "id": "command_putframecommand_execute",
-      "community": 6,
+      "community": 3,
       "norm_label": ".execute()"
     },
     {
       "label": ".name()",
       "file_type": "code",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L33",
+      "source_location": "L34",
       "id": "command_putframecommand_name",
-      "community": 6,
+      "community": 3,
       "norm_label": ".name()"
     },
     {
       "label": "PlaceImageCommand",
       "file_type": "code",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L38",
+      "source_location": "L39",
       "id": "command_placeimagecommand",
-      "community": 2,
+      "community": 3,
       "norm_label": "placeimagecommand"
     },
     {
       "label": ".from_path()",
       "file_type": "code",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L43",
+      "source_location": "L44",
       "id": "command_placeimagecommand_from_path",
-      "community": 2,
+      "community": 3,
       "norm_label": ".from_path()"
     },
     {
       "label": ".execute()",
       "file_type": "code",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L49",
+      "source_location": "L50",
       "id": "command_placeimagecommand_execute",
-      "community": 6,
+      "community": 3,
       "norm_label": ".execute()"
     },
     {
       "label": ".name()",
       "file_type": "code",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L60",
+      "source_location": "L63",
       "id": "command_placeimagecommand_name",
-      "community": 2,
+      "community": 3,
       "norm_label": ".name()"
     },
     {
       "label": "SyncTimeCommand",
       "file_type": "code",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L65",
+      "source_location": "L68",
       "id": "command_synctimecommand",
-      "community": 2,
+      "community": 8,
       "norm_label": "synctimecommand"
     },
     {
       "label": ".now()",
       "file_type": "code",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L70",
+      "source_location": "L73",
       "id": "command_synctimecommand_now",
-      "community": 1,
+      "community": 8,
       "norm_label": ".now()"
     },
     {
       "label": ".with_time()",
       "file_type": "code",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L74",
+      "source_location": "L77",
       "id": "command_synctimecommand_with_time",
-      "community": 2,
+      "community": 8,
       "norm_label": ".with_time()"
     },
     {
       "label": ".execute()",
       "file_type": "code",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L80",
+      "source_location": "L83",
       "id": "command_synctimecommand_execute",
-      "community": 2,
+      "community": 8,
       "norm_label": ".execute()"
     },
     {
       "label": ".name()",
       "file_type": "code",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L95",
+      "source_location": "L98",
       "id": "command_synctimecommand_name",
-      "community": 2,
+      "community": 8,
       "norm_label": ".name()"
     },
     {
@@ -1333,7 +1612,7 @@
       "source_file": "daemon/src/protocol/mod.rs",
       "source_location": "L1",
       "id": "daemon_src_protocol_mod_rs",
-      "community": 15,
+      "community": 17,
       "norm_label": "mod.rs"
     },
     {
@@ -1342,7 +1621,7 @@
       "source_file": "daemon/src/protocol/writer.rs",
       "source_location": "L1",
       "id": "daemon_src_protocol_writer_rs",
-      "community": 8,
+      "community": 12,
       "norm_label": "writer.rs"
     },
     {
@@ -1351,7 +1630,7 @@
       "source_file": "daemon/src/protocol/writer.rs",
       "source_location": "L8",
       "id": "writer_writererror",
-      "community": 8,
+      "community": 12,
       "norm_label": "writererror"
     },
     {
@@ -1360,7 +1639,7 @@
       "source_file": "daemon/src/protocol/writer.rs",
       "source_location": "L15",
       "id": "writer_writer",
-      "community": 8,
+      "community": 12,
       "norm_label": "writer"
     },
     {
@@ -1369,7 +1648,7 @@
       "source_file": "daemon/src/protocol/writer.rs",
       "source_location": "L21",
       "id": "writer_chardevicewriter",
-      "community": 8,
+      "community": 12,
       "norm_label": "chardevicewriter"
     },
     {
@@ -1378,7 +1657,7 @@
       "source_file": "daemon/src/protocol/writer.rs",
       "source_location": "L27",
       "id": "writer_chardevicewriter_open",
-      "community": 6,
+      "community": 3,
       "norm_label": ".open()"
     },
     {
@@ -1387,7 +1666,7 @@
       "source_file": "daemon/src/protocol/writer.rs",
       "source_location": "L37",
       "id": "writer_chardevicewriter_write_raw",
-      "community": 8,
+      "community": 12,
       "norm_label": ".write_raw()"
     },
     {
@@ -1396,7 +1675,7 @@
       "source_file": "daemon/src/protocol/writer.rs",
       "source_location": "L43",
       "id": "writer_chardevicewriter_write_packet",
-      "community": 8,
+      "community": 12,
       "norm_label": ".write_packet()"
     },
     {
@@ -1405,7 +1684,7 @@
       "source_file": "daemon/src/protocol/writer.rs",
       "source_location": "L63",
       "id": "writer_graphicswriter",
-      "community": 8,
+      "community": 2,
       "norm_label": "graphicswriter"
     },
     {
@@ -1414,7 +1693,7 @@
       "source_file": "daemon/src/protocol/writer.rs",
       "source_location": "L69",
       "id": "writer_graphicswriter_default",
-      "community": 8,
+      "community": 2,
       "norm_label": ".default()"
     },
     {
@@ -1423,7 +1702,7 @@
       "source_file": "daemon/src/protocol/writer.rs",
       "source_location": "L75",
       "id": "writer_graphicswriter_new_headless",
-      "community": 8,
+      "community": 2,
       "norm_label": ".new_headless()"
     },
     {
@@ -1432,7 +1711,7 @@
       "source_file": "daemon/src/protocol/writer.rs",
       "source_location": "L82",
       "id": "writer_graphicswriter_new_file_dump",
-      "community": 8,
+      "community": 2,
       "norm_label": ".new_file_dump()"
     },
     {
@@ -1441,7 +1720,7 @@
       "source_file": "daemon/src/protocol/writer.rs",
       "source_location": "L90",
       "id": "writer_graphicswriter_frame_counter",
-      "community": 8,
+      "community": 2,
       "norm_label": ".frame_counter()"
     },
     {
@@ -1450,7 +1729,7 @@
       "source_file": "daemon/src/protocol/writer.rs",
       "source_location": "L96",
       "id": "writer_graphicswriter_write_raw",
-      "community": 6,
+      "community": 3,
       "norm_label": ".write_raw()"
     },
     {
@@ -1459,7 +1738,7 @@
       "source_file": "daemon/src/protocol/writer.rs",
       "source_location": "L106",
       "id": "writer_graphicswriter_write_packet",
-      "community": 2,
+      "community": 6,
       "norm_label": ".write_packet()"
     },
     {
@@ -1468,7 +1747,7 @@
       "source_file": "daemon/src/protocol/c_abi.rs",
       "source_location": "L1",
       "id": "daemon_src_protocol_c_abi_rs",
-      "community": 2,
+      "community": 8,
       "norm_label": "c_abi.rs"
     },
     {
@@ -1477,7 +1756,7 @@
       "source_file": "daemon/src/protocol/c_abi.rs",
       "source_location": "L7",
       "id": "c_abi_ajazzcmdtype",
-      "community": 2,
+      "community": 8,
       "norm_label": "ajazzcmdtype"
     },
     {
@@ -1486,7 +1765,7 @@
       "source_file": "daemon/src/protocol/c_abi.rs",
       "source_location": "L15",
       "id": "c_abi_ajazztelemetry",
-      "community": 2,
+      "community": 8,
       "norm_label": "ajazztelemetry"
     },
     {
@@ -1495,7 +1774,7 @@
       "source_file": "daemon/src/protocol/c_abi.rs",
       "source_location": "L34",
       "id": "c_abi_ajazzuserpacket",
-      "community": 2,
+      "community": 8,
       "norm_label": "ajazzuserpacket"
     },
     {
@@ -1504,7 +1783,7 @@
       "source_file": "daemon/src/protocol/c_abi.rs",
       "source_location": "L41",
       "id": "c_abi_ajazzuserpacket_new_frame_cmd",
-      "community": 2,
+      "community": 3,
       "norm_label": ".new_frame_cmd()"
     },
     {
@@ -1513,7 +1792,7 @@
       "source_file": "daemon/src/protocol/c_abi.rs",
       "source_location": "L49",
       "id": "c_abi_ajazzuserpacket_new_time_cmd",
-      "community": 2,
+      "community": 8,
       "norm_label": ".new_time_cmd()"
     },
     {
@@ -1522,16 +1801,25 @@
       "source_file": "daemon/src/protocol/c_abi.rs",
       "source_location": "L60",
       "id": "c_abi_ajazztimepayload",
-      "community": 2,
+      "community": 8,
       "norm_label": "ajazztimepayload"
+    },
+    {
+      "label": ".from()",
+      "file_type": "code",
+      "source_file": "daemon/src/protocol/c_abi.rs",
+      "source_location": "L71",
+      "id": "c_abi_ajazztimepayload_from",
+      "community": 1,
+      "norm_label": ".from()"
     },
     {
       "label": ".from_datetime()",
       "file_type": "code",
       "source_file": "daemon/src/protocol/c_abi.rs",
-      "source_location": "L71",
+      "source_location": "L85",
       "id": "c_abi_ajazztimepayload_from_datetime",
-      "community": 2,
+      "community": 8,
       "norm_label": ".from_datetime()"
     },
     {
@@ -1540,7 +1828,7 @@
       "source_file": "sandbox/src/main.rs",
       "source_location": "L1",
       "id": "sandbox_src_main_rs",
-      "community": 4,
+      "community": 7,
       "norm_label": "main.rs"
     },
     {
@@ -1548,7 +1836,7 @@
       "file_type": "rationale",
       "source_file": "cli/ajazz_solid.py",
       "source_location": "L40",
-      "community": 16,
+      "community": 18,
       "norm_label": "same quantisation as ajazz_pixel_from_rgb() in protocol.h: 5-6-5.",
       "id": "ajazz_solid_rationale_40"
     },
@@ -1561,7 +1849,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 3,
+      "community": 0,
       "norm_label": "readme.md",
       "id": "readme_md"
     },
@@ -1574,7 +1862,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 5,
+      "community": 0,
       "norm_label": "docs/readme.md",
       "id": "docs_readme_md"
     },
@@ -1587,7 +1875,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 5,
+      "community": 0,
       "norm_label": "docs/image-upload.md",
       "id": "image_upload_md"
     },
@@ -1600,7 +1888,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 3,
+      "community": 0,
       "norm_label": "docs/time-sync.md",
       "id": "time_sync_md"
     },
@@ -1613,7 +1901,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 5,
+      "community": 0,
       "norm_label": "docs/reference-diff.md",
       "id": "reference_diff_md"
     },
@@ -1626,7 +1914,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 5,
+      "community": 0,
       "norm_label": "docs/display-modes.md",
       "id": "display_modes_md"
     },
@@ -1639,7 +1927,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 3,
+      "community": 0,
       "norm_label": "cli/readme.md",
       "id": "cli_readme_md"
     },
@@ -1652,7 +1940,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 3,
+      "community": 0,
       "norm_label": "daemon/readme.md",
       "id": "daemon_readme_md"
     },
@@ -1665,7 +1953,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 3,
+      "community": 0,
       "norm_label": "/dev/ajazz_display character device",
       "id": "concept_miscdevice"
     },
@@ -1678,7 +1966,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 3,
+      "community": 0,
       "norm_label": "ring 0 mechanism vs ring 3 policy",
       "id": "concept_ring0_mechanism_ring3_policy"
     },
@@ -1691,7 +1979,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 3,
+      "community": 0,
       "norm_label": "dual usb pipe architecture",
       "id": "concept_usb_pipes"
     },
@@ -1704,7 +1992,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 17,
+      "community": 19,
       "norm_label": "apple vid:pid 05ac:024f spoofing",
       "id": "concept_usb_spoofing"
     },
@@ -1717,7 +2005,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 5,
+      "community": 0,
       "norm_label": "image upload protocol sequence",
       "id": "concept_image_upload_protocol"
     },
@@ -1730,7 +2018,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 3,
+      "community": 0,
       "norm_label": "time sync protocol sequence",
       "id": "concept_time_sync_protocol"
     },
@@ -1743,7 +2031,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 5,
+      "community": 0,
       "norm_label": "panel geometry discrepancy (128x128 vs 160x96)",
       "id": "concept_panel_geometry_discrepancy"
     },
@@ -1756,7 +2044,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 5,
+      "community": 0,
       "norm_label": "display page switching (clock vs image)",
       "id": "concept_display_pages"
     },
@@ -1769,7 +2057,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 5,
+      "community": 0,
       "norm_label": "spi flash persistence and write wear",
       "id": "concept_flash_persistence_wear"
     },
@@ -1782,7 +2070,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 18,
+      "community": 20,
       "norm_label": "per-chunk status ack handshake",
       "id": "concept_chunk_ack_handshake"
     },
@@ -1795,7 +2083,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 3,
+      "community": 0,
       "norm_label": "rgb565 scaling and wire framing",
       "id": "concept_rgb565_quantisation"
     },
@@ -1808,7 +2096,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 3,
+      "community": 0,
       "norm_label": "daemon renderer contract",
       "id": "concept_daemon_renderer_contract"
     },
@@ -1821,7 +2109,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 3,
+      "community": 0,
       "norm_label": "reverse-engineering reference projects",
       "id": "concept_reference_projects"
     },
@@ -1834,7 +2122,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 5,
+      "community": 0,
       "norm_label": "rationale: omission of 0xf0 finish command",
       "id": "rationale_no_f0_finish"
     },
@@ -1847,7 +2135,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 19,
+      "community": 21,
       "norm_label": "rationale: heap allocation for dma transfer buffers",
       "id": "rationale_kmalloc_buffers"
     },
@@ -1860,7 +2148,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 20,
+      "community": 22,
       "norm_label": "rationale: explicit device_attach for interface rebind",
       "id": "rationale_device_attach_rebind"
     },
@@ -1873,7 +2161,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 3,
+      "community": 0,
       "norm_label": "rationale: omission of read() on /dev/ajazz_display",
       "id": "rationale_no_read_node"
     },
@@ -1886,12 +2174,48 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 21,
+      "community": 23,
       "norm_label": "rationale: enforcing 4-interface count in probe()",
       "id": "rationale_wired_only_probe"
     }
   ],
   "links": [
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/protocol.h",
+      "source_location": "L132",
+      "weight": 1.0,
+      "_src": "module_protocol_h",
+      "_tgt": "protocol_ajazz_quantise",
+      "source": "module_protocol_h",
+      "target": "protocol_ajazz_quantise",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/protocol.h",
+      "source_location": "L139",
+      "weight": 1.0,
+      "_src": "module_protocol_h",
+      "_tgt": "protocol_ajazz_pixel_from_rgb",
+      "source": "module_protocol_h",
+      "target": "protocol_ajazz_pixel_from_rgb",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "module/protocol.h",
+      "source_location": "L141",
+      "weight": 1.0,
+      "_src": "protocol_ajazz_pixel_from_rgb",
+      "_tgt": "protocol_ajazz_quantise",
+      "source": "protocol_ajazz_quantise",
+      "target": "protocol_ajazz_pixel_from_rgb",
+      "confidence_score": 1.0
+    },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
@@ -1965,6 +2289,18 @@
       "confidence_score": 1.0
     },
     {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/display.c",
+      "source_location": "L216",
+      "weight": 1.0,
+      "_src": "module_display_c",
+      "_tgt": "display_ajazz_display_set_time",
+      "source": "module_display_c",
+      "target": "display_ajazz_display_set_time",
+      "confidence_score": 1.0
+    },
+    {
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "module/display.c",
@@ -1974,6 +2310,18 @@
       "_tgt": "display_send_feature_cmd",
       "source": "display_send_feature_cmd",
       "target": "display_ajazz_display_upload",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "module/display.c",
+      "source_location": "L223",
+      "weight": 1.0,
+      "_src": "display_ajazz_display_set_time",
+      "_tgt": "display_send_feature_cmd",
+      "source": "display_send_feature_cmd",
+      "target": "display_ajazz_display_set_time",
       "confidence_score": 1.0
     },
     {
@@ -1987,6 +2335,30 @@
       "_tgt": "concept_time_sync_protocol",
       "source": "display_send_feature_cmd",
       "target": "concept_time_sync_protocol"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "module/main.c",
+      "source_location": "L403",
+      "weight": 1.0,
+      "_src": "main_ajazz_write",
+      "_tgt": "display_ajazz_frame_fill",
+      "source": "display_ajazz_frame_fill",
+      "target": "main_ajazz_write"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "module/main.c",
+      "source_location": "L478",
+      "weight": 1.0,
+      "_src": "main_ajazz_write",
+      "_tgt": "display_ajazz_image_pad",
+      "source": "display_ajazz_image_pad",
+      "target": "main_ajazz_write"
     },
     {
       "relation": "calls",
@@ -2011,6 +2383,462 @@
       "source": "display_read_chunk_ack",
       "target": "display_ajazz_display_upload",
       "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "module/main.c",
+      "source_location": "L410",
+      "weight": 1.0,
+      "_src": "main_ajazz_write",
+      "_tgt": "display_ajazz_display_upload",
+      "source": "display_ajazz_display_upload",
+      "target": "main_ajazz_write"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "module/main.c",
+      "source_location": "L433",
+      "weight": 1.0,
+      "_src": "main_ajazz_write",
+      "_tgt": "display_ajazz_display_set_time",
+      "source": "display_ajazz_display_set_time",
+      "target": "main_ajazz_write"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/main.c",
+      "source_location": "L112",
+      "weight": 1.0,
+      "_src": "module_main_c",
+      "_tgt": "main_ajazz_device_free",
+      "source": "module_main_c",
+      "target": "main_ajazz_device_free",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/main.c",
+      "source_location": "L132",
+      "weight": 1.0,
+      "_src": "module_main_c",
+      "_tgt": "main_ajazz_data_interface_take",
+      "source": "module_main_c",
+      "target": "main_ajazz_data_interface_take",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/main.c",
+      "source_location": "L198",
+      "weight": 1.0,
+      "_src": "module_main_c",
+      "_tgt": "main_ajazz_data_interface_release",
+      "source": "module_main_c",
+      "target": "main_ajazz_data_interface_release",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/main.c",
+      "source_location": "L221",
+      "weight": 1.0,
+      "_src": "module_main_c",
+      "_tgt": "main_ajazz_open",
+      "source": "module_main_c",
+      "target": "main_ajazz_open",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/main.c",
+      "source_location": "L257",
+      "weight": 1.0,
+      "_src": "module_main_c",
+      "_tgt": "main_ajazz_release",
+      "source": "module_main_c",
+      "target": "main_ajazz_release",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/main.c",
+      "source_location": "L279",
+      "weight": 1.0,
+      "_src": "module_main_c",
+      "_tgt": "main_ajazz_read",
+      "source": "module_main_c",
+      "target": "main_ajazz_read",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/main.c",
+      "source_location": "L354",
+      "weight": 1.0,
+      "_src": "module_main_c",
+      "_tgt": "main_ajazz_write",
+      "source": "module_main_c",
+      "target": "main_ajazz_write",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/main.c",
+      "source_location": "L521",
+      "weight": 1.0,
+      "_src": "module_main_c",
+      "_tgt": "main_ajazz_probe",
+      "source": "module_main_c",
+      "target": "main_ajazz_probe",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/main.c",
+      "source_location": "L572",
+      "weight": 1.0,
+      "_src": "module_main_c",
+      "_tgt": "main_ajazz_disconnect",
+      "source": "module_main_c",
+      "target": "main_ajazz_disconnect",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/main.c",
+      "source_location": "L612",
+      "weight": 1.0,
+      "_src": "module_main_c",
+      "_tgt": "main_ajazz_init",
+      "source": "module_main_c",
+      "target": "main_ajazz_init",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/main.c",
+      "source_location": "L634",
+      "weight": 1.0,
+      "_src": "module_main_c",
+      "_tgt": "main_ajazz_exit",
+      "source": "module_main_c",
+      "target": "main_ajazz_exit",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "module/main.c",
+      "source_location": "L242",
+      "weight": 1.0,
+      "_src": "main_ajazz_open",
+      "_tgt": "main_ajazz_data_interface_take",
+      "source": "main_ajazz_data_interface_take",
+      "target": "main_ajazz_open",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "module/main.c",
+      "source_location": "L268",
+      "weight": 1.0,
+      "_src": "main_ajazz_release",
+      "_tgt": "main_ajazz_data_interface_release",
+      "source": "main_ajazz_data_interface_release",
+      "target": "main_ajazz_release",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/tests/run.py",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_src": "module_tests_run_py",
+      "_tgt": "run_main",
+      "source": "module_tests_run_py",
+      "target": "run_main",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "module/tests/run.py",
+      "source_location": "L12",
+      "weight": 1.0,
+      "_src": "run_main",
+      "_tgt": "engine_core_run",
+      "source": "run_main",
+      "target": "engine_core_run"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/tests/test_put_frame.py",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_src": "module_tests_test_put_frame_py",
+      "_tgt": "test_put_frame_testputframe",
+      "source": "module_tests_test_put_frame_py",
+      "target": "test_put_frame_testputframe",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "inherits",
+      "confidence": "EXTRACTED",
+      "source_file": "module/tests/test_put_frame.py",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_src": "test_put_frame_testputframe",
+      "_tgt": "basedevicetest",
+      "source": "test_put_frame_testputframe",
+      "target": "basedevicetest",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "module/tests/test_put_frame.py",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_src": "test_put_frame_testputframe",
+      "_tgt": "test_put_frame_testputframe_test_put_frame",
+      "source": "test_put_frame_testputframe",
+      "target": "test_put_frame_testputframe_test_put_frame",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "uses",
+      "confidence": "INFERRED",
+      "source_file": "module/tests/test_put_frame.py",
+      "source_location": "L4",
+      "weight": 0.8,
+      "_src": "test_put_frame_testputframe",
+      "_tgt": "base_basedevicetest",
+      "source": "test_put_frame_testputframe",
+      "target": "base_basedevicetest",
+      "confidence_score": 0.5
+    },
+    {
+      "relation": "inherits",
+      "confidence": "EXTRACTED",
+      "source_file": "module/tests/test_sync_time.py",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_src": "test_sync_time_testsynctime",
+      "_tgt": "basedevicetest",
+      "source": "basedevicetest",
+      "target": "test_sync_time_testsynctime",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "module/tests/test_put_frame.py",
+      "source_location": "L10",
+      "weight": 1.0,
+      "_src": "test_put_frame_testputframe_test_put_frame",
+      "_tgt": "writer_chardevicewriter_open",
+      "source": "test_put_frame_testputframe_test_put_frame",
+      "target": "writer_chardevicewriter_open"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "module/tests/test_put_frame.py",
+      "source_location": "L14",
+      "weight": 1.0,
+      "_src": "test_put_frame_testputframe_test_put_frame",
+      "_tgt": "writer_graphicswriter_write_packet",
+      "source": "test_put_frame_testputframe_test_put_frame",
+      "target": "writer_graphicswriter_write_packet"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "module/tests/test_put_frame.py",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_src": "test_put_frame_testputframe_test_put_frame",
+      "_tgt": "base_basedevicetest_confirm",
+      "source": "test_put_frame_testputframe_test_put_frame",
+      "target": "base_basedevicetest_confirm"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/tests/test_sync_time.py",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_src": "module_tests_test_sync_time_py",
+      "_tgt": "test_sync_time_testsynctime",
+      "source": "module_tests_test_sync_time_py",
+      "target": "test_sync_time_testsynctime",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "module/tests/test_sync_time.py",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_src": "test_sync_time_testsynctime",
+      "_tgt": "test_sync_time_testsynctime_test_sync_time",
+      "source": "test_sync_time_testsynctime",
+      "target": "test_sync_time_testsynctime_test_sync_time",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "uses",
+      "confidence": "INFERRED",
+      "source_file": "module/tests/test_sync_time.py",
+      "source_location": "L5",
+      "weight": 0.8,
+      "_src": "test_sync_time_testsynctime",
+      "_tgt": "base_basedevicetest",
+      "source": "test_sync_time_testsynctime",
+      "target": "base_basedevicetest",
+      "confidence_score": 0.5
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "module/tests/test_sync_time.py",
+      "source_location": "L10",
+      "weight": 1.0,
+      "_src": "test_sync_time_testsynctime_test_sync_time",
+      "_tgt": "command_synctimecommand_now",
+      "source": "test_sync_time_testsynctime_test_sync_time",
+      "target": "command_synctimecommand_now"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "module/tests/test_sync_time.py",
+      "source_location": "L14",
+      "weight": 1.0,
+      "_src": "test_sync_time_testsynctime_test_sync_time",
+      "_tgt": "writer_graphicswriter_write_packet",
+      "source": "test_sync_time_testsynctime_test_sync_time",
+      "target": "writer_graphicswriter_write_packet"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "module/tests/test_sync_time.py",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_src": "test_sync_time_testsynctime_test_sync_time",
+      "_tgt": "base_basedevicetest_confirm",
+      "source": "test_sync_time_testsynctime_test_sync_time",
+      "target": "base_basedevicetest_confirm"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "module/tests/base.py",
+      "source_location": "L11",
+      "weight": 1.0,
+      "_src": "module_tests_base_py",
+      "_tgt": "base_basedevicetest",
+      "source": "module_tests_base_py",
+      "target": "base_basedevicetest",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "module/tests/base.py",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_src": "base_basedevicetest",
+      "_tgt": "base_basedevicetest_setup",
+      "source": "base_basedevicetest",
+      "target": "base_basedevicetest_setup",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "module/tests/base.py",
+      "source_location": "L19",
+      "weight": 1.0,
+      "_src": "base_basedevicetest",
+      "_tgt": "base_basedevicetest_write_packet",
+      "source": "base_basedevicetest",
+      "target": "base_basedevicetest_write_packet",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "module/tests/base.py",
+      "source_location": "L28",
+      "weight": 1.0,
+      "_src": "base_basedevicetest",
+      "_tgt": "base_basedevicetest_read_telemetry",
+      "source": "base_basedevicetest",
+      "target": "base_basedevicetest_read_telemetry",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "module/tests/base.py",
+      "source_location": "L34",
+      "weight": 1.0,
+      "_src": "base_basedevicetest",
+      "_tgt": "base_basedevicetest_confirm",
+      "source": "base_basedevicetest",
+      "target": "base_basedevicetest_confirm",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "module/tests/base.py",
+      "source_location": "L22",
+      "weight": 1.0,
+      "_src": "base_basedevicetest_write_packet",
+      "_tgt": "writer_chardevicewriter_open",
+      "source": "base_basedevicetest_write_packet",
+      "target": "writer_chardevicewriter_open"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "module/tests/base.py",
+      "source_location": "L29",
+      "weight": 1.0,
+      "_src": "base_basedevicetest_read_telemetry",
+      "_tgt": "writer_chardevicewriter_open",
+      "source": "base_basedevicetest_read_telemetry",
+      "target": "writer_chardevicewriter_open"
     },
     {
       "relation": "contains",
@@ -2403,8 +3231,8 @@
       "source_file": "daemon/src/main.rs",
       "source_location": "L47",
       "weight": 1.0,
-      "_src": "main_main",
-      "_tgt": "config_config_load_from_file",
+      "_src": "config_config_load_from_file",
+      "_tgt": "main_main",
       "source": "config_config_load_from_file",
       "target": "main_main"
     },
@@ -2415,8 +3243,8 @@
       "source_file": "daemon/src/core/sources.rs",
       "source_location": "L62",
       "weight": 1.0,
-      "_src": "sources_configwatcher_start",
-      "_tgt": "config_config_load_from_file",
+      "_src": "config_config_load_from_file",
+      "_tgt": "sources_configwatcher_start",
       "source": "config_config_load_from_file",
       "target": "sources_configwatcher_start"
     },
@@ -2505,6 +3333,30 @@
       "confidence_score": 1.0
     },
     {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "daemon/src/config.rs",
+      "source_location": "L92",
+      "weight": 1.0,
+      "_src": "config_default_device_path",
+      "_tgt": "c_abi_ajazztimepayload_from",
+      "source": "config_default_device_path",
+      "target": "c_abi_ajazztimepayload_from"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "daemon/src/config.rs",
+      "source_location": "L112",
+      "weight": 1.0,
+      "_src": "config_default_socket_path",
+      "_tgt": "c_abi_ajazztimepayload_from",
+      "source": "config_default_socket_path",
+      "target": "c_abi_ajazztimepayload_from"
+    },
+    {
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "daemon/src/config.rs",
@@ -2587,6 +3439,18 @@
       "source": "config_themeconfig_default",
       "target": "config_default_critical",
       "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "daemon/src/config.rs",
+      "source_location": "L145",
+      "weight": 1.0,
+      "_src": "config_default_font_path",
+      "_tgt": "c_abi_ajazztimepayload_from",
+      "source": "config_default_font_path",
+      "target": "c_abi_ajazztimepayload_from"
     },
     {
       "relation": "contains",
@@ -2727,8 +3591,8 @@
       "source_file": "daemon/src/core/dispatcher.rs",
       "source_location": "L64",
       "weight": 1.0,
-      "_src": "dispatcher_commanddispatcher_dispatch",
-      "_tgt": "graphics_displayframebuffer_clear",
+      "_src": "graphics_displayframebuffer_clear",
+      "_tgt": "dispatcher_commanddispatcher_dispatch",
       "source": "graphics_displayframebuffer_clear",
       "target": "dispatcher_commanddispatcher_dispatch"
     },
@@ -2739,8 +3603,8 @@
       "source_file": "daemon/src/core/sources.rs",
       "source_location": "L122",
       "weight": 1.0,
-      "_src": "sources_ipcserver_start",
-      "_tgt": "graphics_displayframebuffer_clear",
+      "_src": "graphics_displayframebuffer_clear",
+      "_tgt": "sources_ipcserver_start",
       "source": "graphics_displayframebuffer_clear",
       "target": "sources_ipcserver_start"
     },
@@ -2751,8 +3615,8 @@
       "source_file": "daemon/src/pages.rs",
       "source_location": "L44",
       "weight": 1.0,
-      "_src": "pages_page_render",
-      "_tgt": "graphics_displayframebuffer_draw_text",
+      "_src": "graphics_displayframebuffer_draw_text",
+      "_tgt": "pages_page_render",
       "source": "graphics_displayframebuffer_draw_text",
       "target": "pages_page_render"
     },
@@ -2763,8 +3627,8 @@
       "source_file": "daemon/src/protocol/command.rs",
       "source_location": "L52",
       "weight": 1.0,
-      "_src": "command_placeimagecommand_execute",
-      "_tgt": "graphics_displayframebuffer_overlay_image",
+      "_src": "graphics_displayframebuffer_overlay_image",
+      "_tgt": "command_placeimagecommand_execute",
       "source": "graphics_displayframebuffer_overlay_image",
       "target": "command_placeimagecommand_execute"
     },
@@ -2775,8 +3639,8 @@
       "source_file": "daemon/src/protocol/command.rs",
       "source_location": "L26",
       "weight": 1.0,
-      "_src": "command_putframecommand_execute",
-      "_tgt": "graphics_displayframebuffer_to_rgb565_bytes",
+      "_src": "graphics_displayframebuffer_to_rgb565_bytes",
+      "_tgt": "command_putframecommand_execute",
       "source": "graphics_displayframebuffer_to_rgb565_bytes",
       "target": "command_putframecommand_execute"
     },
@@ -2787,8 +3651,8 @@
       "source_file": "daemon/src/protocol/command.rs",
       "source_location": "L53",
       "weight": 1.0,
-      "_src": "command_placeimagecommand_execute",
-      "_tgt": "graphics_displayframebuffer_to_rgb565_bytes",
+      "_src": "graphics_displayframebuffer_to_rgb565_bytes",
+      "_tgt": "command_placeimagecommand_execute",
       "source": "graphics_displayframebuffer_to_rgb565_bytes",
       "target": "command_placeimagecommand_execute"
     },
@@ -2827,6 +3691,18 @@
       "_tgt": "writer_graphicswriter_default",
       "source": "main_main",
       "target": "writer_graphicswriter_default"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "daemon/src/main.rs",
+      "source_location": "L25",
+      "weight": 1.0,
+      "_src": "main_main",
+      "_tgt": "c_abi_ajazztimepayload_from",
+      "source": "main_main",
+      "target": "c_abi_ajazztimepayload_from"
     },
     {
       "relation": "calls",
@@ -2916,11 +3792,23 @@
       "relation": "calls",
       "confidence": "INFERRED",
       "confidence_score": 0.8,
+      "source_file": "daemon/src/pages.rs",
+      "source_location": "L29",
+      "weight": 1.0,
+      "_src": "pages_page_render",
+      "_tgt": "c_abi_ajazztimepayload_from",
+      "source": "pages_page_render",
+      "target": "c_abi_ajazztimepayload_from"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
       "source_file": "daemon/src/core/dispatcher.rs",
       "source_location": "L65",
       "weight": 1.0,
-      "_src": "dispatcher_commanddispatcher_dispatch",
-      "_tgt": "pages_page_render",
+      "_src": "pages_page_render",
+      "_tgt": "dispatcher_commanddispatcher_dispatch",
       "source": "pages_page_render",
       "target": "dispatcher_commanddispatcher_dispatch"
     },
@@ -2991,8 +3879,8 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L67",
       "weight": 1.0,
-      "_src": "events_configreloadedevent_execute",
-      "_tgt": "pages_pagemanager_from_configs",
+      "_src": "pages_pagemanager_from_configs",
+      "_tgt": "events_configreloadedevent_execute",
       "source": "pages_pagemanager_from_configs",
       "target": "events_configreloadedevent_execute"
     },
@@ -3003,8 +3891,8 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L195",
       "weight": 1.0,
-      "_src": "events_test_config_reloaded_event",
-      "_tgt": "pages_pagemanager_from_configs",
+      "_src": "pages_pagemanager_from_configs",
+      "_tgt": "events_test_config_reloaded_event",
       "source": "pages_pagemanager_from_configs",
       "target": "events_test_config_reloaded_event"
     },
@@ -3015,8 +3903,8 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L214",
       "weight": 1.0,
-      "_src": "events_test_ipc_command_event_pause_resume",
-      "_tgt": "pages_pagemanager_from_configs",
+      "_src": "pages_pagemanager_from_configs",
+      "_tgt": "events_test_ipc_command_event_pause_resume",
       "source": "pages_pagemanager_from_configs",
       "target": "events_test_ipc_command_event_pause_resume"
     },
@@ -3027,8 +3915,8 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L259",
       "weight": 1.0,
-      "_src": "events_test_ipc_command_event_status",
-      "_tgt": "pages_pagemanager_from_configs",
+      "_src": "pages_pagemanager_from_configs",
+      "_tgt": "events_test_ipc_command_event_status",
       "source": "pages_pagemanager_from_configs",
       "target": "events_test_ipc_command_event_status"
     },
@@ -3039,8 +3927,8 @@
       "source_file": "daemon/src/core/engine.rs",
       "source_location": "L94",
       "weight": 1.0,
-      "_src": "engine_core_new",
-      "_tgt": "pages_pagemanager_from_configs",
+      "_src": "pages_pagemanager_from_configs",
+      "_tgt": "engine_core_new",
       "source": "pages_pagemanager_from_configs",
       "target": "engine_core_new"
     },
@@ -3051,8 +3939,8 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L132",
       "weight": 1.0,
-      "_src": "events_ipccommandevent_execute",
-      "_tgt": "pages_pagemanager_current_page",
+      "_src": "pages_pagemanager_current_page",
+      "_tgt": "events_ipccommandevent_execute",
       "source": "pages_pagemanager_current_page",
       "target": "events_ipccommandevent_execute"
     },
@@ -3063,8 +3951,8 @@
       "source_file": "daemon/src/core/dispatcher.rs",
       "source_location": "L63",
       "weight": 1.0,
-      "_src": "dispatcher_commanddispatcher_dispatch",
-      "_tgt": "pages_pagemanager_current_page",
+      "_src": "pages_pagemanager_current_page",
+      "_tgt": "dispatcher_commanddispatcher_dispatch",
       "source": "pages_pagemanager_current_page",
       "target": "dispatcher_commanddispatcher_dispatch"
     },
@@ -3075,8 +3963,8 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L93",
       "weight": 1.0,
-      "_src": "events_ipccommandevent_execute",
-      "_tgt": "pages_pagemanager_switch_to",
+      "_src": "pages_pagemanager_switch_to",
+      "_tgt": "events_ipccommandevent_execute",
       "source": "pages_pagemanager_switch_to",
       "target": "events_ipccommandevent_execute"
     },
@@ -3087,8 +3975,8 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L101",
       "weight": 1.0,
-      "_src": "events_ipccommandevent_execute",
-      "_tgt": "pages_pagemanager_next_page",
+      "_src": "pages_pagemanager_next_page",
+      "_tgt": "events_ipccommandevent_execute",
       "source": "pages_pagemanager_next_page",
       "target": "events_ipccommandevent_execute"
     },
@@ -3099,8 +3987,8 @@
       "source_file": "daemon/src/core/events.rs",
       "source_location": "L106",
       "weight": 1.0,
-      "_src": "events_ipccommandevent_execute",
-      "_tgt": "pages_pagemanager_prev_page",
+      "_src": "pages_pagemanager_prev_page",
+      "_tgt": "events_ipccommandevent_execute",
       "source": "pages_pagemanager_prev_page",
       "target": "events_ipccommandevent_execute"
     },
@@ -3303,8 +4191,8 @@
       "source_file": "daemon/src/core/engine.rs",
       "source_location": "L154",
       "weight": 1.0,
-      "_src": "engine_core_handle_update_event",
-      "_tgt": "events_configreloadedevent_get_new_config",
+      "_src": "events_configreloadedevent_get_new_config",
+      "_tgt": "engine_core_handle_update_event",
       "source": "events_configreloadedevent_get_new_config",
       "target": "engine_core_handle_update_event"
     },
@@ -3387,8 +4275,8 @@
       "source_file": "daemon/src/core/engine.rs",
       "source_location": "L153",
       "weight": 1.0,
-      "_src": "engine_core_handle_update_event",
-      "_tgt": "events_ipccommandevent_has_update",
+      "_src": "events_ipccommandevent_has_update",
+      "_tgt": "engine_core_handle_update_event",
       "source": "events_ipccommandevent_has_update",
       "target": "engine_core_handle_update_event"
     },
@@ -3675,8 +4563,8 @@
       "source_file": "daemon/src/core/engine.rs",
       "source_location": "L149",
       "weight": 1.0,
-      "_src": "engine_core_dispatch_tick",
-      "_tgt": "dispatcher_commanddispatcher_dispatch",
+      "_src": "dispatcher_commanddispatcher_dispatch",
+      "_tgt": "engine_core_dispatch_tick",
       "source": "dispatcher_commanddispatcher_dispatch",
       "target": "engine_core_dispatch_tick"
     },
@@ -3687,8 +4575,8 @@
       "source_file": "daemon/src/core/engine.rs",
       "source_location": "L161",
       "weight": 1.0,
-      "_src": "engine_core_handle_update_event",
-      "_tgt": "dispatcher_commanddispatcher_page_manager_mut",
+      "_src": "dispatcher_commanddispatcher_page_manager_mut",
+      "_tgt": "engine_core_handle_update_event",
       "source": "dispatcher_commanddispatcher_page_manager_mut",
       "target": "engine_core_handle_update_event"
     },
@@ -4383,8 +5271,8 @@
       "source_file": "daemon/src/protocol/command.rs",
       "source_location": "L27",
       "weight": 1.0,
-      "_src": "command_putframecommand_execute",
-      "_tgt": "device_keyboarddevice_writer_mut",
+      "_src": "device_keyboarddevice_writer_mut",
+      "_tgt": "command_putframecommand_execute",
       "source": "device_keyboarddevice_writer_mut",
       "target": "command_putframecommand_execute"
     },
@@ -4395,8 +5283,8 @@
       "source_file": "daemon/src/protocol/command.rs",
       "source_location": "L54",
       "weight": 1.0,
-      "_src": "command_placeimagecommand_execute",
-      "_tgt": "device_keyboarddevice_writer_mut",
+      "_src": "device_keyboarddevice_writer_mut",
+      "_tgt": "command_placeimagecommand_execute",
       "source": "device_keyboarddevice_writer_mut",
       "target": "command_placeimagecommand_execute"
     },
@@ -4407,8 +5295,8 @@
       "source_file": "daemon/src/protocol/command.rs",
       "source_location": "L89",
       "weight": 1.0,
-      "_src": "command_synctimecommand_execute",
-      "_tgt": "device_keyboarddevice_writer_mut",
+      "_src": "device_keyboarddevice_writer_mut",
+      "_tgt": "command_synctimecommand_execute",
       "source": "device_keyboarddevice_writer_mut",
       "target": "command_synctimecommand_execute"
     },
@@ -4419,8 +5307,8 @@
       "source_file": "daemon/src/protocol/command.rs",
       "source_location": "L28",
       "weight": 1.0,
-      "_src": "command_putframecommand_execute",
-      "_tgt": "device_keyboarddevice_get_state_mut",
+      "_src": "device_keyboarddevice_get_state_mut",
+      "_tgt": "command_putframecommand_execute",
       "source": "device_keyboarddevice_get_state_mut",
       "target": "command_putframecommand_execute"
     },
@@ -4431,8 +5319,8 @@
       "source_file": "daemon/src/protocol/command.rs",
       "source_location": "L55",
       "weight": 1.0,
-      "_src": "command_placeimagecommand_execute",
-      "_tgt": "device_keyboarddevice_get_state_mut",
+      "_src": "device_keyboarddevice_get_state_mut",
+      "_tgt": "command_placeimagecommand_execute",
       "source": "device_keyboarddevice_get_state_mut",
       "target": "command_placeimagecommand_execute"
     },
@@ -4443,8 +5331,8 @@
       "source_file": "daemon/src/protocol/command.rs",
       "source_location": "L90",
       "weight": 1.0,
-      "_src": "command_synctimecommand_execute",
-      "_tgt": "device_keyboarddevice_get_state_mut",
+      "_src": "device_keyboarddevice_get_state_mut",
+      "_tgt": "command_synctimecommand_execute",
       "source": "device_keyboarddevice_get_state_mut",
       "target": "command_synctimecommand_execute"
     },
@@ -4476,7 +5364,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L38",
+      "source_location": "L39",
       "weight": 1.0,
       "_src": "daemon_src_protocol_command_rs",
       "_tgt": "command_placeimagecommand",
@@ -4488,7 +5376,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L65",
+      "source_location": "L68",
       "weight": 1.0,
       "_src": "daemon_src_protocol_command_rs",
       "_tgt": "command_synctimecommand",
@@ -4524,7 +5412,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L33",
+      "source_location": "L34",
       "weight": 1.0,
       "_src": "command_putframecommand",
       "_tgt": "command_putframecommand_name",
@@ -4536,7 +5424,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L51",
+      "source_location": "L52",
       "weight": 1.0,
       "_src": "command_placeimagecommand_execute",
       "_tgt": "command_putframecommand_new",
@@ -4551,10 +5439,34 @@
       "source_file": "daemon/src/protocol/writer.rs",
       "source_location": "L28",
       "weight": 1.0,
-      "_src": "writer_chardevicewriter_open",
-      "_tgt": "command_putframecommand_new",
+      "_src": "command_putframecommand_new",
+      "_tgt": "writer_chardevicewriter_open",
       "source": "command_putframecommand_new",
       "target": "writer_chardevicewriter_open"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "daemon/src/protocol/command.rs",
+      "source_location": "L27",
+      "weight": 1.0,
+      "_src": "command_putframecommand_execute",
+      "_tgt": "c_abi_ajazzuserpacket_new_frame_cmd",
+      "source": "command_putframecommand_execute",
+      "target": "c_abi_ajazzuserpacket_new_frame_cmd"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "daemon/src/protocol/command.rs",
+      "source_location": "L28",
+      "weight": 1.0,
+      "_src": "command_putframecommand_execute",
+      "_tgt": "writer_graphicswriter_write_packet",
+      "source": "command_putframecommand_execute",
+      "target": "writer_graphicswriter_write_packet"
     },
     {
       "relation": "calls",
@@ -4572,7 +5484,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L43",
+      "source_location": "L44",
       "weight": 1.0,
       "_src": "command_placeimagecommand",
       "_tgt": "command_placeimagecommand_from_path",
@@ -4584,7 +5496,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L49",
+      "source_location": "L50",
       "weight": 1.0,
       "_src": "command_placeimagecommand",
       "_tgt": "command_placeimagecommand_execute",
@@ -4596,7 +5508,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L60",
+      "source_location": "L63",
       "weight": 1.0,
       "_src": "command_placeimagecommand",
       "_tgt": "command_placeimagecommand_name",
@@ -4621,6 +5533,30 @@
       "confidence": "INFERRED",
       "confidence_score": 0.8,
       "source_file": "daemon/src/protocol/command.rs",
+      "source_location": "L55",
+      "weight": 1.0,
+      "_src": "command_placeimagecommand_execute",
+      "_tgt": "c_abi_ajazzuserpacket_new_frame_cmd",
+      "source": "command_placeimagecommand_execute",
+      "target": "c_abi_ajazzuserpacket_new_frame_cmd"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "daemon/src/protocol/command.rs",
+      "source_location": "L56",
+      "weight": 1.0,
+      "_src": "command_placeimagecommand_execute",
+      "_tgt": "writer_graphicswriter_write_packet",
+      "source": "command_placeimagecommand_execute",
+      "target": "writer_graphicswriter_write_packet"
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "daemon/src/protocol/command.rs",
       "source_location": "L54",
       "weight": 1.0,
       "_src": "command_placeimagecommand_execute",
@@ -4632,7 +5568,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L70",
+      "source_location": "L73",
       "weight": 1.0,
       "_src": "command_synctimecommand",
       "_tgt": "command_synctimecommand_now",
@@ -4644,7 +5580,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L74",
+      "source_location": "L77",
       "weight": 1.0,
       "_src": "command_synctimecommand",
       "_tgt": "command_synctimecommand_with_time",
@@ -4656,7 +5592,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L80",
+      "source_location": "L83",
       "weight": 1.0,
       "_src": "command_synctimecommand",
       "_tgt": "command_synctimecommand_execute",
@@ -4668,7 +5604,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L95",
+      "source_location": "L98",
       "weight": 1.0,
       "_src": "command_synctimecommand",
       "_tgt": "command_synctimecommand_name",
@@ -4680,7 +5616,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "daemon/src/protocol/command.rs",
-      "source_location": "L91",
+      "source_location": "L94",
       "weight": 1.0,
       "_src": "command_synctimecommand_execute",
       "_tgt": "command_synctimecommand_now",
@@ -4969,6 +5905,18 @@
       "confidence": "EXTRACTED",
       "source_file": "daemon/src/protocol/c_abi.rs",
       "source_location": "L71",
+      "weight": 1.0,
+      "_src": "c_abi_ajazztimepayload",
+      "_tgt": "c_abi_ajazztimepayload_from",
+      "source": "c_abi_ajazztimepayload",
+      "target": "c_abi_ajazztimepayload_from",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "daemon/src/protocol/c_abi.rs",
+      "source_location": "L85",
       "weight": 1.0,
       "_src": "c_abi_ajazztimepayload",
       "_tgt": "c_abi_ajazztimepayload_from_datetime",
