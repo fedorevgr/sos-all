@@ -49,4 +49,16 @@ void ajazz_image_pad(u8 *payload, const u8 *image);
  */
 int ajazz_display_upload(struct usb_device *udev, const u8 *payload);
 
+/**
+ * ajazz_display_set_time - synchronize the RTC on the keyboard panel
+ * @udev: USB device whose control interface (3) this driver owns.
+ * @tp: pointer to time payload
+ *
+ * Sequence: START (0x18) -> TIME_CFG (0x28) -> TIME_DATA (0x00 report id) -> SAVE (0x02)
+ *
+ * Return: 0 on success, negative errno on failure.
+ */
+int ajazz_display_set_time(struct usb_device *udev, const struct ajazz_time_payload *tp);
+
 #endif /* _AJAZZ_DISPLAY_H */
+

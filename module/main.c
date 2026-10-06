@@ -234,12 +234,7 @@ static int ajazz_open(struct inode *inode, struct file *filp)
 		mutex_unlock(&ajazz_lock);
 		return -ENODEV;
 	}
-	/* One writer per panel: exclusive access is the whole point of the node. */
-	if (d->open_count) {
-		mutex_unlock(&ajazz_lock);
-		pr_info("ajazz_display: already open by another process\n");
-		return -EBUSY;
-	}
+
 	kref_get(&d->kref);
 	d->open_count++;
 	mutex_unlock(&ajazz_lock);
@@ -254,8 +249,8 @@ static int ajazz_open(struct inode *inode, struct file *filp)
 	}
 
 	filp->private_data = d;
-	pr_info("ajazz_display: opened, interface %u claimed, ready for frames\n",
-		AJAZZ_INTERFACE_DATA);
+	pr_info("ajazz_display: opened (count=%u), interface %u claimed, ready for I/O\n",
+		d->open_count, AJAZZ_INTERFACE_DATA);
 	return 0;
 }
 
@@ -266,26 +261,195 @@ static int ajazz_release(struct inode *inode, struct file *filp)
 	if (!d)
 		return 0;
 
-	/* Hands interface 2 back, so the keyboard's hidraw node returns. */
-	ajazz_data_interface_release(d);
-
 	mutex_lock(&ajazz_lock);
 	d->open_count--;
+	if (d->open_count == 0) {
+		/* Hands interface 2 back when all open file descriptors are closed */
+		ajazz_data_interface_release(d);
+	}
 	kref_put(&d->kref, ajazz_device_free);
 	mutex_unlock(&ajazz_lock);
 	return 0;
+}
+
+/*
+ * Telemetry Read Handler (Ring 0 -> Ring 3).
+ * Returns struct ajazz_telemetry (96 bytes).
+ */
+static ssize_t ajazz_read(struct file *filp, char __user *ubuf,
+			  size_t count, loff_t *ppos)
+{
+	struct ajazz_device *d = filp->private_data;
+	struct ajazz_telemetry telem;
+
+	if (!d)
+		return -ENODEV;
+
+	if (count < sizeof(struct ajazz_telemetry)) {
+		pr_err("ajazz_display: read buffer too small (%zu < %zu)\n",
+		       count, sizeof(struct ajazz_telemetry));
+		return -EINVAL;
+	}
+
+	/*
+	 * STUB: Return hardcoded realistic metrics for development and testing.
+	 *
+	 * TODO: Implement real hardware/system metrics harvesting:
+	 * 1. Uptime:
+	 *    telem.uptime_secs = ktime_get_boottime_seconds();
+	 * 2. Process metrics via RCU:
+	 *    rcu_read_lock();
+	 *    for_each_process(p) {
+	 *        telem.procs_total++;
+	 *        unsigned int state = READ_ONCE(p->__state);
+	 *        if (state == TASK_RUNNING)
+	 *            telem.procs_running++;
+	 *        else if (state & TASK_UNINTERRUPTIBLE)
+	 *            telem.procs_blocked++;
+	 *        if (READ_ONCE(p->exit_state) == EXIT_ZOMBIE)
+	 *            telem.procs_zombie++;
+	 *    }
+	 *    rcu_read_unlock();
+	 * 3. CPU statistics:
+	 *    for_each_possible_cpu(cpu) {
+	 *        struct kernel_cpustat *kcs = &kcpustat_cpu(cpu);
+	 *        telem.cpu_user += kcs->cpustat[CPUTIME_USER] + kcs->cpustat[CPUTIME_NICE];
+	 *        telem.cpu_system += kcs->cpustat[CPUTIME_SYSTEM] + kcs->cpustat[CPUTIME_IRQ] + kcs->cpustat[CPUTIME_SOFTIRQ];
+	 *        telem.cpu_idle += kcs->cpustat[CPUTIME_IDLE];
+	 *        telem.cpu_iowait += kcs->cpustat[CPUTIME_IOWAIT];
+	 *    }
+	 * 4. Memory statistics:
+	 *    struct sysinfo si;
+	 *    si_meminfo(&si);
+	 *    telem.mem_total_kb = ((u64)si.totalram * si.mem_unit) >> 10;
+	 *    telem.mem_free_kb = ((u64)si.freeram * si.mem_unit) >> 10;
+	 *    telem.mem_available_kb = ((u64)si_mem_available() * si.mem_unit) >> 10;
+	 *    telem.mem_buffers_kb = ((u64)si.bufferram * si.mem_unit) >> 10;
+	 *    telem.mem_cached_kb = ((u64)global_node_page_state(NR_FILE_PAGES) * PAGE_SIZE) >> 10;
+	 *    if (telem.mem_cached_kb > telem.mem_buffers_kb)
+	 *        telem.mem_cached_kb -= telem.mem_buffers_kb;
+	 */
+	memset(&telem, 0, sizeof(telem));
+	telem.uptime_secs = 3600;
+	telem.procs_total = 120;
+	telem.procs_running = 2;
+	telem.procs_blocked = 0;
+	telem.procs_zombie = 0;
+	telem.cpu_user = 150000;
+	telem.cpu_system = 45000;
+	telem.cpu_idle = 1800000;
+	telem.cpu_iowait = 5000;
+	telem.mem_total_kb = 16ULL * 1024 * 1024;     /* 16 GB */
+	telem.mem_free_kb = 8ULL * 1024 * 1024;       /* 8 GB */
+	telem.mem_available_kb = 10ULL * 1024 * 1024; /* 10 GB */
+	telem.mem_buffers_kb = 512ULL * 1024;         /* 512 MB */
+	telem.mem_cached_kb = 2ULL * 1024 * 1024;     /* 2 GB */
+
+	if (copy_to_user(ubuf, &telem, sizeof(telem)))
+		return -EFAULT;
+
+	return sizeof(telem);
 }
 
 static ssize_t ajazz_write(struct file *filp, const char __user *ubuf,
 			   size_t count, loff_t *ppos)
 {
 	struct ajazz_device *d = filp->private_data;
-	u8 *payload;
-	u8 *image;
-	int ret;
+	u8 *payload = NULL;
+	int ret = 0;
 
+	if (!d)
+		return -ENODEV;
+
+	/* 1. Check for structured packet: AjazzUserPacket */
+	if (count >= sizeof(struct ajazz_user_packet)) {
+		struct ajazz_user_packet pkt;
+
+		if (copy_from_user(&pkt, ubuf, sizeof(pkt)))
+			return -EFAULT;
+
+		if (pkt.magic == AJAZZ_USER_PACKET_MAGIC) {
+			if (count != sizeof(pkt) + (size_t)pkt.payload_len) {
+				pr_err("ajazz_display: packet length mismatch: expected %zu, got %zu\n",
+				       sizeof(pkt) + (size_t)pkt.payload_len, count);
+				return -EINVAL;
+			}
+
+			const char __user *payload_ubuf = ubuf + sizeof(pkt);
+
+			switch (pkt.cmd) {
+			case AJAZZ_CMD_FRAME_RAW: {
+				u8 *frame;
+
+				if (pkt.payload_len != DISPLAY_FRAME_SIZE) {
+					pr_err("ajazz_display: FrameRaw expected %u bytes, got %u\n",
+					       (unsigned int)DISPLAY_FRAME_SIZE, (unsigned int)pkt.payload_len);
+					return -EINVAL;
+				}
+				if (!d->data) {
+					pr_err("ajazz_display: no image data pipe claimed\n");
+					return -ENODEV;
+				}
+
+				payload = kmalloc(DISPLAY_PAYLOAD_SIZE, GFP_KERNEL);
+				if (!payload)
+					return -ENOMEM;
+
+				frame = memdup_user(payload_ubuf, pkt.payload_len);
+				if (IS_ERR(frame)) {
+					kfree(payload);
+					return PTR_ERR(frame);
+				}
+				ajazz_frame_fill(payload, frame);
+				kfree(frame);
+
+				mutex_lock(&d->io_mutex);
+				if (d->disconnected)
+					ret = -ENODEV;
+				else
+					ret = ajazz_display_upload(d->udev, payload);
+				mutex_unlock(&d->io_mutex);
+
+				kfree(payload);
+				return ret ? ret : count;
+			}
+
+			case AJAZZ_CMD_SET_TIME: {
+				struct ajazz_time_payload tp;
+
+				if (pkt.payload_len != sizeof(struct ajazz_time_payload)) {
+					pr_err("ajazz_display: SetTime expected %zu bytes, got %u\n",
+					       sizeof(struct ajazz_time_payload), (unsigned int)pkt.payload_len);
+					return -EINVAL;
+				}
+
+				if (copy_from_user(&tp, payload_ubuf, sizeof(tp)))
+					return -EFAULT;
+
+				mutex_lock(&d->io_mutex);
+				if (d->disconnected)
+					ret = -ENODEV;
+				else
+					ret = ajazz_display_set_time(d->udev, &tp);
+				mutex_unlock(&d->io_mutex);
+
+				return ret ? ret : count;
+			}
+
+			case AJAZZ_CMD_FRAME_ANIM:
+				pr_warn("ajazz_display: FrameAnim is reserved and not supported yet\n");
+				return -EOPNOTSUPP;
+
+			default:
+				pr_err("ajazz_display: unknown packet command 0x%04x\n", pkt.cmd);
+				return -EOPNOTSUPP;
+			}
+		}
+	}
+
+	/* 2. Legacy raw write path (for backwards compatibility with cli scripts) */
 	if (count != DISPLAY_FRAME_SIZE && count != DISPLAY_IMAGE_SIZE) {
-		pr_err("ajazz_display: write of %zu bytes, expected %u (raw RGB565) or %u (image with header)\n",
+		pr_err("ajazz_display: write of %zu bytes, expected %u (raw RGB565), %u (image with header), or AjazzUserPacket\n",
 		       count, (unsigned int)DISPLAY_FRAME_SIZE,
 		       (unsigned int)DISPLAY_IMAGE_SIZE);
 		return -EINVAL;
@@ -296,45 +460,49 @@ static ssize_t ajazz_write(struct file *filp, const char __user *ubuf,
 		return -ENODEV;
 	}
 
-	image = memdup_user(ubuf, count);
-	if (IS_ERR(image))
-		return PTR_ERR(image);
+	{
+		u8 *image = memdup_user(ubuf, count);
+		if (IS_ERR(image))
+			return PTR_ERR(image);
 
-	payload = kmalloc(DISPLAY_PAYLOAD_SIZE, GFP_KERNEL);
-	if (!payload) {
+		payload = kmalloc(DISPLAY_PAYLOAD_SIZE, GFP_KERNEL);
+		if (!payload) {
+			kfree(image);
+			return -ENOMEM;
+		}
+
+		/* Wrapping and padding live here because they are wire framing. */
+		if (count == DISPLAY_FRAME_SIZE)
+			ajazz_frame_fill(payload, image);
+		else
+			ajazz_image_pad(payload, image);
+
+		mutex_lock(&d->io_mutex);
+		if (d->disconnected)
+			ret = -ENODEV;
+		else
+			ret = ajazz_display_upload(d->udev, payload);
+		mutex_unlock(&d->io_mutex);
+
+		kfree(payload);
 		kfree(image);
-		return -ENOMEM;
+
+		if (ret)
+			return ret;
+
+		/* The whole frame went out and was committed. */
+		return count;
 	}
-
-	/* Wrapping and padding live here because they are wire framing. */
-	if (count == DISPLAY_FRAME_SIZE)
-		ajazz_frame_fill(payload, image);
-	else
-		ajazz_image_pad(payload, image);
-
-	mutex_lock(&d->io_mutex);
-	if (d->disconnected)
-		ret = -ENODEV;
-	else
-		ret = ajazz_display_upload(d->udev, payload);
-	mutex_unlock(&d->io_mutex);
-
-	kfree(payload);
-	kfree(image);
-
-	if (ret)
-		return ret;
-
-	/* The whole frame went out and was committed. */
-	return count;
 }
 
 static const struct file_operations ajazz_fops = {
 	.owner = THIS_MODULE,
 	.open = ajazz_open,
 	.release = ajazz_release,
+	.read = ajazz_read,
 	.write = ajazz_write,
 };
+
 
 static struct miscdevice ajazz_misc = {
 	.minor = MISC_DYNAMIC_MINOR,

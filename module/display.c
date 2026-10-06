@@ -212,3 +212,95 @@ int ajazz_display_upload(struct usb_device *udev, const u8 *payload)
 	pr_debug("ajazz_display: frame committed\n");
 	return 0;
 }
+
+int ajazz_display_set_time(struct usb_device *udev, const struct ajazz_time_payload *tp)
+{
+	u8 *time_pkt;
+	u8 *rsp;
+	int ret;
+
+	/* 1. START transaction: opcode 0x18 */
+	ret = send_feature_cmd(udev, AJAZZ_OP_START, 0x00, 0);
+	if (ret < 0) {
+		pr_err("ajazz_display: time sync START failed: %d\n", ret);
+		return ret;
+	}
+
+	/* 2. TIME_CFG preamble: opcode 0x28, count 1 */
+	ret = send_feature_cmd(udev, AJAZZ_OP_TIME_CFG, AJAZZ_TIME_CFG_SUB, 1);
+	if (ret < 0) {
+		pr_err("ajazz_display: time sync TIME_CFG failed: %d\n", ret);
+		return ret;
+	}
+
+	/* 3. TIME_DATA report: 64-byte feature report, report ID 0x00 */
+	time_pkt = kzalloc(AJAZZ_CMD_PACKET_SIZE, GFP_KERNEL);
+	rsp = kmalloc(AJAZZ_ACK_SIZE, GFP_KERNEL);
+	if (!time_pkt || !rsp) {
+		kfree(time_pkt);
+		kfree(rsp);
+		return -ENOMEM;
+	}
+
+	time_pkt[0] = 0x00;					/* Report ID */
+	time_pkt[1] = 0x01;					/* LCD slot index */
+	time_pkt[2] = AJAZZ_TIME_DATA_DISCRIMINATOR;		/* 0x5A magic */
+	time_pkt[3] = (tp->year >= 2000) ? (u8)(tp->year - 2000) : 0;
+	time_pkt[4] = tp->month;
+	time_pkt[5] = tp->day;
+	time_pkt[6] = tp->hour;
+	time_pkt[7] = tp->minute;
+	time_pkt[8] = tp->second;
+	time_pkt[9] = 0x00;
+	time_pkt[10] = 0x00;					/* Day of week / 0 per AK832 reference */
+	/* bytes 11..61 are 0x00 from kzalloc */
+	time_pkt[62] = 0xAA;					/* Trailer */
+	time_pkt[63] = 0x55;
+
+	ret = usb_control_msg(udev,
+			      usb_sndctrlpipe(udev, 0),
+			      HID_REQ_SET_REPORT,
+			      USB_REQ_TYPE_FEATURE_SET,
+			      USB_REQ_VALUE_FEATURE,
+			      AJAZZ_INTERFACE_CONTROL,
+			      time_pkt,
+			      AJAZZ_CMD_PACKET_SIZE,
+			      USB_TIMEOUT_MS);
+	if (ret < 0) {
+		pr_err("ajazz_display: TIME_DATA send failed: %d\n", ret);
+		kfree(time_pkt);
+		kfree(rsp);
+		return ret;
+	}
+
+	msleep(AJAZZ_CMD_DELAY_MS);
+
+	/* Drain handshake GET_REPORT */
+	ret = usb_control_msg(udev,
+			      usb_rcvctrlpipe(udev, 0),
+			      HID_REQ_GET_REPORT,
+			      USB_REQ_TYPE_FEATURE_GET,
+			      USB_REQ_VALUE_FEATURE,
+			      AJAZZ_INTERFACE_CONTROL,
+			      rsp,
+			      AJAZZ_ACK_SIZE,
+			      AJAZZ_ACK_TIMEOUT_MS);
+	if (ret < 0)
+		pr_debug("ajazz_display: handshake after TIME_DATA: %d\n", ret);
+
+	msleep(AJAZZ_CMD_DELAY_MS);
+	kfree(time_pkt);
+	kfree(rsp);
+
+	/* 4. SAVE (commits RTC): opcode 0x02 */
+	ret = send_feature_cmd(udev, AJAZZ_OP_SAVE, 0x00, 0);
+	if (ret < 0) {
+		pr_err("ajazz_display: time sync SAVE failed: %d\n", ret);
+		return ret;
+	}
+
+	pr_info("ajazz_display: RTC synchronized to %04u-%02u-%02u %02u:%02u:%02u\n",
+		tp->year, tp->month, tp->day, tp->hour, tp->minute, tp->second);
+	return 0;
+}
+

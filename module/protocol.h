@@ -164,6 +164,12 @@ static inline ajazz_pixel_t ajazz_pixel_from_rgb(struct ajazz_rgb c)
 #define AJAZZ_IMAGE_CFG_SUB		0x03
 #define AJAZZ_OP_SAVE			0x02
 
+/* Time sync opcodes (Feature reports on Interface 3).
+ * Sequence: START (0x18) -> TIME_CFG (0x28) -> TIME_DATA (0x00 report id) -> SAVE (0x02). */
+#define AJAZZ_OP_TIME_CFG		0x28
+#define AJAZZ_TIME_CFG_SUB		0x00
+#define AJAZZ_TIME_DATA_DISCRIMINATOR	0x5A
+
 #define AJAZZ_CMD_DELAY_MS		30
 #define AJAZZ_ACK_TIMEOUT_MS		300	/* vendor driver uses 300 ms */
 #define USB_TIMEOUT_MS			1000
@@ -189,4 +195,57 @@ struct ajazz_image_header {
 	u8 frame_delay[255];			/* units of 2 ms, one per frame */
 } __packed;
 
+/*
+ * VFS Multiplexing Protocol (/dev/ajazz_display).
+ * Packets sent via write() begin with AJAZZ_USER_PACKET_MAGIC ("AJZP").
+ */
+#define AJAZZ_USER_PACKET_MAGIC		0x414A5A50
+
+enum ajazz_cmd_type {
+	AJAZZ_CMD_FRAME_RAW	= 0x01,
+	AJAZZ_CMD_FRAME_ANIM	= 0x02,	/* Reserved for future animation support */
+	AJAZZ_CMD_SET_TIME	= 0x03,
+};
+
+struct ajazz_user_packet {
+	__u32 magic;
+	__u16 cmd;
+	__u16 payload_len;
+} __packed;
+
+struct ajazz_time_payload {
+	__u16 year;
+	__u8  month;
+	__u8  day;
+	__u8  hour;
+	__u8  minute;
+	__u8  second;
+	__u8  day_of_week;
+} __packed;
+
+struct ajazz_telemetry {
+	__u64 uptime_secs;
+	__u32 procs_total;
+	__u32 procs_running;
+	__u32 procs_blocked;
+	__u32 procs_zombie;
+	__u64 cpu_user;
+	__u64 cpu_system;
+	__u64 cpu_idle;
+	__u64 cpu_iowait;
+	__u64 mem_total_kb;
+	__u64 mem_free_kb;
+	__u64 mem_available_kb;
+	__u64 mem_buffers_kb;
+	__u64 mem_cached_kb;
+} __packed;
+
+static_assert(sizeof(struct ajazz_user_packet) == 8,
+	      "ajazz_user_packet must be 8 bytes");
+static_assert(sizeof(struct ajazz_time_payload) == 8,
+	      "ajazz_time_payload must be 8 bytes");
+static_assert(sizeof(struct ajazz_telemetry) == 96,
+	      "ajazz_telemetry must be 96 bytes");
+
 #endif /* _AJAZZ_PROTOCOL_H */
+
