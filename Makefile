@@ -21,10 +21,12 @@ module:
 clean:
 	$(MAKE) -C $(KDIR) M=$(MODULE_DIR) clean
 
-# The daemon is not written yet; when it is, its own check goes here too.
+# Check user-space tools and module test scripts
 check:
 	python3 -m py_compile cli/*.py
 	@echo "cli: ok"
+	python3 -m py_compile module/tests/*.py
+	@echo "module/tests: ok"
 
 # Architecture diagrams: every docs/architecture/**/*.puml is rendered into
 # docs/out/architecture/ keeping the same directory shape, so L0/schema.puml
