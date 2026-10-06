@@ -20,5 +20,9 @@ __pycache__/
 *.swp
 compile_commands.json
 
+# rust / cargo artifacts
+target/
+**/target/
+
 # generated frames and test patterns
 *.rgb565

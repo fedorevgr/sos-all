@@ -8,8 +8,7 @@ skinparam packageFontSize 14
 skinparam packageFontStyle bold
 skinparam defaultFontName "Helvetica, Arial, sans-serif"
 
-skinparam class {
-    BackgroundColor #F8F9FA
+skinparam class {\n    BackgroundColor #F8F9FA
     BorderColor #343A40
     ArrowColor #212529
 }
@@ -17,8 +16,7 @@ skinparam class {
 title Диаграмма классов (UML Class Diagram / L3 Code) — Rust Daemon (ajazz-daemon)
 
 package "config (Конфигурация)" as PkgConfig {
-    class Config {
-        +daemon: DaemonConfig
+    class Config {\n        +daemon: DaemonConfig
         +theme: ThemeConfig
         +pages: Vec<PageConfig>
         +{static} load_from_file(path: &Path): Result<Config, ConfigError>
@@ -31,12 +29,12 @@ package "config (Конфигурация)" as PkgConfig {
         +time_sync_interval_hours: u64
         +default_page: String
         +socket_path: PathBuf
-        +font_path: PathBuf
         +debug_graphics: bool
         +debug_telemetry: bool
     }
 
     class ThemeConfig {
+        +font_path: PathBuf
         +background_rgb: [u8; 3]
         +text_primary_rgb: [u8; 3]
         +accent_rgb: [u8; 3]
@@ -190,59 +188,59 @@ package "protocol (VFS & Аппаратная абстракция)" as PkgProto
         +new_file_dump(dir: PathBuf): GraphicsWriter
     }
 
-    class KeyboardDevice {
-        -writer: Box<dyn Writer>
-        +new(writer: Box<dyn Writer>): KeyboardDevice
-        +new_chardev(cfg: &Config): Result<KeyboardDevice, KeyboardError>
-        +new_debug_graphics(cfg: &Config): KeyboardDevice
-        +writer_mut(&mut self): &mut dyn Writer
-    }
-
     class KeyboardState {
-        -device: KeyboardDevice
         +is_connected: bool
         +last_time_sync: Option<Instant>
         +frames_uploaded: u64
         +last_frame_hash: Option<u64>
         +{static} new(cfg: &Config): KeyboardState
         +cmp(&self, cfg: &Config): bool
-        +device(&self): &KeyboardDevice
-        +device_mut(&mut self): &mut KeyboardDevice
-        +sync(&mut self, cmd: &dyn SyncCommand): Result<(), KeyboardError>
     }
 
     interface SyncCommand {
-        +execute(&self, state: &mut KeyboardState): Result<(), KeyboardError>
+        +execute(&self, device: &mut KeyboardDevice): Result<(), KeyboardError>
         +name(&self): &'static str
     }
 
     class PutFrameCommand implements SyncCommand {
         -framebuffer: DisplayFramebuffer
         +{static} new(fb: &DisplayFramebuffer): PutFrameCommand
-        +execute(&self, state: &mut KeyboardState): Result<(), KeyboardError>
+        +execute(&self, device: &mut KeyboardDevice): Result<(), KeyboardError>
     }
 
     class PlaceImageCommand implements SyncCommand {
         -image_path: PathBuf
         +{static} from_path(path: PathBuf): PlaceImageCommand
-        +execute(&self, state: &mut KeyboardState): Result<(), KeyboardError>
+        +execute(&self, device: &mut KeyboardDevice): Result<(), KeyboardError>
     }
 
     class SyncTimeCommand implements SyncCommand {
         -time: DateTime<Local>
         +{static} now(): SyncTimeCommand
         +{static} with_time(dt: DateTime<Local>): SyncTimeCommand
-        +execute(&self, state: &mut KeyboardState): Result<(), KeyboardError>
+        +execute(&self, device: &mut KeyboardDevice): Result<(), KeyboardError>
     }
 
     SyncTimeCommand ..> AjazzTimePayload : формирует payload
     PutFrameCommand *-- DisplayFramebuffer
 
+    class KeyboardDevice {
+        -writer: Box<dyn Writer>
+        -state: KeyboardState
+        +new(writer: Box<dyn Writer>, cfg: &Config): KeyboardDevice
+        +new_chardev(cfg: &Config): Result<KeyboardDevice, KeyboardError>
+        +new_debug_graphics(cfg: &Config): KeyboardDevice
+        +sync(&mut self, cmd: &dyn SyncCommand): Result<(), KeyboardError>
+        +writer_mut(&mut self): &mut dyn Writer
+        +get_state(&self): &KeyboardState
+        +get_state_mut(&mut self): &mut KeyboardState
+    }
+
     CharDeviceTelemetryClient ..> AjazzTelemetry : читает через read()
     ProcfsTelemetryClient ..> AjazzTelemetry : формирует из /proc
-    KeyboardState *-- "1" KeyboardDevice
+    KeyboardDevice *-- KeyboardState
     KeyboardDevice *-- "1" Writer
-    KeyboardState ..> SyncCommand : вызывает execute(&mut self) в sync()
+    KeyboardDevice ..> SyncCommand : вызывает execute(&mut self) в sync()
     CharDeviceWriter ..> AjazzUserPacket : формирует для write()
     CharDeviceWriter ..> AjazzTimePayload : передает в write()
     AjazzUserPacket *-- AjazzCmdType
@@ -250,13 +248,38 @@ package "protocol (VFS & Аппаратная абстракция)" as PkgProto
 
 package "core (Ядро приложения и диспетчеризация)" as PkgCore {
     interface ConfigUpdateInterface {
-        +start(&mut self, tx: mpsc::Sender<ConfigUpdateEvent>): Result<(), UpdateError>
+        +start(&mut self, tx: mpsc::Sender<Box<dyn ConfigUpdateEvent>>): Result<(), UpdateError>
         +name(&self): &'static str
     }
 
-    enum ConfigUpdateEvent <<enum>> {
-        ConfigReloaded(Config)
-        IpcCommand { command: IpcCommand, responder: Option<oneshot::Sender<IpcResponse>> }
+    interface ConfigUpdateEvent {
+        +has_update(&self): bool
+        +get_new_config(&self, old_config: &Config): Config
+        +execute(&mut self, ctx: &mut CoreContext): Result<(), CoreError>
+    }
+
+    class CoreContext {
+        +page_manager: &mut PageManager
+        +keyboard: &mut KeyboardDevice
+        +paused: &mut bool
+        +start_time: Instant
+        +request_tick: &mut bool
+    }
+
+    class ConfigReloadedEvent implements ConfigUpdateEvent {
+        +new_config: Config
+        +{static} new(new_config: Config): ConfigReloadedEvent
+        +has_update(&self): bool
+        +get_new_config(&self, old_config: &Config): Config
+        +execute(&mut self, ctx: &mut CoreContext): Result<(), CoreError>
+    }
+
+    class IpcCommandEvent implements ConfigUpdateEvent {
+        +command: IpcCommand
+        +responder: Option<oneshot::Sender<IpcResponse>>
+        +{static} new(command: IpcCommand, responder: Option<oneshot::Sender<IpcResponse>>): IpcCommandEvent
+        +has_update(&self): bool
+        +execute(&mut self, ctx: &mut CoreContext): Result<(), CoreError>
     }
 
     enum IpcCommand <<enum>> {
@@ -286,9 +309,10 @@ package "core (Ядро приложения и диспетчеризация)"
         +new(socket_path: PathBuf): IpcServer
     }
 
-    ConfigWatcher ..> ConfigUpdateEvent : создает ConfigReloaded
-    IpcServer ..> ConfigUpdateEvent : создает IpcCommand
-    ConfigUpdateEvent *-- IpcCommand
+    ConfigWatcher ..> ConfigReloadedEvent : создает
+    IpcServer ..> IpcCommandEvent : создает
+    IpcCommandEvent *-- IpcCommand
+    ConfigUpdateEvent ..> CoreContext : использует в execute()
 
     class CommandDispatcher {
         -telemetry: Box<dyn TelemetryClient>
@@ -296,29 +320,29 @@ package "core (Ядро приложения и диспетчеризация)"
         -framebuffer: DisplayFramebuffer
         -font: FontRef<'static>
         +new(tel: Box<dyn TelemetryClient>, pages: PageManager, font: FontRef<'static>): CommandDispatcher
-        +dispatch(&mut self, cfg: &Config, state: &mut KeyboardState): Result<(), CoreError>
+        +dispatch(&mut self, cfg: &Config, kbd: &mut KeyboardDevice): Result<(), CoreError>
         +page_manager_mut(&mut self): &mut PageManager
     }
 
     class Core {
         -config: Config
-        -state: KeyboardState
+        -keyboard: KeyboardDevice
         -dispatcher: CommandDispatcher
         -update_sources: Vec<Box<dyn ConfigUpdateInterface>>
-        -event_rx: mpsc::Receiver<ConfigUpdateEvent>
+        -event_rx: mpsc::Receiver<Box<dyn ConfigUpdateEvent>>
         -paused: bool
         +new(config: Config): Result<Core, CoreError>
         +register_update_source(&mut self, source: Box<dyn ConfigUpdateInterface>)
         +run(self): Result<(), CoreError>
         -dispatch_tick(&mut self): Result<(), CoreError>
-        -handle_update_event(&mut self, ev: ConfigUpdateEvent)
+        -handle_update_event(&mut self, ev: Box<dyn ConfigUpdateEvent>)
     }
 
     CommandDispatcher *-- "1" TelemetryClient
     CommandDispatcher *-- PageManager
     CommandDispatcher *-- DisplayFramebuffer
     Core *-- CommandDispatcher
-    Core *-- KeyboardState
+    Core *-- KeyboardDevice
     Core *-- "many" ConfigUpdateInterface
     Core ..> ConfigUpdateEvent : слушает через mpsc
 }
