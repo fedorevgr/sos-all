@@ -13,6 +13,7 @@ modules.order
 *.symvers
 *.order
 out/
+build/
 
 # editor / tooling
 __pycache__/

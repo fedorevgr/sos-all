@@ -12,7 +12,7 @@ Module `ajazz_display`, version 0.6, GPL.
 Working end to end on the target machine: kernel 7.2.3-arch1-3, wired keyboard
 `05ac:024f` `bcdDevice 1.04`.
 
-- `make` builds `module/ajazz_display.ko` clean, no warnings at `W=1`.
+- `make` builds `build/ajazz_display.ko` clean, no warnings at `W=1`.
 - `insmod` registers the driver and creates `/dev/ajazz_display`. The panel stays
   black until something writes a frame; the USB interfaces are not touched until
   then.
@@ -61,7 +61,7 @@ docs/out/         rendered diagrams, written by `make docs`
 
 What goes where: ring-0 code in `module/`, tools a human runs during bring-up in
 `cli/`, the renderer in `daemon/`, and explanations, sequences and open
-questions in `docs/`. The module builds to `module/ajazz_display.ko`. This file
+questions in `docs/`. The module builds to `build/ajazz_display.ko`. This file
 stays the single entry point rather than turning into a manual; the detail lives
 in the per-directory READMEs.
 
@@ -278,10 +278,10 @@ The disagreements are documented in `ajazz-ak820-config/docs/protocol-notes.md`.
 ## Build and load
 
 ```
-make                                     # builds module/ajazz_display.ko
+make                                     # builds build/ajazz_display.ko
 make check                               # syntax-checks cli/*.py
 make docs                                # renders docs/architecture into docs/out
-sudo insmod module/ajazz_display.ko
+sudo insmod build/ajazz_display.ko
 dmesg | tail
 sudo rmmod ajazz_display
 ```

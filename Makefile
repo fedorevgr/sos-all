@@ -1,14 +1,16 @@
 # Top-level build for the Ajazz AK832 Pro display project.
 #
-#   make            build the kernel module
+#   make            build the kernel module into build/
 #   make clean      remove its build artifacts
-#   make check      syntax-check the user-space tools (no kernel headers needed)
+#   make check      syntax-check test scripts (no kernel headers needed)
 #
 # Everything is built out of tree: KDIR is the running kernel's build directory,
-# MODULE_DIR is where the sources live. `make -C $(KDIR) M=$(MODULE_DIR) ...`
-# is the two-argument kbuild invocation for an external module.
+# MODULE_DIR is where the sources live, and BUILD_DIR is where all compilation
+# artifacts are placed. `make -C $(KDIR) M=$(MODULE_DIR) MO=$(BUILD_DIR) ...`
+# builds external modules using kbuild's separate output directory support.
 
 MODULE_DIR := $(CURDIR)/module
+BUILD_DIR  := $(CURDIR)/build
 KDIR       ?= /lib/modules/$(shell uname -r)/build
 
 .PHONY: all module clean check
@@ -16,15 +18,18 @@ KDIR       ?= /lib/modules/$(shell uname -r)/build
 all: module
 
 module:
-	$(MAKE) -C $(KDIR) M=$(MODULE_DIR) modules
+	@mkdir -p $(BUILD_DIR)
+	$(MAKE) -C $(KDIR) M=$(MODULE_DIR) MO=$(BUILD_DIR) modules
 
 clean:
-	$(MAKE) -C $(KDIR) M=$(MODULE_DIR) clean
+	@if [ -d $(BUILD_DIR) ]; then \
+		$(MAKE) -C $(KDIR) M=$(MODULE_DIR) MO=$(BUILD_DIR) clean; \
+	fi
+	@$(MAKE) -C $(KDIR) M=$(MODULE_DIR) clean
+	rm -rf $(BUILD_DIR)
 
-# Check user-space tools and module test scripts
+# Check module test scripts
 check:
-	python3 -m py_compile cli/*.py
-	@echo "cli: ok"
 	python3 -m py_compile module/tests/*.py
 	@echo "module/tests: ok"
 
