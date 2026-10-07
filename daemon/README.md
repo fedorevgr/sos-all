@@ -7,7 +7,7 @@ the directory is not an empty promise.
 
 - Open `/dev/ajazz_display` once and keep it open: the interface claim lives for
   the life of the descriptor.
-- Write exactly 32768 bytes of little-endian RGB565, row-major, top-to-bottom.
+- Write exactly 30720 bytes of little-endian RGB565, row-major, top-to-bottom (160x96).
   The 256-byte header and the `0xFF` padding are the module's job -- do not
   reimplement the framing.
 - Expect roughly 1-4 s per frame, and expect `write()` to block for that long.
@@ -15,7 +15,7 @@ the directory is not an empty promise.
   frame rate.
 - Handle `-ENODEV` (panel unplugged, or none present) and `-EBUSY` (another
   process holds the node) rather than assuming success.
-- Render into a 128x128 RGB565 buffer; text needs a small bitmap font, since the
+- Render into a 160x96 RGB565 buffer; text needs a small bitmap font, since the
   panel has no text mode.
 
 ## Not decided
