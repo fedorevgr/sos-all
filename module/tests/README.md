@@ -7,7 +7,7 @@ Test suite for `/dev/ajazz_display` driver using Python's standard `unittest` fr
 | ID | Scenario | Test Case | Description | Verification |
 |---|---|---|---|---|
 | **TC-01** | **SyncTime** | `test_sync_time.py` | Sends `AjazzUserPacket` (`cmd = 0x03`) with `AjazzTimePayload` (8 bytes). Verifies RTC hardware time synchronization. | Interactive `(y/n)` |
-| **TC-02** | **PutFrame** | `test_put_frame.py` | Sends `AjazzUserPacket` (`cmd = 0x01`) with 128×128 RGB565 frame (32 KB) from `assets/pattern_128x128.rgb565`. Verifies TFT panel display geometry. | Interactive `(y/n)` |
+| **TC-02** | **PutFrame** | `test_put_frame.py` | Sends `AjazzUserPacket` (`cmd = 0x01`) with test pattern frame (32 KB) from `assets/pattern_{geometry}.rgb565` (default: 160×96). Verifies TFT panel display geometry. | Interactive `(y/n)` |
 
 ## Directory Structure
 
@@ -17,9 +17,9 @@ Test suite for `/dev/ajazz_display` driver using Python's standard `unittest` fr
 * `run.py` — Test suite runner using `unittest.TestLoader().discover()`.
 * `assets/` — Reference test images and raw binary buffers:
   * `reference/pattern_128x128.bmp` — Visual BMP reference for 128×128 test pattern (1px border, diagonal, colored corners).
-  * `pattern_128x128.rgb565` — Binary RGB565 buffer (32,768 bytes) sent by `test_put_frame.py`.
+  * `pattern_128x128.rgb565` — Binary RGB565 buffer (32,768 bytes) for 128×128 panel geometry.
   * `reference/pattern_160x96.bmp` — Visual BMP reference for 160×96 test pattern with padding.
-  * `pattern_160x96.rgb565` — Binary RGB565 buffer for panel geometry testing.
+  * `pattern_160x96.rgb565` — Binary RGB565 buffer (32,768 bytes, padded) for 160×96 panel geometry.
 
 ## Running Tests
 
@@ -30,8 +30,13 @@ sudo python3 module/tests/run.py
 
 ### Run individual tests:
 ```bash
+# Default (160x96):
 sudo python3 module/tests/test_sync_time.py
 sudo python3 module/tests/test_put_frame.py
+
+# Or explicitly select geometry:
+AJAZZ_GEOMETRY=160x96 sudo python3 module/tests/test_put_frame.py
+AJAZZ_GEOMETRY=128x128 sudo python3 module/tests/test_put_frame.py
 ```
 
 ### Non-interactive execution:
