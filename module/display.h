@@ -39,7 +39,7 @@ void ajazz_image_pad(u8 *payload, const u8 *image);
  * @payload: DISPLAY_PAYLOAD_SIZE bytes, built by ajazz_frame_fill() or
  *	     ajazz_image_pad()
  *
- * START -> IMAGE_CFG -> 9 data chunks, each followed by its status read-back
+ * START -> IMAGE_CFG -> 8 data chunks, each followed by its status read-back
  * -> SAVE.
  *
  * Sleeps repeatedly: it must be called from process context and without
@@ -61,4 +61,3 @@ int ajazz_display_upload(struct usb_device *udev, const u8 *payload);
 int ajazz_display_set_time(struct usb_device *udev, const struct ajazz_time_payload *tp);
 
 #endif /* _AJAZZ_DISPLAY_H */
-

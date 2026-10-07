@@ -68,10 +68,9 @@
 #define AJAZZ_DATA_CHUNK_SIZE		4096	/* one HID output report */
 #define AJAZZ_ACK_SIZE			64
 
-/* Panel geometry. If an upload lands but the picture is shifted or clipped,
- * this is the assumption to re-check against the real panel. */
-#define DISPLAY_WIDTH			128
-#define DISPLAY_HEIGHT			128
+/* Panel geometry: 160x96 RGB565 TFT panel on Ajazz AK832 Pro. */
+#define DISPLAY_WIDTH			160
+#define DISPLAY_HEIGHT			96
 #define DISPLAY_PIXEL_COUNT		(DISPLAY_WIDTH * DISPLAY_HEIGHT)
 #define DISPLAY_FRAME_SIZE		(DISPLAY_PIXEL_COUNT * sizeof(u16))
 
@@ -248,4 +247,3 @@ static_assert(sizeof(struct ajazz_telemetry) == 96,
 	      "ajazz_telemetry must be 96 bytes");
 
 #endif /* _AJAZZ_PROTOCOL_H */
-

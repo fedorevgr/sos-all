@@ -21,7 +21,7 @@ MODULE_VERSION("0.6");
  * Mechanism, not policy.
  *
  * This module owns the two USB pipes and nothing else: it claims the control
- * interface, streams an already-rendered 128x128 RGB565 frame over the data
+ * interface, streams an already-rendered 160x96 RGB565 frame over the data
  * pipe, and reads back the per-chunk status report the firmware waits for.
  * It does not draw, it does not format text, it does not know what a font is,
  * and it does not read system metrics.
@@ -37,15 +37,15 @@ MODULE_VERSION("0.6");
  *   open()     fails with -ENODEV when no panel is present and -EBUSY when
  *              another process already holds it; on success it takes interface
  *              2 from usbhid and keeps it until release().
- *   write()    exactly DISPLAY_FRAME_SIZE (32768) bytes of little-endian
+ *   write()    exactly DISPLAY_FRAME_SIZE (30720) bytes of little-endian
  *              RGB565, row-major, top-to-bottom -- one complete static frame,
- *              which is wrapped in the 256-byte header and 0xFF-padded to nine
+ *              which is wrapped in the 256-byte header and 0xFF-padded to eight
  *              4096-byte chunks here, because the framing is protocol.
- *              DISPLAY_IMAGE_SIZE (33024) bytes are also accepted: a complete
+ *              DISPLAY_IMAGE_SIZE (30976) bytes are also accepted: a complete
  *              image including its own header, for animations. Anything else
  *              is -EINVAL.
  *              The call blocks for the duration of the upload (six command
- *              delays plus nine status reads, so roughly 1-4 s) and returns
+ *              delays plus eight status reads, so roughly 1-4 s) and returns
  *              the byte count once the frame is committed, or a negative errno
  *              if it is not.
  *   release()  gives interface 2 back to usbhid.

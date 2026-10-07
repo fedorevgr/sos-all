@@ -11,8 +11,8 @@ static_assert(sizeof(struct ajazz_cmd_packet) == AJAZZ_CMD_PACKET_SIZE,
 	      "command packet must be one 64-byte HID report");
 static_assert(sizeof(struct ajazz_image_header) == DISPLAY_HEADER_SIZE,
 	      "image header must be 256 bytes");
-static_assert(DISPLAY_IMAGE_SIZE == 33024, "256 + 128*128*2");
-static_assert(DISPLAY_CHUNK_COUNT == 9, "33024 rounded up to 4096-byte chunks");
+static_assert(DISPLAY_IMAGE_SIZE == 30976, "256 + 160*96*2");
+static_assert(DISPLAY_CHUNK_COUNT == 8, "30976 rounded up to 4096-byte chunks");
 
 /*
  * Send one 64-byte command as a HID feature report on the control interface,
@@ -99,7 +99,7 @@ static_assert(DISPLAY_FRAME_SIZE == DISPLAY_PIXEL_COUNT * sizeof(ajazz_pixel_t),
 	      "the frame buffer is one pixel per 16-bit word");
 
 /*
- * Wrap one caller-supplied 32768-byte RGB565 frame into the payload the panel
+ * Wrap one caller-supplied 30720-byte RGB565 frame into the payload the panel
  * expects: 0xFF everywhere, then the 256-byte header describing a single static
  * frame, then the pixels. @payload is DISPLAY_PAYLOAD_SIZE bytes and @rgb565
  * DISPLAY_FRAME_SIZE.
@@ -120,8 +120,7 @@ void ajazz_frame_fill(u8 *payload, const u8 *rgb565)
  * Copy a complete caller-supplied image (its own header plus pixels,
  * DISPLAY_IMAGE_SIZE bytes) and pad with 0xFF out to whole chunks. This is the
  * animated case: the caller owns the frame table, so the module stays out of
- * the timing policy.
- */
+ * the timing policy.\n */
 void ajazz_image_pad(u8 *payload, const u8 *image)
 {
 	memset(payload, 0xFF, DISPLAY_PAYLOAD_SIZE);
@@ -251,11 +250,7 @@ int ajazz_display_set_time(struct usb_device *udev, const struct ajazz_time_payl
 	time_pkt[6] = tp->hour;
 	time_pkt[7] = tp->minute;
 	time_pkt[8] = tp->second;
-	time_pkt[9] = 0x00;
-	time_pkt[10] = 0x00;					/* Day of week / 0 per AK832 reference */
-	/* bytes 11..61 are 0x00 from kzalloc */
-	time_pkt[62] = 0xAA;					/* Trailer */
-	time_pkt[63] = 0x55;
+	time_pkt[9] = tp->day_of_week;
 
 	ret = usb_control_msg(udev,
 			      usb_sndctrlpipe(udev, 0),
@@ -267,7 +262,7 @@ int ajazz_display_set_time(struct usb_device *udev, const struct ajazz_time_payl
 			      AJAZZ_CMD_PACKET_SIZE,
 			      USB_TIMEOUT_MS);
 	if (ret < 0) {
-		pr_err("ajazz_display: TIME_DATA send failed: %d\n", ret);
+		pr_err("ajazz_display: time sync TIME_DATA failed: %d\n", ret);
 		kfree(time_pkt);
 		kfree(rsp);
 		return ret;
@@ -275,7 +270,7 @@ int ajazz_display_set_time(struct usb_device *udev, const struct ajazz_time_payl
 
 	msleep(AJAZZ_CMD_DELAY_MS);
 
-	/* Drain handshake GET_REPORT */
+	/* 4. Drain handshake */
 	ret = usb_control_msg(udev,
 			      usb_rcvctrlpipe(udev, 0),
 			      HID_REQ_GET_REPORT,
@@ -289,18 +284,18 @@ int ajazz_display_set_time(struct usb_device *udev, const struct ajazz_time_payl
 		pr_debug("ajazz_display: handshake after TIME_DATA: %d\n", ret);
 
 	msleep(AJAZZ_CMD_DELAY_MS);
+
 	kfree(time_pkt);
 	kfree(rsp);
 
-	/* 4. SAVE (commits RTC): opcode 0x02 */
+	/* 5. SAVE transaction: opcode 0x02 */
 	ret = send_feature_cmd(udev, AJAZZ_OP_SAVE, 0x00, 0);
 	if (ret < 0) {
 		pr_err("ajazz_display: time sync SAVE failed: %d\n", ret);
 		return ret;
 	}
 
-	pr_info("ajazz_display: RTC synchronized to %04u-%02u-%02u %02u:%02u:%02u\n",
-		tp->year, tp->month, tp->day, tp->hour, tp->minute, tp->second);
+	pr_info("ajazz_display: hardware RTC time synced to %04u-%02u-%02u %02u:%02u:%02u (DoW: %u)\n",
+		tp->year, tp->month, tp->day, tp->hour, tp->minute, tp->second, tp->day_of_week);
 	return 0;
 }
-
