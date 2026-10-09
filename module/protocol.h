@@ -38,7 +38,6 @@
 #ifndef _AJAZZ_PROTOCOL_H
 #define _AJAZZ_PROTOCOL_H
 
-#include <linux/bits.h>
 #include <linux/build_bug.h>
 #include <linux/types.h>
 #include <linux/usb.h>
@@ -88,9 +87,8 @@
  * wire, so the low byte goes first.
  *
  * Since rendering moved to user space, the byte stream written to
- * /dev/ajazz_display is already in this form and the module no longer converts
- * anything. ajazz_pixel_from_rgb() stays as the reference conversion, and
- * cli/ajazz_solid.py carries a copy of it, so the two agree by construction.
+ * /dev/ajazz_display is already in this form and the module acts strictly as
+ * a transport mechanism without performing any colour conversion.
  *
  * A plain typedef rather than a bitfield struct on purpose. Bitfield order
  * inside a storage unit is implementation-defined, and because reading a
@@ -102,45 +100,10 @@
 #define GREEN_BITS 6
 #define BLUE_BITS 5
 
-#define RED_OFFSET (GREEN_BITS + BLUE_BITS)
-#define GREEN_OFFSET (BLUE_BITS)
-#define BLUE_OFFSET (0)
-
 typedef u16 ajazz_pixel_t;
 
 static_assert((RED_BITS + GREEN_BITS + BLUE_BITS) == 8 * sizeof(ajazz_pixel_t),
 	      "5-6-5 must fill the pixel word exactly");
-
-/* 8-bit-per-channel colour, the way a caller thinks about it. */
-struct ajazz_rgb {
-	u8 r;
-	u8 g;
-	u8 b;
-};
-
-/*
- * Quantise 8 bits per channel down to the panel's 5-6-5.
- *
- * Full red plus full blue, the brightest pink the panel can show, is 0xF81F.
- * The input is scaled across the channel, not masked into it: an earlier
- * version of this took the low 5 or 6 bits of the channel and shifted them
- * into place, which happens to be right for the extremes 0 and 255 -- all the
- * module parameters it was ever fed -- and silently renders rgb(128, 128, 128)
- * as black.
- */
-static inline u8 ajazz_quantise(u8 value, u8 bits)
-{
-	u16 max = GENMASK(bits - 1, 0);
-
-	return (u8)(((u16)value * max + 127) / 255);
-}
-
-static inline ajazz_pixel_t ajazz_pixel_from_rgb(struct ajazz_rgb c)
-{
-	return (ajazz_pixel_t)ajazz_quantise(c.r, RED_BITS) << RED_OFFSET |
-	       (ajazz_pixel_t)ajazz_quantise(c.g, GREEN_BITS) << GREEN_OFFSET |
-	       (ajazz_pixel_t)ajazz_quantise(c.b, BLUE_BITS) << BLUE_OFFSET;
-}
 
 /* HID class request plumbing for the control pipe. */
 #define USB_HID_REPORT_TYPE_FEATURE	0x03
@@ -168,6 +131,23 @@ static inline ajazz_pixel_t ajazz_pixel_from_rgb(struct ajazz_rgb c)
 #define AJAZZ_OP_TIME_CFG		0x28
 #define AJAZZ_TIME_CFG_SUB		0x00
 #define AJAZZ_TIME_DATA_DISCRIMINATOR	0x5A
+
+struct ajazz_time_packet {
+	u8 report_id;
+	u8 slot_index;
+	u8 discriminator;
+	u8 year;
+	u8 month;
+	u8 day;
+	u8 hour;
+	u8 minute;
+	u8 second;
+	u8 day_of_week;
+	u8 rsvd[AJAZZ_CMD_PACKET_SIZE - 10];
+} __packed;
+
+static_assert(sizeof(struct ajazz_time_packet) == AJAZZ_CMD_PACKET_SIZE,
+	      "time packet must be one 64-byte HID feature report");
 
 #define AJAZZ_CMD_DELAY_MS		30
 #define AJAZZ_ACK_TIMEOUT_MS		300	/* vendor driver uses 300 ms */

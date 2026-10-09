@@ -116,17 +116,6 @@ void ajazz_frame_fill(u8 *payload, const u8 *rgb565)
 	memcpy(payload + DISPLAY_HEADER_SIZE, rgb565, DISPLAY_FRAME_SIZE);
 }
 
-/*
- * Copy a complete caller-supplied image (its own header plus pixels,
- * DISPLAY_IMAGE_SIZE bytes) and pad with 0xFF out to whole chunks. This is the
- * animated case: the caller owns the frame table, so the module stays out of
- * the timing policy.\n */
-void ajazz_image_pad(u8 *payload, const u8 *image)
-{
-	memset(payload, 0xFF, DISPLAY_PAYLOAD_SIZE);
-	memcpy(payload, image, DISPLAY_IMAGE_SIZE);
-}
-
 /* One 4096-byte HID output report on the data pipe (interrupt OUT, EP 0x03). */
 static int send_data_chunk(struct usb_device *udev, const u8 *chunk)
 {
@@ -214,26 +203,23 @@ int ajazz_display_upload(struct usb_device *udev, const u8 *payload)
 
 int ajazz_display_set_time(struct usb_device *udev, const struct ajazz_time_payload *tp)
 {
-	u8 *time_pkt;
+	struct ajazz_time_packet *time_pkt;
 	u8 *rsp;
 	int ret;
 
-	/* 1. START transaction: opcode 0x18 */
 	ret = send_feature_cmd(udev, AJAZZ_OP_START, 0x00, 0);
 	if (ret < 0) {
 		pr_err("ajazz_display: time sync START failed: %d\n", ret);
 		return ret;
 	}
 
-	/* 2. TIME_CFG preamble: opcode 0x28, count 1 */
 	ret = send_feature_cmd(udev, AJAZZ_OP_TIME_CFG, AJAZZ_TIME_CFG_SUB, 1);
 	if (ret < 0) {
 		pr_err("ajazz_display: time sync TIME_CFG failed: %d\n", ret);
 		return ret;
 	}
 
-	/* 3. TIME_DATA report: 64-byte feature report, report ID 0x00 */
-	time_pkt = kzalloc(AJAZZ_CMD_PACKET_SIZE, GFP_KERNEL);
+	time_pkt = kzalloc(sizeof(*time_pkt), GFP_KERNEL);
 	rsp = kmalloc(AJAZZ_ACK_SIZE, GFP_KERNEL);
 	if (!time_pkt || !rsp) {
 		kfree(time_pkt);
@@ -241,16 +227,16 @@ int ajazz_display_set_time(struct usb_device *udev, const struct ajazz_time_payl
 		return -ENOMEM;
 	}
 
-	time_pkt[0] = 0x00;					/* Report ID */
-	time_pkt[1] = 0x01;					/* LCD slot index */
-	time_pkt[2] = AJAZZ_TIME_DATA_DISCRIMINATOR;		/* 0x5A magic */
-	time_pkt[3] = (tp->year >= 2000) ? (u8)(tp->year - 2000) : 0;
-	time_pkt[4] = tp->month;
-	time_pkt[5] = tp->day;
-	time_pkt[6] = tp->hour;
-	time_pkt[7] = tp->minute;
-	time_pkt[8] = tp->second;
-	time_pkt[9] = tp->day_of_week;
+	time_pkt->report_id = 0x00;
+	time_pkt->slot_index = 0x01;
+	time_pkt->discriminator = AJAZZ_TIME_DATA_DISCRIMINATOR;
+	time_pkt->year = (tp->year >= 2000) ? (u8)(tp->year - 2000) : 0;
+	time_pkt->month = tp->month;
+	time_pkt->day = tp->day;
+	time_pkt->hour = tp->hour;
+	time_pkt->minute = tp->minute;
+	time_pkt->second = tp->second;
+	time_pkt->day_of_week = tp->day_of_week;
 
 	ret = usb_control_msg(udev,
 			      usb_sndctrlpipe(udev, 0),
@@ -259,7 +245,7 @@ int ajazz_display_set_time(struct usb_device *udev, const struct ajazz_time_payl
 			      USB_REQ_VALUE_FEATURE,
 			      AJAZZ_INTERFACE_CONTROL,
 			      time_pkt,
-			      AJAZZ_CMD_PACKET_SIZE,
+			      sizeof(*time_pkt),
 			      USB_TIMEOUT_MS);
 	if (ret < 0) {
 		pr_err("ajazz_display: time sync TIME_DATA failed: %d\n", ret);
@@ -270,7 +256,7 @@ int ajazz_display_set_time(struct usb_device *udev, const struct ajazz_time_payl
 
 	msleep(AJAZZ_CMD_DELAY_MS);
 
-	/* 4. Drain handshake */
+	/* Drain handshake */
 	ret = usb_control_msg(udev,
 			      usb_rcvctrlpipe(udev, 0),
 			      HID_REQ_GET_REPORT,
@@ -288,14 +274,11 @@ int ajazz_display_set_time(struct usb_device *udev, const struct ajazz_time_payl
 	kfree(time_pkt);
 	kfree(rsp);
 
-	/* 5. SAVE transaction: opcode 0x02 */
 	ret = send_feature_cmd(udev, AJAZZ_OP_SAVE, 0x00, 0);
 	if (ret < 0) {
 		pr_err("ajazz_display: time sync SAVE failed: %d\n", ret);
 		return ret;
 	}
 
-	pr_info("ajazz_display: hardware RTC time synced to %04u-%02u-%02u %02u:%02u:%02u (DoW: %u)\n",
-		tp->year, tp->month, tp->day, tp->hour, tp->minute, tp->second, tp->day_of_week);
 	return 0;
 }

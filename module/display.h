@@ -2,14 +2,9 @@
 #ifndef _AJAZZ_DISPLAY_H
 #define _AJAZZ_DISPLAY_H
 
+#include <linux/types.h>
 #include <linux/usb.h>
 #include "protocol.h"
-
-/*
- * The transport half of the driver: it knows how to get bytes onto the panel
- * and nothing about what those bytes should look like. Frame content is
- * produced in user space and arrives through /dev/ajazz_display.
- */
 
 /**
  * ajazz_frame_fill - wrap one static frame in the protocol payload
@@ -25,19 +20,10 @@
 void ajazz_frame_fill(u8 *payload, const u8 *rgb565);
 
 /**
- * ajazz_image_pad - pad a complete image up to whole chunks
- * @payload: DISPLAY_PAYLOAD_SIZE bytes of scratch space
- * @image: DISPLAY_IMAGE_SIZE bytes: the caller's own header plus pixels, for
- *	   animations where the frame table is the caller's policy
- */
-void ajazz_image_pad(u8 *payload, const u8 *image);
-
-/**
  * ajazz_display_upload - run the vendor sequence for one prepared payload
  * @udev: USB device whose control interface (3) this driver owns, and whose
  *	  data interface (2) has been claimed on its behalf.
- * @payload: DISPLAY_PAYLOAD_SIZE bytes, built by ajazz_frame_fill() or
- *	     ajazz_image_pad()
+ * @payload: DISPLAY_PAYLOAD_SIZE bytes, built by ajazz_frame_fill()
  *
  * START -> IMAGE_CFG -> 8 data chunks, each followed by its status read-back
  * -> SAVE.
