@@ -101,19 +101,17 @@ static_assert(DISPLAY_FRAME_SIZE == DISPLAY_PIXEL_COUNT * sizeof(ajazz_pixel_t),
 /*
  * Wrap one caller-supplied 30720-byte RGB565 frame into the payload the panel
  * expects: 0xFF everywhere, then the 256-byte header describing a single static
- * frame, then the pixels. @payload is DISPLAY_PAYLOAD_SIZE bytes and @rgb565
- * DISPLAY_FRAME_SIZE.
+ * frame, then the pixels. If @rgb565 is NULL, only header and padding are filled.
  */
-void ajazz_frame_fill(u8 *payload, const u8 *rgb565)
+void ajazz_frame_fill(struct ajazz_image_payload *payload, const u8 *rgb565)
 {
-	struct ajazz_image_header *hdr = (struct ajazz_image_header *)payload;
+	memset(payload, 0xFF, sizeof(*payload));
 
-	memset(payload, 0xFF, DISPLAY_PAYLOAD_SIZE);
+	payload->header.frame_count = 1;
+	payload->header.frame_delay[0] = 0;
 
-	hdr->frame_count = 1;		/* static image, not an animation */
-	hdr->frame_delay[0] = 0;	/* 0 = hold, no per-frame delay */
-
-	memcpy(payload + DISPLAY_HEADER_SIZE, rgb565, DISPLAY_FRAME_SIZE);
+	if (rgb565)
+		memcpy(payload->pixels, rgb565, sizeof(payload->pixels));
 }
 
 /* One 4096-byte HID output report on the data pipe (interrupt OUT, EP 0x03). */
@@ -168,8 +166,9 @@ static void read_chunk_ack(struct usb_device *udev)
 	kfree(ack);
 }
 
-int ajazz_display_upload(struct usb_device *udev, const u8 *payload)
+int ajazz_display_upload(struct usb_device *udev, const struct ajazz_image_payload *payload)
 {
+	const u8 *data = (const u8 *)payload;
 	unsigned int sent = 0;
 	int ret;
 
@@ -182,8 +181,8 @@ int ajazz_display_upload(struct usb_device *udev, const u8 *payload)
 	if (ret < 0)
 		return ret;
 
-	while (sent < DISPLAY_PAYLOAD_SIZE) {
-		ret = send_data_chunk(udev, payload + sent);
+	while (sent < sizeof(*payload)) {
+		ret = send_data_chunk(udev, data + sent);
 		if (ret < 0)
 			return ret;
 		read_chunk_ack(udev);

@@ -81,6 +81,7 @@
 #define DISPLAY_CHUNK_COUNT \
 	((DISPLAY_IMAGE_SIZE + AJAZZ_DATA_CHUNK_SIZE - 1) / AJAZZ_DATA_CHUNK_SIZE)
 #define DISPLAY_PAYLOAD_SIZE		(DISPLAY_CHUNK_COUNT * AJAZZ_DATA_CHUNK_SIZE)
+#define DISPLAY_PAD_SIZE		(DISPLAY_PAYLOAD_SIZE - DISPLAY_IMAGE_SIZE)
 
 /*
  * A pixel as the panel wants it: RGB565 in a 16-bit word, little-endian on the
@@ -173,6 +174,15 @@ struct ajazz_image_header {
 	u8 frame_count;				/* 1-255 */
 	u8 frame_delay[255];			/* units of 2 ms, one per frame */
 } __packed;
+
+struct ajazz_image_payload {
+	struct ajazz_image_header header;
+	u8 pixels[DISPLAY_FRAME_SIZE];
+	u8 pad[DISPLAY_PAD_SIZE];
+} __packed;
+
+static_assert(sizeof(struct ajazz_image_payload) == DISPLAY_PAYLOAD_SIZE,
+	      "image payload must match DISPLAY_PAYLOAD_SIZE");
 
 /*
  * VFS Multiplexing Protocol (/dev/ajazz_display).

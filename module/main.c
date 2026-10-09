@@ -322,8 +322,7 @@ static int ajazz_handle_frame_raw(struct ajazz_device *d,
 				  const char __user *payload_ubuf,
 				  u16 payload_len)
 {
-	u8 *payload;
-	u8 *frame;
+	struct ajazz_image_payload *payload;
 	int ret;
 
 	if (payload_len != DISPLAY_FRAME_SIZE) {
@@ -336,17 +335,15 @@ static int ajazz_handle_frame_raw(struct ajazz_device *d,
 		return -ENODEV;
 	}
 
-	payload = kmalloc(DISPLAY_PAYLOAD_SIZE, GFP_KERNEL);
+	payload = kmalloc(sizeof(*payload), GFP_KERNEL);
 	if (!payload)
 		return -ENOMEM;
 
-	frame = memdup_user(payload_ubuf, payload_len);
-	if (IS_ERR(frame)) {
+	ajazz_frame_fill(payload, NULL);
+	if (copy_from_user(payload->pixels, payload_ubuf, sizeof(payload->pixels))) {
 		kfree(payload);
-		return PTR_ERR(frame);
+		return -EFAULT;
 	}
-	ajazz_frame_fill(payload, frame);
-	kfree(frame);
 
 	mutex_lock(&d->io_mutex);
 	if (d->disconnected)

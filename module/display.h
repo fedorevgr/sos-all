@@ -7,23 +7,20 @@
 #include "protocol.h"
 
 /**
- * ajazz_frame_fill - wrap one static frame in the protocol payload
- * @payload: DISPLAY_PAYLOAD_SIZE bytes of scratch space
- * @rgb565: DISPLAY_FRAME_SIZE bytes of little-endian RGB565, row-major,
- *	    top-to-bottom, left-to-right
+ * ajazz_frame_fill - initialize and wrap a static frame into wire payload
+ * @payload: pointer to ajazz_image_payload structure
+ * @rgb565: DISPLAY_FRAME_SIZE bytes of little-endian RGB565, or NULL
  *
- * Fills @payload with 0xFF, writes the 256-byte header (frame count 1, delay 0),
- * then copies the pixels in behind it. No interpretation of the pixels at all:
- * the framing is part of the wire protocol and belongs on this side of the
- * boundary.
+ * Fills @payload with 0xFF, sets static 1-frame header, and copies @rgb565
+ * into payload->pixels if @rgb565 is non-NULL.
  */
-void ajazz_frame_fill(u8 *payload, const u8 *rgb565);
+void ajazz_frame_fill(struct ajazz_image_payload *payload, const u8 *rgb565);
 
 /**
  * ajazz_display_upload - run the vendor sequence for one prepared payload
  * @udev: USB device whose control interface (3) this driver owns, and whose
  *	  data interface (2) has been claimed on its behalf.
- * @payload: DISPLAY_PAYLOAD_SIZE bytes, built by ajazz_frame_fill()
+ * @payload: prepared wire image payload
  *
  * START -> IMAGE_CFG -> 8 data chunks, each followed by its status read-back
  * -> SAVE.
@@ -33,7 +30,7 @@ void ajazz_frame_fill(u8 *payload, const u8 *rgb565);
  *
  * Return: 0 on success, negative errno otherwise.
  */
-int ajazz_display_upload(struct usb_device *udev, const u8 *payload);
+int ajazz_display_upload(struct usb_device *udev, const struct ajazz_image_payload *payload);
 
 /**
  * ajazz_display_set_time - synchronize the RTC on the keyboard panel
