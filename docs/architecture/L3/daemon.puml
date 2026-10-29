@@ -7,344 +7,296 @@ skinparam classFontSize 12
 skinparam packageFontSize 14
 skinparam packageFontStyle bold
 skinparam defaultFontName "Helvetica, Arial, sans-serif"
+skinparam nodesep 40
+skinparam ranksep 50
 
-skinparam class {\n    BackgroundColor #F8F9FA
+skinparam class {
+    BackgroundColor #F8F9FA
     BorderColor #343A40
     ArrowColor #212529
+}
+skinparam class<<new>> {
+    BackgroundColor #E6F4EA
+    BorderColor #1E8E3E
+}
+skinparam class<<changed>> {
+    BackgroundColor #FEF7E0
+    BorderColor #E37400
+}
+skinparam class<<extension point>> {
+    BackgroundColor #E8F0FE
+    BorderColor #1967D2
+}
+skinparam note {
+    BackgroundColor #FFFFFF
+    BorderColor #9AA0A6
 }
 
 title Диаграмма классов (UML Class Diagram / L3 Code) — Rust Daemon (ajazz-daemon)
 
-package "config (Конфигурация)" as PkgConfig {
-    class Config {\n        +daemon: DaemonConfig
-        +theme: ThemeConfig
-        +pages: Vec<PageConfig>
+legend top right
+  |= Цвет |= Значение |
+  |<#E6F4EA> | новый класс |
+  |<#FEF7E0> | изменённый класс |
+  |<#E8F0FE> | точка расширения (≥ 2 реализации уже сейчас) |
+  |<#F8F9FA> | без изменений |
+endlegend
+
+' =====================================================================
+package "config  —  одна секция на одну функцию" as PkgConfig {
+    class Config <<changed>> {
+        +device: DeviceConfig
+        +time_sync: TimeSyncConfig
+        +display: DisplayConfig
         +{static} load_from_file(path: &Path): Result<Config, ConfigError>
     }
-
-    class DaemonConfig {
-        +device_path: PathBuf
-        +update_interval_sec: u64
-        +time_sync_on_startup: bool
-        +time_sync_interval_hours: u64
-        +default_page: String
-        +socket_path: PathBuf
-        +debug_graphics: bool
-        +debug_telemetry: bool
+    class DeviceConfig <<new>> {
+        +path: PathBuf
+        +headless: bool
     }
-
-    class ThemeConfig {
-        +font_path: PathBuf
+    class TimeSyncConfig <<new>> {
+        +on_startup: bool
+        +interval_hours: u64
+    }
+    class DisplayConfig <<new>> {
+        +update_interval_sec: u64
+        +default_page: String
+        +theme: ThemeConfig
+        +pages: Vec<PageConfig>
+    }
+    class ThemeConfig <<changed>> {
+        +font_path: Option<PathBuf>
         +background_rgb: [u8; 3]
         +text_primary_rgb: [u8; 3]
         +accent_rgb: [u8; 3]
         +warning_rgb: [u8; 3]
         +critical_rgb: [u8; 3]
     }
-
-    class PageConfig {
+    class PageConfig <<changed>> {
         +id: String
         +name: String
         +enabled: bool
-        +refresh_rate_ms: u64
     }
-
-    Config *-- DaemonConfig
-    Config *-- ThemeConfig
-    Config *-- "many" PageConfig
+    Config *-- DeviceConfig
+    Config *-- TimeSyncConfig
+    Config *-- DisplayConfig
+    DisplayConfig *-- ThemeConfig
+    DisplayConfig *-- "many" PageConfig
 }
 
-package "graphics (Рендеринг и буфер: image + imageproc + ab_glyph)" as PkgGraphics {
-    ' TODO: think of a better way
-    class DisplayFramebuffer {
-        -canvas: RgbImage
-        +{static} new(): DisplayFramebuffer
-        +draw_text(&mut self, text: &str, x: i32, y: i32, scale: PxScale, font: &FontRef, color: [u8; 3])
-        +overlay_image(&mut self, img: &RgbImage, x: i64, y: i64)
-        +to_rgb565_bytes(&self): [u8; 32768]
+' =====================================================================
+package "app  —  оркестрация" as PkgApp {
+    class DaemonApp <<changed>> {
+        -watcher: ConfigWatcher
+        -time_sync: TimeSyncPolicy
+        -keyboard: KeyboardDevice
+        -display: PageManager
+        -tick: Duration
+        +{static} new(cfg: Config, path: PathBuf): Result<DaemonApp, AppError>
+        +{static} with_device(cfg: Config, path: PathBuf, kb: KeyboardDevice): Result<DaemonApp, AppError>
+        +run(self): Result<(), AppError>
+        +dispatch_tick(&mut self): Result<(), AppError>
+        -apply(&mut self, cfg: Config)
     }
-
-    note top of DisplayFramebuffer
-        TODO: think of a better way
-    end note
-
-    class RgbImage <<external, image>> {
-        +{static} new(width: u32, height: u32): RgbImage
+    class ConfigWatcher <<new>> {
+        -path: PathBuf
+        -mtime: Option<SystemTime>
+        +{static} new(path: PathBuf): ConfigWatcher
+        +poll(&mut self): Option<Config>
     }
-
-    class "FontRef<'a>" as ExtFontRef <<external, ab_glyph>> {
-        +{static} try_from_slice(data: &'a [u8]): Result<FontRef, InvalidFont>
+    class TimeSyncPolicy <<new>> {
+        -interval: Duration
+        -last: Option<Instant>
+        +{static} new(cfg: &TimeSyncConfig, now: Instant): TimeSyncPolicy
+        +due(&self, now: Instant): bool
+        +mark(&mut self, now: Instant)
+        +reconfigure(&mut self, cfg: &TimeSyncConfig)
     }
-
-    class PxScale <<external, ab_glyph>> {
-        +{static} from(size: f32): PxScale
+    enum AppError <<changed>> {
+        Device(DeviceError)
+        Font(FontError)
     }
-
-    DisplayFramebuffer *-- RgbImage
-    DisplayFramebuffer ..> ExtFontRef : draw_text_mut()
-    DisplayFramebuffer ..> PxScale : размер глифов
+    DaemonApp *-- ConfigWatcher
+    DaemonApp *-- TimeSyncPolicy
 }
 
-package "pages (Менеджер страниц)" as PkgPages {
+' =====================================================================
+package "device  —  порты /dev/ajazz_display" as PkgDevice {
+    interface TelemetryClient <<extension point>> {
+        +read(&mut self): Result<Telemetry, DeviceError>
+    }
+    interface Writer <<extension point>> {
+        +write(&mut self, packet: &[u8]): Result<(), DeviceError>
+    }
+    class "open(cfg: &DeviceConfig)" as DevOpen <<new>> {
+        Result<KeyboardDevice, DeviceError>
+        --
+        headless → Procfs + Headless
+        иначе → open_chardev() (fail-fast)
+    }
+    class KeyboardDevice <<changed>> {
+        -telemetry: Box<dyn TelemetryClient>
+        -writer: Box<dyn Writer>
+        +{static} new(t: Box<dyn TelemetryClient>, w: Box<dyn Writer>): KeyboardDevice
+        +read_telemetry(&mut self): Result<Telemetry, DeviceError>
+        +put_frame(&mut self, f: &Rgb565Frame): Result<(), DeviceError>
+        +sync_time(&mut self, now: DateTime<Local>): Result<(), DeviceError>
+        -send(&mut self, cmd: &Command)
+    }
+    class ChardevTelemetry
+    class ChardevWriter
+    class ProcfsTelemetryClient
+    class HeadlessWriter
+
+    TelemetryClient <|.. ChardevTelemetry
+    TelemetryClient <|.. ProcfsTelemetryClient
+    Writer <|.. ChardevWriter
+    Writer <|.. HeadlessWriter
+    KeyboardDevice o-- "1" TelemetryClient
+    KeyboardDevice o-- "1" Writer
+    DevOpen ..> KeyboardDevice : собирает
+}
+
+' =====================================================================
+package "render  —  функция «виджеты на экране»" as PkgRender {
+    class PageManager <<changed>> {
+        -pages: Vec<Page>
+        -active: usize
+        -renderer: Renderer
+        +{static} from_config(cfg: &DisplayConfig): Result<PageManager, FontError>
+        +update_config(&mut self, cfg: &DisplayConfig)
+        +render(&mut self, tel: &Telemetry): Option<Rgb565Frame>
+        +current(&self): Option<&Page>
+    }
     class Page {
         +id: String
         +name: String
-        +enabled: bool
-        +{static} from_config(cfg: &PageConfig): Page
-        +render(&self, tel: &AjazzTelemetry, font: &FontRef, target: &mut DisplayFramebuffer)
+        -view: Box<dyn View>
+    }
+    class "views::registry" as Registry <<new>> {
+        -REGISTRY: &[(&str, fn() -> Box<dyn View>)]
+        +view_for(id: &str): Option<Box<dyn View>>
+    }
+    interface View <<extension point>> {
+        +draw(&self, p: &mut Painter, tel: &Telemetry)
+    }
+    class DashboardView
+    class TasksView
+    class Renderer <<changed>> {
+        -font: FontArc
+        -theme: ThemeConfig
+        -canvas: Canvas
+        +{static} new(font: FontArc, theme: ThemeConfig): Renderer
+        +set_theme(&mut self, theme: ThemeConfig)
+        +render(&mut self, page: &Page, tel: &Telemetry): Rgb565Frame
+    }
+    class Painter <<changed>> {
+        -canvas: &mut Canvas
+        -font: &FontArc
+        -theme: &ThemeConfig
+        +title(&mut self, text: &str)
+        +cell(&mut self, col: u8, row: u8, text: &str, tone: Tone)
+    }
+    enum Tone {
+        Primary
+        Accent
+        Warning
+        Critical
+        +when(alert: bool): Tone
+    }
+    class Canvas {
+        -image: RgbImage
+        +clear(&mut self, rgb: [u8; 3])
+        +to_frame(&self): Rgb565Frame
+    }
+    class "load_font(path: Option<&Path>)" as LoadFont <<changed>> {
+        Result<FontArc, FontError>
+        --
+        None → встроенный шрифт
+        Some(отсутствует) → ошибка
     }
 
-    class PageManager {
-        -pages: Vec<Page>
-        -active_idx: usize
-        +from_configs(configs: &[PageConfig]): PageManager
-        +current_page(&self): Option<&Page>
-        +switch_to(&mut self, id: &str): bool
-        +next_page(&mut self)
-        +prev_page(&mut self)
-    }
-
+    PageManager *-- Renderer
     PageManager *-- "many" Page
-    Page ..> DisplayFramebuffer : отрисовывает кадр
-    Page ..> ExtFontRef : использует шрифт
+    PageManager ..> Registry : id → View
+    PageManager ..> LoadFont
+    Page *-- "1" View
+    View <|.. DashboardView
+    View <|.. TasksView
+    Registry ..> DashboardView : создаёт
+    Registry ..> TasksView : создаёт
+    Renderer *-- Canvas
+    Renderer ..> Painter : создаёт на кадр
+    Painter ..> Canvas
+    Painter ..> Tone
 }
 
-package "protocol (VFS & Аппаратная абстракция)" as PkgProtocol {
-    class AjazzTelemetry <<C-struct-packed>> {
-        +uptime_secs: u64
-        +procs_total: u32
-        +procs_running: u32
-        +procs_blocked: u32
-        +procs_zombie: u32
-        +cpu_user: u64
-        +cpu_system: u64
-        +cpu_idle: u64
-        +cpu_iowait: u64
-        +mem_total_kb: u64
-        +mem_free_kb: u64
-        +mem_available_kb: u64
-        +mem_buffers_kb: u64
-        +mem_cached_kb: u64
+' =====================================================================
+package "telemetry / protocol  (без изменений, ABI фиксирован)" as PkgProto {
+    class Telemetry {
+        +uptime_secs, procs_*, cpu_*, mem_*_kb
+        +mem_total_mb(): u64
+        +mem_used_mb(): u64
     }
-
-    class AjazzUserPacket <<C-struct-packed>> {
-        +magic: u32
-        +cmd: u16
-        +payload_len: u16
-        +{static} new_frame_cmd(len: u16): AjazzUserPacket
-        +{static} new_time_cmd(): AjazzUserPacket
+    class Rgb565Frame {
+        -data: Box<[u8; 30720]>
+        +{static} from_pixels(px): Rgb565Frame
     }
-
-    enum AjazzCmdType <<enum, u16>> {
+    enum "Command<'a>" as Command {
+        PutFrame(&Rgb565Frame)
+        SetTime(AjazzTimePayload)
+        +encode(&self): Vec<u8>
+    }
+    enum AjazzCmdType <<changed>> {
         FrameRaw = 0x01
-        FrameAnim = 0x02
         SetTime = 0x03
     }
-
-    class AjazzTimePayload <<C-struct-packed>> {
-        +year: u16
-        +month: u8
-        +day: u8
-        +hour: u8
-        +min: u8
-        +sec: u8
-        +slot: u8
-        +{static} from_datetime(dt: DateTime<Local>): AjazzTimePayload
-    }
-
-    interface TelemetryClient {
-        +read_telemetry(&mut self): Result<AjazzTelemetry, TelemetryError>
-    }
-
-    class CharDeviceTelemetryClient implements TelemetryClient {
-        -file: File
-        -device_path: PathBuf
-        +open(path: &Path): Result<CharDeviceTelemetryClient, io::Error>
-    }
-
-    class ProcfsTelemetryClient implements TelemetryClient {
-        -last_user: u64
-        -last_system: u64
-        -last_idle: u64
-        -last_iowait: u64
-        +new(): ProcfsTelemetryClient
-    }
-
-    interface Writer {
-        +write_raw(&mut self, buf: &[u8]): Result<(), WriterError>
-        +write_packet(&mut self, pkt: &AjazzUserPacket, payload: &[u8]): Result<(), WriterError>
-    }
-
-    class CharDeviceWriter implements Writer {
-        -file: File
-        -device_path: PathBuf
-        +open(path: &Path): Result<CharDeviceWriter, io::Error>
-    }
-
-    class GraphicsWriter implements Writer {
-        -output_dir: Option<PathBuf>
-        -frame_counter: u64
-        +new_headless(): GraphicsWriter
-        +new_file_dump(dir: PathBuf): GraphicsWriter
-    }
-
-    class KeyboardState {
-        +is_connected: bool
-        +last_time_sync: Option<Instant>
-        +frames_uploaded: u64
-        +last_frame_hash: Option<u64>
-        +{static} new(cfg: &Config): KeyboardState
-        +cmp(&self, cfg: &Config): bool
-    }
-
-    interface SyncCommand {
-        +execute(&self, device: &mut KeyboardDevice): Result<(), KeyboardError>
-        +name(&self): &'static str
-    }
-
-    class PutFrameCommand implements SyncCommand {
-        -framebuffer: DisplayFramebuffer
-        +{static} new(fb: &DisplayFramebuffer): PutFrameCommand
-        +execute(&self, device: &mut KeyboardDevice): Result<(), KeyboardError>
-    }
-
-    class PlaceImageCommand implements SyncCommand {
-        -image_path: PathBuf
-        +{static} from_path(path: PathBuf): PlaceImageCommand
-        +execute(&self, device: &mut KeyboardDevice): Result<(), KeyboardError>
-    }
-
-    class SyncTimeCommand implements SyncCommand {
-        -time: DateTime<Local>
-        +{static} now(): SyncTimeCommand
-        +{static} with_time(dt: DateTime<Local>): SyncTimeCommand
-        +execute(&self, device: &mut KeyboardDevice): Result<(), KeyboardError>
-    }
-
-    SyncTimeCommand ..> AjazzTimePayload : формирует payload
-    PutFrameCommand *-- DisplayFramebuffer
-
-    class KeyboardDevice {
-        -writer: Box<dyn Writer>
-        -state: KeyboardState
-        +new(writer: Box<dyn Writer>, cfg: &Config): KeyboardDevice
-        +new_chardev(cfg: &Config): Result<KeyboardDevice, KeyboardError>
-        +new_debug_graphics(cfg: &Config): KeyboardDevice
-        +sync(&mut self, cmd: &dyn SyncCommand): Result<(), KeyboardError>
-        +writer_mut(&mut self): &mut dyn Writer
-        +get_state(&self): &KeyboardState
-        +get_state_mut(&mut self): &mut KeyboardState
-    }
-
-    CharDeviceTelemetryClient ..> AjazzTelemetry : читает через read()
-    ProcfsTelemetryClient ..> AjazzTelemetry : формирует из /proc
-    KeyboardDevice *-- KeyboardState
-    KeyboardDevice *-- "1" Writer
-    KeyboardDevice ..> SyncCommand : вызывает execute(&mut self) в sync()
-    CharDeviceWriter ..> AjazzUserPacket : формирует для write()
-    CharDeviceWriter ..> AjazzTimePayload : передает в write()
-    AjazzUserPacket *-- AjazzCmdType
+    Command ..> Rgb565Frame
+    Command ..> AjazzCmdType
 }
 
-package "core (Ядро приложения и диспетчеризация)" as PkgCore {
-    interface ConfigUpdateInterface {
-        +start(&mut self, tx: mpsc::Sender<Box<dyn ConfigUpdateEvent>>): Result<(), UpdateError>
-        +name(&self): &'static str
-    }
+' ============================ связи между пакетами ====================
+DaemonApp *-- KeyboardDevice
+DaemonApp *-- PageManager
+DaemonApp ..> DevOpen : new()
+ConfigWatcher ..> Config : load_from_file
+TimeSyncPolicy ..> TimeSyncConfig
+PageManager ..> DisplayConfig
+DevOpen ..> DeviceConfig
+Renderer ..> ThemeConfig
+KeyboardDevice ..> Command
+Canvas ..> Rgb565Frame
+View ..> Telemetry
 
-    interface ConfigUpdateEvent {
-        +has_update(&self): bool
-        +get_new_config(&self, old_config: &Config): Config
-        +execute(&mut self, ctx: &mut CoreContext): Result<(), CoreError>
-    }
+' ============================ заметки ================================
+note right of DaemonApp
+  **Тик:**
+  1. watcher.poll() → apply(cfg)
+  2. time_sync.due(now) → keyboard.sync_time(); mark(now)
+  3. tel = keyboard.read_telemetry()
+  4. display.render(&tel) → keyboard.put_frame()
+  Две функции из конфига = два компонента:
+  TimeSyncPolicy и PageManager.
+end note
 
-    class CoreContext {
-        +page_manager: &mut PageManager
-        +keyboard: &mut KeyboardDevice
-        +paused: &mut bool
-        +start_time: Instant
-        +request_tick: &mut bool
-    }
+note bottom of Registry
+  <b>Как добавить модуль (напр. AgentUsageView — расход токенов и лимиты агента):</b>
+  1. новый тип ""impl View"" в render/views/;
+     свой источник данных — приватное поле этого типа
+  2. одна строка в REGISTRY: ("agent_usage", ctor)
+  3. в config.toml: ~[~[display.pages]] id = "agent_usage"
+  Ядро, PageManager, Renderer, device — не меняются.
+  <i>Здесь он не показан как класс: пока его нет — нет и кода.</i>
+end note
 
-    class ConfigReloadedEvent implements ConfigUpdateEvent {
-        +new_config: Config
-        +{static} new(new_config: Config): ConfigReloadedEvent
-        +has_update(&self): bool
-        +get_new_config(&self, old_config: &Config): Config
-        +execute(&mut self, ctx: &mut CoreContext): Result<(), CoreError>
-    }
-
-    class IpcCommandEvent implements ConfigUpdateEvent {
-        +command: IpcCommand
-        +responder: Option<oneshot::Sender<IpcResponse>>
-        +{static} new(command: IpcCommand, responder: Option<oneshot::Sender<IpcResponse>>): IpcCommandEvent
-        +has_update(&self): bool
-        +execute(&mut self, ctx: &mut CoreContext): Result<(), CoreError>
-    }
-
-    enum IpcCommand <<enum>> {
-        SetPage(String)
-        NextPage
-        PrevPage
-        Pause
-        Resume
-        TriggerTimeSync
-        GetStatus
-    }
-
-    enum IpcResponse <<enum>> {
-        Ok
-        Error(String)
-        Status { active_page: String, uptime_sec: u64, is_paused: bool }
-    }
-
-    class ConfigWatcher implements ConfigUpdateInterface {
-        -config_path: PathBuf
-        -watcher: Option<RecommendedWatcher>
-        +new(path: PathBuf): ConfigWatcher
-    }
-
-    class IpcServer implements ConfigUpdateInterface {
-        -socket_path: PathBuf
-        +new(socket_path: PathBuf): IpcServer
-    }
-
-    ConfigWatcher ..> ConfigReloadedEvent : создает
-    IpcServer ..> IpcCommandEvent : создает
-    IpcCommandEvent *-- IpcCommand
-    ConfigUpdateEvent ..> CoreContext : использует в execute()
-
-    class CommandDispatcher {
-        -telemetry: Box<dyn TelemetryClient>
-        -page_manager: PageManager
-        -framebuffer: DisplayFramebuffer
-        -font: FontRef<'static>
-        +new(tel: Box<dyn TelemetryClient>, pages: PageManager, font: FontRef<'static>): CommandDispatcher
-        +dispatch(&mut self, cfg: &Config, kbd: &mut KeyboardDevice): Result<(), CoreError>
-        +page_manager_mut(&mut self): &mut PageManager
-    }
-
-    class Core {
-        -config: Config
-        -keyboard: KeyboardDevice
-        -dispatcher: CommandDispatcher
-        -update_sources: Vec<Box<dyn ConfigUpdateInterface>>
-        -event_rx: mpsc::Receiver<Box<dyn ConfigUpdateEvent>>
-        -paused: bool
-        +new(config: Config): Result<Core, CoreError>
-        +register_update_source(&mut self, source: Box<dyn ConfigUpdateInterface>)
-        +run(self): Result<(), CoreError>
-        -dispatch_tick(&mut self): Result<(), CoreError>
-        -handle_update_event(&mut self, ev: Box<dyn ConfigUpdateEvent>)
-    }
-
-    CommandDispatcher *-- "1" TelemetryClient
-    CommandDispatcher *-- PageManager
-    CommandDispatcher *-- DisplayFramebuffer
-    Core *-- CommandDispatcher
-    Core *-- KeyboardDevice
-    Core *-- "many" ConfigUpdateInterface
-    Core ..> ConfigUpdateEvent : слушает через mpsc
-}
+note bottom of PkgProto
+  Удалено как мёртвый код: AjazzCmdType::FrameAnim,
+  AppError::Io, PageConfig.refresh_rate_ms,
+  debug_graphics/debug_telemetry (→ device.headless),
+  PageManager::{new, from_configs, next, prev, renderer, renderer_mut},
+  DaemonApp::{keyboard_mut, page_manager_mut},
+  KeyboardDevice::{last_time_sync, set_/seed_last_time_sync},
+  Painter::text (→ cell), 10 × config::default_*().
+end note
 
 @enduml

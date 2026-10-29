@@ -14,6 +14,7 @@ modules.order
 *.order
 out/
 build/
+.idea/
 
 # editor / tooling
 __pycache__/
