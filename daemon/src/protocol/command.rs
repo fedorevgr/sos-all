@@ -1,101 +1,57 @@
-use crate::graphics::DisplayFramebuffer;
-use crate::protocol::c_abi::{AjazzTimePayload, AjazzUserPacket};
-use crate::protocol::device::{KeyboardDevice, KeyboardError};
-use chrono::{DateTime, Local};
-use std::path::PathBuf;
+use super::abi::{AjazzCmdType, AjazzTimePayload, AjazzUserPacket, Wire};
+use super::frame::Rgb565Frame;
+use std::mem::size_of;
 
-pub trait SyncCommand: Send + Sync {
-    fn execute(&self, device: &mut KeyboardDevice) -> Result<(), KeyboardError>;
-    fn name(&self) -> &'static str;
+/// Every request `ajazz_write()` accepts.
+///
+/// The set is closed by the kernel ABI, so it is an enum rather than a trait:
+/// a new variant means a new `case` in module/main.c anyway.
+pub enum Command<'a> {
+    PutFrame(&'a Rgb565Frame),
+    SetTime(AjazzTimePayload),
 }
 
-pub struct PutFrameCommand {
-    framebuffer: DisplayFramebuffer,
-}
-
-impl PutFrameCommand {
-    pub fn new(fb: &DisplayFramebuffer) -> Self {
-        Self {
-            framebuffer: fb.clone(),
+impl Command<'_> {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::PutFrame(_) => "PutFrame",
+            Self::SetTime(_) => "SetTime",
         }
     }
-}
 
-impl SyncCommand for PutFrameCommand {
-    fn execute(&self, device: &mut KeyboardDevice) -> Result<(), KeyboardError> {
-        let bytes = self.framebuffer.to_rgb565_bytes();
-        let packet = AjazzUserPacket::new_frame_cmd(bytes.len() as u16);
-        device.writer_mut().write_packet(&packet, &bytes)?;
-        let state = device.get_state_mut();
-        state.frames_uploaded += 1;
-        Ok(())
-    }
-
-    fn name(&self) -> &'static str {
-        "PutFrameCommand"
-    }
-}
-
-pub struct PlaceImageCommand {
-    image_path: PathBuf,
-}
-
-impl PlaceImageCommand {
-    pub fn from_path(path: PathBuf) -> Self {
-        Self { image_path: path }
-    }
-}
-
-impl SyncCommand for PlaceImageCommand {
-    fn execute(&self, device: &mut KeyboardDevice) -> Result<(), KeyboardError> {
-        let img = image::open(&self.image_path)?.to_rgb8();
-        let mut fb = DisplayFramebuffer::new();
-        fb.overlay_image(&img, 0, 0);
-        let bytes = fb.to_rgb565_bytes();
-        let packet = AjazzUserPacket::new_frame_cmd(bytes.len() as u16);
-        device.writer_mut().write_packet(&packet, &bytes)?;
-        let state = device.get_state_mut();
-        state.frames_uploaded += 1;
-        Ok(())
-    }
-
-
-    fn name(&self) -> &'static str {
-        "PlaceImageCommand"
-    }
-}
-
-pub struct SyncTimeCommand {
-    time: DateTime<Local>,
-}
-
-impl SyncTimeCommand {
-    pub fn now() -> Self {
-        Self { time: Local::now() }
-    }
-
-    pub fn with_time(dt: DateTime<Local>) -> Self {
-        Self { time: dt }
-    }
-}
-
-impl SyncCommand for SyncTimeCommand {
-    fn execute(&self, device: &mut KeyboardDevice) -> Result<(), KeyboardError> {
-        let payload = AjazzTimePayload::from_datetime(self.time);
-        let packet = AjazzUserPacket::new_time_cmd();
-        let payload_bytes = unsafe {
-            std::slice::from_raw_parts(
-                &payload as *const _ as *const u8,
-                std::mem::size_of::<AjazzTimePayload>(),
-            )
+    /// Header and payload in one buffer. The kernel rejects anything but a
+    /// single `write()` of exactly `8 + payload_len` bytes.
+    pub fn encode(&self) -> Vec<u8> {
+        let (kind, payload) = match self {
+            Self::PutFrame(frame) => (AjazzCmdType::FrameRaw, frame.as_bytes()),
+            Self::SetTime(time) => (AjazzCmdType::SetTime, time.as_bytes()),
         };
-        device.writer_mut().write_packet(&packet, payload_bytes)?;
-        let state = device.get_state_mut();
-        state.last_time_sync = Some(std::time::Instant::now());
-        Ok(())
+        let header = AjazzUserPacket::new(kind, payload.len());
+
+        let mut buf = Vec::with_capacity(size_of::<AjazzUserPacket>() + payload.len());
+        buf.extend_from_slice(header.as_bytes());
+        buf.extend_from_slice(payload);
+        buf
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::protocol::abi::DISPLAY_FRAME_SIZE;
+
+    #[test]
+    fn set_time_is_header_plus_eight_bytes() {
+        let bytes = Command::SetTime(AjazzTimePayload::default()).encode();
+        assert_eq!(bytes.len(), 16);
+        assert_eq!(&bytes[4..8], &[0x03, 0x00, 0x08, 0x00]);
     }
 
-    fn name(&self) -> &'static str {
-        "SyncTimeCommand"
+    #[test]
+    fn put_frame_is_header_plus_one_frame() {
+        let frame = Rgb565Frame::from_pixels([]);
+        let bytes = Command::PutFrame(&frame).encode();
+        assert_eq!(bytes.len(), 8 + DISPLAY_FRAME_SIZE);
+        assert_eq!(&bytes[4..6], &[0x01, 0x00]);
     }
 }

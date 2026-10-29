@@ -1,12 +1,12 @@
-# Graph Report - sos-all  (2026-10-06)
+# Graph Report - sos-all  (2026-10-27)
 
 ## Corpus Check
-- 26 files · ~19,848 words
+- 30 files · ~17,677 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 225 nodes · 335 edges · 20 communities detected
-- Extraction: 70% EXTRACTED · 30% INFERRED · 0% AMBIGUOUS · INFERRED: 99 edges (avg confidence: 0.8)
+- 195 nodes · 304 edges · 13 communities detected
+- Extraction: 73% EXTRACTED · 27% INFERRED · 0% AMBIGUOUS · INFERRED: 81 edges (avg confidence: 0.79)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -23,157 +23,107 @@
 - [[_COMMUNITY_Community 10|Community 10]]
 - [[_COMMUNITY_Community 11|Community 11]]
 - [[_COMMUNITY_Community 12|Community 12]]
-- [[_COMMUNITY_Community 13|Community 13]]
-- [[_COMMUNITY_Community 14|Community 14]]
-- [[_COMMUNITY_Community 18|Community 18]]
-- [[_COMMUNITY_Community 19|Community 19]]
-- [[_COMMUNITY_Community 20|Community 20]]
-- [[_COMMUNITY_Community 21|Community 21]]
-- [[_COMMUNITY_Community 22|Community 22]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `DisplayFramebuffer` - 10 edges
-2. `main()` - 8 edges
-3. `KeyboardDevice` - 8 edges
-4. `BaseDeviceTest` - 7 edges
-5. `test_config_reloaded_event()` - 7 edges
-6. `GraphicsWriter` - 7 edges
-7. `PageManager` - 6 edges
-8. `test_ipc_command_event_pause_resume()` - 6 edges
-9. `test_ipc_command_event_status()` - 6 edges
-10. `Core` - 6 edges
+1. `DaemonApp` - 11 edges
+2. `open()` - 9 edges
+3. `BaseDeviceTest` - 7 edges
+4. `main()` - 7 edges
+5. `PageManager` - 7 edges
+6. `open_chardev()` - 7 edges
+7. `TimeSyncPolicy` - 6 edges
+8. `Painter<'a>` - 6 edges
+9. `KeyboardDevice` - 6 edges
+10. `ajazz_display_upload()` - 5 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `send_feature_cmd()` --conceptually_related_to--> `Time Sync Protocol Sequence`  [INFERRED]
-  module/display.c → docs/time-sync.md
-- `draw_pattern()` --conceptually_related_to--> `Panel Geometry Discrepancy (128x128 vs 160x96)`  [INFERRED]
-  cli/ajazz_pattern.py → docs/reference-diff.md
-- `Ring 0 Mechanism vs Ring 3 Policy` --conceptually_related_to--> `Daemon Renderer Contract`  [INFERRED]
-  README.md → daemon/README.md
-- `Ring 0 Mechanism vs Ring 3 Policy` --conceptually_related_to--> `Time Sync Protocol Sequence`  [INFERRED]
-  README.md → docs/time-sync.md
-- `ajazz_write()` --calls--> `ajazz_frame_fill()`  [INFERRED]
+- `test_poll_detects_change_and_retries_on_error()` --calls--> `open()`  [INFERRED]
+  daemon/src/app/config_watch.rs → daemon/src/device/mod.rs
+- `ajazz_handle_frame_raw()` --calls--> `ajazz_frame_fill()`  [INFERRED]
   module/main.c → module/display.c
-
-## Hyperedges (group relationships)
-- **Image Upload Transaction Flow** — main_ajazz_write, display_ajazz_display_upload, display_send_feature_cmd, display_send_data_chunk, display_read_chunk_ack [EXTRACTED 0.95]
-- **RGB565 Color Quantisation Pipeline** — protocol_ajazz_pixel_from_rgb, ajazz_solid_rgb_to_565, display_ajazz_frame_fill, concept_rgb565_quantisation [EXTRACTED 0.90]
-- **USB Interface Claim and Release Lifecycle** — main_ajazz_open, main_ajazz_release, main_ajazz_data_interface_take, main_ajazz_data_interface_release [EXTRACTED 0.95]
+- `ajazz_handle_frame_raw()` --calls--> `ajazz_display_upload()`  [INFERRED]
+  module/main.c → module/display.c
+- `ajazz_handle_set_time()` --calls--> `ajazz_display_set_time()`  [INFERRED]
+  module/main.c → module/display.c
+- `TestPutFrame` --uses--> `BaseDeviceTest`  [INFERRED]
+  module/tests/test_put_frame.py → module/tests/base.py
 
 ## Communities
 
 ### Community 0 - "Community 0"
-Cohesion: 0.09
-Nodes (26): describe(), draw_pattern(), fill(), main(), Read back a few pixels so the generator's own output is checkable., Render the test pattern for a width x height image, black-padded., cli/README.md, Daemon Renderer Contract (+18 more)
+Cohesion: 0.13
+Nodes (11): BaseDeviceTest, BaseDeviceTest, ChardevTelemetry, ChardevWriter, open_chardev(), DeviceError, open(), TelemetryClient (+3 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.14
-Nodes (17): Config, ConfigError, DaemonConfig, default_accent(), default_bg(), default_critical(), default_device_path(), default_font_path() (+9 more)
+Cohesion: 0.12
+Nodes (9): Command, put_frame_is_header_plus_one_frame(), set_time_is_header_plus_eight_bytes(), frame_is_exactly_one_panel(), pixel_from_rgb(), quantise(), Rgb565Frame, main() (+1 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.13
-Nodes (12): ConfigReloadedEvent, ConfigUpdateEvent, ConfigUpdateInterface, CoreContext, IpcCommand, IpcCommandEvent, IpcResponse, test_config_reloaded_event() (+4 more)
+Cohesion: 0.14
+Nodes (13): ajazz_display_set_time(), ajazz_display_upload(), ajazz_frame_fill(), read_chunk_ack(), send_data_chunk(), send_feature_cmd(), ajazz_data_interface_release(), ajazz_data_interface_take() (+5 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.17
-Nodes (4): PlaceImageCommand, PutFrameCommand, SyncCommand, KeyboardDevice
+Cohesion: 0.16
+Nodes (8): AppError, DaemonApp, test_app(), test_tick_runs_cleanly(), test_time_sync_on_startup_not_seeded_until_sync(), test_with_device_and_time_sync_seeding(), CapturingWriter, test_solid_green_background_pipeline()
 
 ### Community 4 - "Community 4"
-Cohesion: 0.14
-Nodes (4): CommandDispatcher, CoreError, Page, PageManager
+Cohesion: 0.22
+Nodes (7): Canvas, honours_default_page_and_switch_to(), Page, PageManager, renders_current_page_and_updates_config(), test_page_manager_shrinking_pages_fallback(), test_skips_unknown_page_id()
 
 ### Community 5 - "Community 5"
-Cohesion: 0.13
-Nodes (3): DisplayFramebuffer, ConfigWatcher, IpcServer
+Cohesion: 0.18
+Nodes (4): KeyboardDevice, test_no_sync_on_startup_seeded_at_creation(), test_sync_on_startup_is_due_immediately(), TimeSyncPolicy
 
 ### Community 6 - "Community 6"
-Cohesion: 0.19
-Nodes (4): BaseDeviceTest, BaseDeviceTest, TestPutFrame, TestSyncTime
+Cohesion: 0.15
+Nodes (6): ConfigError, DeviceConfig, DisplayConfig, PageConfig, ThemeConfig, TimeSyncConfig
 
 ### Community 7 - "Community 7"
-Cohesion: 0.19
-Nodes (3): Core, main(), main()
+Cohesion: 0.22
+Nodes (4): Painter<'a>, FontError, load_font(), Renderer
 
 ### Community 8 - "Community 8"
-Cohesion: 0.2
-Nodes (5): AjazzCmdType, AjazzTelemetry, AjazzTimePayload, AjazzUserPacket, SyncTimeCommand
+Cohesion: 0.15
+Nodes (6): Painter, Tone, DashboardView, TasksView, View, view_for()
 
 ### Community 9 - "Community 9"
-Cohesion: 0.22
-Nodes (4): ajazz_data_interface_release(), ajazz_data_interface_take(), ajazz_open(), ajazz_release()
+Cohesion: 0.27
+Nodes (4): Config, ConfigWatcher, test_poll_detects_change_and_retries_on_error(), test_poll_non_existent_path_returns_none()
 
 ### Community 10 - "Community 10"
-Cohesion: 0.27
-Nodes (4): CharDeviceTelemetryClient, ProcfsTelemetryClient, TelemetryClient, TelemetryError
+Cohesion: 0.29
+Nodes (6): AjazzCmdType, AjazzTelemetry, AjazzTimePayload, AjazzUserPacket, header_is_little_endian_magic_cmd_len(), Wire
 
 ### Community 11 - "Community 11"
-Cohesion: 0.42
-Nodes (8): ajazz_display_set_time(), ajazz_display_upload(), ajazz_frame_fill(), ajazz_image_pad(), read_chunk_ack(), send_data_chunk(), send_feature_cmd(), ajazz_write()
+Cohesion: 0.5
+Nodes (1): Telemetry
 
 ### Community 12 - "Community 12"
-Cohesion: 0.33
-Nodes (3): CharDeviceWriter, Writer, WriterError
-
-### Community 13 - "Community 13"
 Cohesion: 0.4
-Nodes (2): KeyboardError, KeyboardState
-
-### Community 14 - "Community 14"
-Cohesion: 1.0
-Nodes (2): ajazz_pixel_from_rgb(), ajazz_quantise()
-
-### Community 18 - "Community 18"
-Cohesion: 1.0
-Nodes (1): Same quantisation as ajazz_pixel_from_rgb() in protocol.h: 5-6-5.
-
-### Community 19 - "Community 19"
-Cohesion: 1.0
-Nodes (1): Apple VID:PID 05ac:024f Spoofing
-
-### Community 20 - "Community 20"
-Cohesion: 1.0
-Nodes (1): Per-Chunk Status ACK Handshake
-
-### Community 21 - "Community 21"
-Cohesion: 1.0
-Nodes (1): Rationale: Heap Allocation for DMA Transfer Buffers
-
-### Community 22 - "Community 22"
-Cohesion: 1.0
-Nodes (1): Rationale: Explicit device_attach for Interface Rebind
+Nodes (2): HeadlessWriter, ProcfsTelemetryClient
 
 ## Knowledge Gaps
-- **32 isolated node(s):** `Render the test pattern for a width x height image, black-padded.`, `Read back a few pixels so the generator's own output is checkable.`, `ConfigError`, `PageConfig`, `UpdateError` (+27 more)
+- **12 isolated node(s):** `ConfigError`, `PageConfig`, `AppError`, `FontError`, `View` (+7 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **Thin community `Community 13`** (5 nodes): `device.rs`, `KeyboardError`, `KeyboardState`, `.cmp()`, `.new()`
+- **Thin community `Community 11`** (5 nodes): `telemetry.rs`, `Telemetry`, `.from()`, `.mem_total_mb()`, `.mem_used_mb()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 14`** (3 nodes): `protocol.h`, `ajazz_pixel_from_rgb()`, `ajazz_quantise()`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 18`** (1 nodes): `Same quantisation as ajazz_pixel_from_rgb() in protocol.h: 5-6-5.`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 19`** (1 nodes): `Apple VID:PID 05ac:024f Spoofing`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 20`** (1 nodes): `Per-Chunk Status ACK Handshake`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 21`** (1 nodes): `Rationale: Heap Allocation for DMA Transfer Buffers`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 22`** (1 nodes): `Rationale: Explicit device_attach for Interface Rebind`
+- **Thin community `Community 12`** (5 nodes): `debug.rs`, `HeadlessWriter`, `.write()`, `ProcfsTelemetryClient`, `.read()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `main()` connect `Community 0` to `Community 3`?**
-  _High betweenness centrality (0.312) - this node is a cross-community bridge._
-- **Are the 6 inferred relationships involving `main()` (e.g. with `.default()` and `.from()`) actually correct?**
-  _`main()` has 6 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `open()` connect `Community 0` to `Community 9`, `Community 3`, `Community 4`, `Community 1`?**
+  _High betweenness centrality (0.126) - this node is a cross-community bridge._
+- **Why does `main()` connect `Community 1` to `Community 9`, `Community 3`, `Community 4`?**
+  _High betweenness centrality (0.112) - this node is a cross-community bridge._
+- **Why does `test_solid_green_background_pipeline()` connect `Community 3` to `Community 1`, `Community 5`?**
+  _High betweenness centrality (0.073) - this node is a cross-community bridge._
+- **Are the 8 inferred relationships involving `open()` (e.g. with `.test_put_frame()` and `.write_packet()`) actually correct?**
+  _`open()` has 8 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 2 inferred relationships involving `BaseDeviceTest` (e.g. with `TestPutFrame` and `TestSyncTime`) actually correct?**
   _`BaseDeviceTest` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 4 inferred relationships involving `test_config_reloaded_event()` (e.g. with `.default()` and `.from_configs()`) actually correct?**
-  _`test_config_reloaded_event()` has 4 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `Render the test pattern for a width x height image, black-padded.`, `Read back a few pixels so the generator's own output is checkable.`, `ConfigError` to the rest of the system?**
-  _32 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.09 - nodes in this community are weakly interconnected._
-- **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.14 - nodes in this community are weakly interconnected._
+- **Are the 5 inferred relationships involving `main()` (e.g. with `.default()` and `.from()`) actually correct?**
+  _`main()` has 5 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `ConfigError`, `PageConfig`, `AppError` to the rest of the system?**
+  _12 weakly-connected nodes found - possible documentation gaps or missing edges._

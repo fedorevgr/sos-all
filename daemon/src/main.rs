@@ -1,73 +1,66 @@
-mod config;
-mod core;
-mod graphics;
-mod pages;
-mod protocol;
-
-use crate::config::Config;
-use crate::core::{ConfigWatcher, Core, IpcServer};
+use ajazz_daemon::app::DaemonApp;
+use ajazz_daemon::config::Config;
 use log::{info, warn};
-use std::env;
 use std::path::{Path, PathBuf};
+
+const DEFAULT_CONFIG_PATH: &str = "/etc/ajazz/config.toml";
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
 
-    info!("Ajazz Daemon initializing");
+    let mut custom_config_path: Option<PathBuf> = None;
+    let mut force_headless = false;
+    let mut run_once = false;
 
-    let mut args = env::args().skip(1);
-    let config_path = if let Some(flag) = args.next() {
-        if flag == "-c" || flag == "--config" {
-            args.next().map(PathBuf::from)
-        } else {
-            Some(PathBuf::from(flag))
+    for arg in std::env::args().skip(1) {
+        match arg.as_str() {
+            "--headless" | "-H" => force_headless = true,
+            "--once" | "-1" => run_once = true,
+            path if !path.starts_with('-') => custom_config_path = Some(PathBuf::from(path)),
+            unknown => warn!("Ignoring unknown argument: {unknown}"),
         }
-    } else {
-        None
-    };
+    }
 
-    let config_path = config_path.unwrap_or_else(|| {
-        let candidates = [
-            Path::new("/etc/ajazz/config.toml"),
-            Path::new("docs/examples/config.toml"),
-            Path::new("../docs/examples/config.toml"),
-            Path::new("config.toml"),
-        ];
-        for candidate in candidates {
-            if candidate.exists() {
-                return candidate.to_path_buf();
+    let config_path = custom_config_path
+        .or_else(|| std::env::var_os("AJAZZ_CONFIG").map(PathBuf::from))
+        .unwrap_or_else(|| {
+            let default_path = PathBuf::from(DEFAULT_CONFIG_PATH);
+            if !default_path.exists() && Path::new("config.toml").exists() {
+                PathBuf::from("config.toml")
+            } else if !default_path.exists() && Path::new("docs/examples/config.toml").exists() {
+                PathBuf::from("docs/examples/config.toml")
+            } else {
+                default_path
             }
-        }
-        PathBuf::from("config.toml")
+        });
+
+    let mut config = Config::load_from_file(&config_path).unwrap_or_else(|e| {
+        warn!(
+            "Could not load {}: {e}. Using default configuration.",
+            config_path.display()
+        );
+        Config::default()
     });
 
-    info!("Using config path: {}", config_path.display());
-    let config = match Config::load_from_file(&config_path) {
-        Ok(cfg) => {
-            info!(
-                "Successfully loaded configuration from {}",
-                config_path.display()
-            );
-            cfg
-        }
-        Err(e) => {
-            warn!(
-                "Could not load {}: {}. Using default configuration.",
-                config_path.display(),
-                e
-            );
-            Config::default()
-        }
-    };
+    if force_headless || std::env::var("AJAZZ_HEADLESS").is_ok() {
+        config.device.headless = true;
+    }
 
-    let socket_path = config.daemon.socket_path.clone();
-    let mut core = Core::new(config)?;
+    info!(
+        "Ajazz Daemon starting with config {}",
+        config_path.display()
+    );
 
-    core.register_update_source(Box::new(ConfigWatcher::new(config_path)));
-    core.register_update_source(Box::new(IpcServer::new(socket_path)));
+    let mut app = DaemonApp::new(config, config_path)?;
 
-    core.run().await?;
+    if run_once {
+        info!("Running in single-tick mode (--once)");
+        app.dispatch_tick()?;
+        info!("Single tick completed.");
+    } else {
+        app.run().await?;
+    }
 
     Ok(())
 }

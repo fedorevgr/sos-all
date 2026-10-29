@@ -1,11 +1,8 @@
-pub mod c_abi;
-pub mod command;
-pub mod device;
-pub mod telemetry;
-pub mod writer;
+//! The `/dev/ajazz_display` wire format. Pure data and encoding, no I/O.
 
-pub use c_abi::*;
-pub use command::*;
-pub use device::*;
-pub use telemetry::*;
-pub use writer::*;
+pub mod abi;
+pub mod command;
+pub mod frame;
+
+pub use command::Command;
+pub use frame::Rgb565Frame;

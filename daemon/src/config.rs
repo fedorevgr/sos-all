@@ -3,6 +3,17 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
+pub const DEFAULT_DEVICE_PATH: &str = "/dev/ajazz_display";
+pub const DEFAULT_OUTPUT_IMAGE_PATH: &str = "output.bmp";
+pub const DEFAULT_UPDATE_INTERVAL_SEC: u64 = 1;
+pub const DEFAULT_TIME_SYNC_INTERVAL_HOURS: u64 = 1;
+pub const DEFAULT_PAGE_ID: &str = "dashboard";
+pub const DEFAULT_BACKGROUND_RGB: [u8; 3] = [16, 18, 26];
+pub const DEFAULT_TEXT_PRIMARY_RGB: [u8; 3] = [240, 242, 245];
+pub const DEFAULT_ACCENT_RGB: [u8; 3] = [0, 230, 118];
+pub const DEFAULT_WARNING_RGB: [u8; 3] = [255, 179, 0];
+pub const DEFAULT_CRITICAL_RGB: [u8; 3] = [255, 59, 48];
+
 #[derive(Debug, Error)]
 pub enum ConfigError {
     #[error("I/O error reading config file {0}: {1}")]
@@ -11,37 +22,12 @@ pub enum ConfigError {
     Parse(#[from] toml::de::Error),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+#[serde(default)]
 pub struct Config {
-    #[serde(default)]
-    pub daemon: DaemonConfig,
-    #[serde(default)]
-    pub theme: ThemeConfig,
-    #[serde(default)]
-    pub pages: Vec<PageConfig>,
-}
-
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            daemon: DaemonConfig::default(),
-            theme: ThemeConfig::default(),
-            pages: vec![
-                PageConfig {
-                    id: "dashboard".to_string(),
-                    name: "System Dashboard".to_string(),
-                    enabled: true,
-                    refresh_rate_ms: 1000,
-                },
-                PageConfig {
-                    id: "tasks".to_string(),
-                    name: "Process Audit".to_string(),
-                    enabled: true,
-                    refresh_rate_ms: 1000,
-                },
-            ],
-        }
-    }
+    pub device: DeviceConfig,
+    pub time_sync: TimeSyncConfig,
+    pub display: DisplayConfig,
 }
 
 impl Config {
@@ -54,111 +40,92 @@ impl Config {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct DaemonConfig {
-    #[serde(default = "default_device_path")]
-    pub device_path: PathBuf,
-    #[serde(default = "default_update_interval")]
-    pub update_interval_sec: u64,
-    #[serde(default = "default_true")]
-    pub time_sync_on_startup: bool,
-    #[serde(default = "default_time_sync_interval")]
-    pub time_sync_interval_hours: u64,
-    #[serde(default = "default_page_id")]
-    pub default_page: String,
-    #[serde(default = "default_socket_path")]
-    pub socket_path: PathBuf,
-    #[serde(default)]
-    pub debug_graphics: bool,
-    #[serde(default)]
-    pub debug_telemetry: bool,
+#[serde(default)]
+pub struct DeviceConfig {
+    pub path: PathBuf,
+    pub headless: bool,
+    pub output_image: Option<PathBuf>,
 }
 
-impl Default for DaemonConfig {
+impl Default for DeviceConfig {
     fn default() -> Self {
         Self {
-            device_path: default_device_path(),
-            update_interval_sec: default_update_interval(),
-            time_sync_on_startup: default_true(),
-            time_sync_interval_hours: default_time_sync_interval(),
-            default_page: default_page_id(),
-            socket_path: default_socket_path(),
-            debug_graphics: false,
-            debug_telemetry: false,
+            path: PathBuf::from(DEFAULT_DEVICE_PATH),
+            headless: false,
+            output_image: Some(PathBuf::from(DEFAULT_OUTPUT_IMAGE_PATH)),
         }
     }
 }
 
-fn default_device_path() -> PathBuf {
-    PathBuf::from("/dev/ajazz_display")
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub struct TimeSyncConfig {
+    pub on_startup: bool,
+    pub interval_hours: u64,
 }
 
-fn default_update_interval() -> u64 {
-    1
-}
-
-fn default_true() -> bool {
-    true
-}
-
-fn default_time_sync_interval() -> u64 {
-    1
-}
-
-fn default_page_id() -> String {
-    "dashboard".to_string()
-}
-
-fn default_socket_path() -> PathBuf {
-    PathBuf::from("/tmp/ajazz-daemon.sock")
+impl Default for TimeSyncConfig {
+    fn default() -> Self {
+        Self {
+            on_startup: true,
+            interval_hours: DEFAULT_TIME_SYNC_INTERVAL_HOURS,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub struct DisplayConfig {
+    pub update_interval_sec: u64,
+    pub default_page: String,
+    pub theme: ThemeConfig,
+    pub pages: Vec<PageConfig>,
+}
+
+impl Default for DisplayConfig {
+    fn default() -> Self {
+        Self {
+            update_interval_sec: DEFAULT_UPDATE_INTERVAL_SEC,
+            default_page: DEFAULT_PAGE_ID.to_string(),
+            theme: ThemeConfig::default(),
+            pages: vec![
+                PageConfig {
+                    id: "dashboard".to_string(),
+                    name: "System Dashboard".to_string(),
+                    enabled: true,
+                },
+                PageConfig {
+                    id: "tasks".to_string(),
+                    name: "Process Audit".to_string(),
+                    enabled: true,
+                },
+            ],
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
 pub struct ThemeConfig {
-    #[serde(default = "default_font_path")]
-    pub font_path: PathBuf,
-    #[serde(default = "default_bg")]
+    pub font_path: Option<PathBuf>,
     pub background_rgb: [u8; 3],
-    #[serde(default = "default_primary")]
     pub text_primary_rgb: [u8; 3],
-    #[serde(default = "default_accent")]
     pub accent_rgb: [u8; 3],
-    #[serde(default = "default_warning")]
     pub warning_rgb: [u8; 3],
-    #[serde(default = "default_critical")]
     pub critical_rgb: [u8; 3],
 }
 
 impl Default for ThemeConfig {
     fn default() -> Self {
         Self {
-            font_path: default_font_path(),
-            background_rgb: default_bg(),
-            text_primary_rgb: default_primary(),
-            accent_rgb: default_accent(),
-            warning_rgb: default_warning(),
-            critical_rgb: default_critical(),
+            font_path: None,
+            background_rgb: DEFAULT_BACKGROUND_RGB,
+            text_primary_rgb: DEFAULT_TEXT_PRIMARY_RGB,
+            accent_rgb: DEFAULT_ACCENT_RGB,
+            warning_rgb: DEFAULT_WARNING_RGB,
+            critical_rgb: DEFAULT_CRITICAL_RGB,
         }
     }
-}
-
-fn default_font_path() -> PathBuf {
-    PathBuf::from("assets/font.ttf")
-}
-
-fn default_bg() -> [u8; 3] {
-    [16, 18, 26]
-}
-fn default_primary() -> [u8; 3] {
-    [240, 242, 245]
-}
-fn default_accent() -> [u8; 3] {
-    [0, 230, 118]
-}
-fn default_warning() -> [u8; 3] {
-    [255, 179, 0]
-}
-fn default_critical() -> [u8; 3] {
-    [255, 59, 48]
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -167,10 +134,36 @@ pub struct PageConfig {
     pub name: String,
     #[serde(default = "default_true")]
     pub enabled: bool,
-    #[serde(default = "default_refresh_ms")]
-    pub refresh_rate_ms: u64,
 }
 
-fn default_refresh_ms() -> u64 {
-    1000
+fn default_true() -> bool {
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_empty_toml_matches_default() {
+        let parsed: Config = toml::from_str("").expect("empty toml should parse");
+        assert_eq!(parsed, Config::default());
+    }
+
+    #[test]
+    fn test_partial_toml_inherits_defaults() {
+        let toml_str = r#"
+        [device]
+        headless = true
+
+        [display.theme]
+        background_rgb = [0, 255, 0]
+        "#;
+        let parsed: Config = toml::from_str(toml_str).expect("valid toml");
+        assert!(parsed.device.headless);
+        assert_eq!(parsed.device.path, PathBuf::from(DEFAULT_DEVICE_PATH));
+        assert_eq!(parsed.display.theme.background_rgb, [0, 255, 0]);
+        assert_eq!(parsed.display.theme.accent_rgb, DEFAULT_ACCENT_RGB);
+        assert_eq!(parsed.display.pages.len(), 2);
+    }
 }
