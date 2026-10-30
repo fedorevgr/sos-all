@@ -27,7 +27,9 @@ impl TelemetryClient for ChardevTelemetry {
         if got != expected {
             return Err(DeviceError::ShortRead { expected, got });
         }
-        Ok(raw.into())
+        let mut tel: Telemetry = raw.into();
+        super::debug::overlay_swap(&mut tel);
+        Ok(tel)
     }
 }
 

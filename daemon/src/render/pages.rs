@@ -43,7 +43,7 @@ impl PageManager {
             active: 0,
             renderer,
         };
-        if !manager.switch_to(&config.default_page) {
+        if !manager.switch_to(&config.current_page) {
             manager.active = 0;
         }
         Ok(manager)
@@ -65,14 +65,16 @@ impl PageManager {
 
     pub fn update_config(&mut self, config: &DisplayConfig) {
         self.renderer.set_theme(config.theme.clone());
-        let current_id = self.current().map(|p| p.id.clone());
+        let previous_id = self.current().map(|p| p.id.clone());
         self.pages = Self::load_pages(&config.pages);
-        if let Some(id) = current_id {
-            if !self.switch_to(&id) && !self.switch_to(&config.default_page) {
+        if !self.switch_to(&config.current_page) {
+            warn!(
+                "Configured current_page '{}' not found among enabled pages",
+                config.current_page
+            );
+            if !previous_id.is_some_and(|id| self.switch_to(&id)) {
                 self.active = 0;
             }
-        } else if !self.switch_to(&config.default_page) {
-            self.active = 0;
         }
     }
 
@@ -102,9 +104,9 @@ mod tests {
     use crate::config::DisplayConfig;
 
     #[test]
-    fn honours_default_page_and_switch_to() {
+    fn honours_current_page_and_switch_to() {
         let cfg = DisplayConfig {
-            default_page: "tasks".to_string(),
+            current_page: "tasks".to_string(),
             ..Default::default()
         };
         let mut pm = PageManager::from_config(&cfg).unwrap();
@@ -118,14 +120,15 @@ mod tests {
     #[test]
     fn renders_current_page_and_updates_config() {
         let mut cfg = DisplayConfig {
-            default_page: "tasks".to_string(),
+            current_page: "dashboard".to_string(),
             ..Default::default()
         };
         let mut pm = PageManager::from_config(&cfg).unwrap();
-        assert_eq!(pm.current().unwrap().id, "tasks");
+        assert_eq!(pm.current().unwrap().id, "dashboard");
         let frame = pm.render(&Telemetry::default());
         assert!(frame.is_some());
 
+        cfg.current_page = "tasks".to_string();
         cfg.theme.background_rgb = [0, 255, 0];
         pm.update_config(&cfg);
         assert_eq!(pm.current().unwrap().id, "tasks");
@@ -134,15 +137,15 @@ mod tests {
     #[test]
     fn test_page_manager_shrinking_pages_fallback() {
         let mut cfg = DisplayConfig {
-            default_page: "tasks".to_string(),
+            current_page: "tasks".to_string(),
             ..Default::default()
         };
         let mut pm = PageManager::from_config(&cfg).unwrap();
         assert_eq!(pm.current().unwrap().id, "tasks");
 
-        // Shrink pages to only "dashboard" and set default to a non-existent page
+        // Shrink pages to only "dashboard" and set current_page to a non-existent page
         cfg.pages.retain(|p| p.id == "dashboard");
-        cfg.default_page = "non_existent".to_string();
+        cfg.current_page = "non_existent".to_string();
         pm.update_config(&cfg);
 
         // Fallback should select index 0 ("dashboard") without panic
@@ -158,6 +161,6 @@ mod tests {
             enabled: true,
         });
         let pm = PageManager::from_config(&cfg).unwrap();
-        assert_eq!(pm.pages.len(), 2); // only dashboard and tasks loaded
+        assert_eq!(pm.pages.len(), 3);
     }
 }

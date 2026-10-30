@@ -15,6 +15,7 @@ type ViewFactory = fn() -> Box<dyn View>;
 const REGISTRY: &[(&str, ViewFactory)] = &[
     ("dashboard", || Box::new(DashboardView)),
     ("tasks", || Box::new(TasksView)),
+    ("memory", || Box::new(MemoryView)),
 ];
 
 /// Finds and instantiates the layout for the given page ID.
@@ -68,6 +69,37 @@ impl View for TasksView {
     }
 }
 
+pub struct MemoryView;
+
+impl View for MemoryView {
+    fn draw(&self, p: &mut Painter<'_>, tel: &Telemetry) {
+        p.cell(
+            0,
+            0,
+            &format!("Mem {}/{}", tel.mem_used_mb(), tel.mem_total_mb()),
+            Tone::Critical.when(tel.mem_used_percent() >= 90),
+        );
+        p.cell(
+            0,
+            1,
+            &format!("Swp {}/{}", tel.swap_used_mb(), tel.swap_total_mb()),
+            Tone::Warning.when(tel.swap_used_mb() > 0),
+        );
+        p.cell(
+            0,
+            2,
+            &format!("Cac {}", tel.mem_cached_kb / 1024),
+            Tone::Primary,
+        );
+        p.cell(
+            1,
+            2,
+            &format!("Buf {}", tel.mem_buffers_kb / 1024),
+            Tone::Primary,
+        );
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -76,6 +108,7 @@ mod tests {
     fn test_view_for_known_and_unknown() {
         assert!(view_for("dashboard").is_some());
         assert!(view_for("tasks").is_some());
+        assert!(view_for("memory").is_some());
         assert!(view_for("unknown_widget").is_none());
     }
 }

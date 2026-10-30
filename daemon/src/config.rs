@@ -77,7 +77,7 @@ impl Default for TimeSyncConfig {
 #[serde(default)]
 pub struct DisplayConfig {
     pub update_interval_sec: u64,
-    pub default_page: String,
+    pub current_page: String,
     pub theme: ThemeConfig,
     pub pages: Vec<PageConfig>,
 }
@@ -86,7 +86,7 @@ impl Default for DisplayConfig {
     fn default() -> Self {
         Self {
             update_interval_sec: DEFAULT_UPDATE_INTERVAL_SEC,
-            default_page: DEFAULT_PAGE_ID.to_string(),
+            current_page: DEFAULT_PAGE_ID.to_string(),
             theme: ThemeConfig::default(),
             pages: vec![
                 PageConfig {
@@ -97,6 +97,11 @@ impl Default for DisplayConfig {
                 PageConfig {
                     id: "tasks".to_string(),
                     name: "Process Audit".to_string(),
+                    enabled: true,
+                },
+                PageConfig {
+                    id: "memory".to_string(),
+                    name: "Memory (MB)".to_string(),
                     enabled: true,
                 },
             ],
@@ -156,14 +161,18 @@ mod tests {
         [device]
         headless = true
 
+        [display]
+        current_page = "tasks"
+
         [display.theme]
         background_rgb = [0, 255, 0]
         "#;
         let parsed: Config = toml::from_str(toml_str).expect("valid toml");
         assert!(parsed.device.headless);
         assert_eq!(parsed.device.path, PathBuf::from(DEFAULT_DEVICE_PATH));
+        assert_eq!(parsed.display.current_page, "tasks");
         assert_eq!(parsed.display.theme.background_rgb, [0, 255, 0]);
         assert_eq!(parsed.display.theme.accent_rgb, DEFAULT_ACCENT_RGB);
-        assert_eq!(parsed.display.pages.len(), 2);
+        assert_eq!(parsed.display.pages.len(), 3);
     }
 }

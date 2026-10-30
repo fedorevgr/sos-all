@@ -1,129 +1,180 @@
-# Graph Report - sos-all  (2026-10-27)
+# Graph Report - OS  (2026-10-30)
 
 ## Corpus Check
-- 30 files · ~17,677 words
+- 43 files · ~18,747 words
 - Verdict: corpus is large enough that graph structure adds value.
+- Unclassified: 17 file(s) not represented in the graph (top: .puml 5, (none) 4, .bmp 3)
 
 ## Summary
-- 195 nodes · 304 edges · 13 communities detected
-- Extraction: 73% EXTRACTED · 27% INFERRED · 0% AMBIGUOUS · INFERRED: 81 edges (avg confidence: 0.79)
+- 481 nodes · 824 edges · 25 communities (21 shown, 4 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 12 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
+## Graph Freshness
+- Built from commit: `3dd3cf59`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
+
 ## Community Hubs (Navigation)
-- [[_COMMUNITY_Community 0|Community 0]]
-- [[_COMMUNITY_Community 1|Community 1]]
-- [[_COMMUNITY_Community 2|Community 2]]
-- [[_COMMUNITY_Community 3|Community 3]]
-- [[_COMMUNITY_Community 4|Community 4]]
-- [[_COMMUNITY_Community 5|Community 5]]
-- [[_COMMUNITY_Community 6|Community 6]]
-- [[_COMMUNITY_Community 7|Community 7]]
-- [[_COMMUNITY_Community 8|Community 8]]
-- [[_COMMUNITY_Community 9|Community 9]]
-- [[_COMMUNITY_Community 10|Community 10]]
-- [[_COMMUNITY_Community 11|Community 11]]
-- [[_COMMUNITY_Community 12|Community 12]]
+- Telemetry
+- Rgb565Frame
+- abi.rs
+- telemetry.c
+- canvas.rs
+- BaseDeviceTest
+- main.c
+- core.rs
+- config.rs
+- ajazz_telemetry
+- ajazz_display
+- protocol.h
+- Display modes, persistence and geometry
+- ajazz_handle_frame_raw
+- Image load
+- Differences from the only public AK832 Pro implementation
+- ajazz_display Kernel Module Tests
+- Time sync: setting the panel's clock
+- display.c
+- daemon
+- docs
+- ajazz-daemon
+- sandbox
 
 ## God Nodes (most connected - your core abstractions)
-1. `DaemonApp` - 11 edges
-2. `open()` - 9 edges
-3. `BaseDeviceTest` - 7 edges
-4. `main()` - 7 edges
-5. `PageManager` - 7 edges
-6. `open_chardev()` - 7 edges
-7. `TimeSyncPolicy` - 6 edges
-8. `Painter<'a>` - 6 edges
-9. `KeyboardDevice` - 6 edges
-10. `ajazz_display_upload()` - 5 edges
+1. `Telemetry` - 27 edges
+2. `DeviceError` - 22 edges
+3. `DaemonApp` - 20 edges
+4. `Rgb565Frame` - 18 edges
+5. `ajazz_telemetry` - 17 edges
+6. `KeyboardDevice` - 14 edges
+7. `PageManager` - 13 edges
+8. `ajazz_time_packet` - 13 edges
+9. `AppError` - 11 edges
+10. `Config` - 11 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `test_poll_detects_change_and_retries_on_error()` --calls--> `open()`  [INFERRED]
-  daemon/src/app/config_watch.rs → daemon/src/device/mod.rs
-- `ajazz_handle_frame_raw()` --calls--> `ajazz_frame_fill()`  [INFERRED]
-  module/main.c → module/display.c
-- `ajazz_handle_frame_raw()` --calls--> `ajazz_display_upload()`  [INFERRED]
-  module/main.c → module/display.c
-- `ajazz_handle_set_time()` --calls--> `ajazz_display_set_time()`  [INFERRED]
-  module/main.c → module/display.c
-- `TestPutFrame` --uses--> `BaseDeviceTest`  [INFERRED]
-  module/tests/test_put_frame.py → module/tests/base.py
+- `Failure paths` --references--> `ajazz_write()`  [INFERRED]
+  docs/sequence/image-upload.md → module/main.c
+- `What this means for this project` --references--> `send_feature_cmd()`  [INFERRED]
+  docs/sequence/time-sync.md → module/display.c
+- `Failure paths` --references--> `send_data_chunk()`  [INFERRED]
+  docs/sequence/image-upload.md → module/display.c
+- `What this project already matches, verified in their source` --references--> `read_chunk_ack()`  [INFERRED]
+  docs/sequence/reference-diff.md → module/display.c
+- `What this means for this project` --references--> `ajazz_display_upload()`  [INFERRED]
+  docs/sequence/time-sync.md → module/display.c
 
-## Communities
+## Import Cycles
+- 2-file cycle: `daemon/src/render/mod.rs -> daemon/src/render/pages.rs -> daemon/src/render/mod.rs`
+- 2-file cycle: `daemon/src/device/chardev.rs -> daemon/src/device/mod.rs -> daemon/src/device/chardev.rs`
+- 2-file cycle: `daemon/src/device/debug.rs -> daemon/src/device/mod.rs -> daemon/src/device/debug.rs`
+- 2-file cycle: `daemon/src/device/keyboard.rs -> daemon/src/device/mod.rs -> daemon/src/device/keyboard.rs`
 
-### Community 0 - "Community 0"
-Cohesion: 0.13
-Nodes (11): BaseDeviceTest, BaseDeviceTest, ChardevTelemetry, ChardevWriter, open_chardev(), DeviceError, open(), TelemetryClient (+3 more)
+## Communities (25 total, 4 thin omitted)
 
-### Community 1 - "Community 1"
-Cohesion: 0.12
-Nodes (9): Command, put_frame_is_header_plus_one_frame(), set_time_is_header_plus_eight_bytes(), frame_is_exactly_one_panel(), pixel_from_rgb(), quantise(), Rgb565Frame, main() (+1 more)
+### Community 1 - "Telemetry"
+Cohesion: 0.08
+Nodes (19): DeviceConfig, ChardevTelemetry, ChardevWriter, open_chardev(), HeadlessWriter, overlay_swap(), parse_meminfo(), parse_meminfo_reads_kb_fields() (+11 more)
 
-### Community 2 - "Community 2"
-Cohesion: 0.14
-Nodes (13): ajazz_display_set_time(), ajazz_display_upload(), ajazz_frame_fill(), read_chunk_ack(), send_data_chunk(), send_feature_cmd(), ajazz_data_interface_release(), ajazz_data_interface_take() (+5 more)
+### Community 2 - "Rgb565Frame"
+Cohesion: 0.10
+Nodes (23): DisplayConfig, PageConfig, ThemeConfig, Painter, EMBEDDED_FONT, FontError, Invalid, Io (+15 more)
 
-### Community 3 - "Community 3"
+### Community 3 - "abi.rs"
+Cohesion: 0.06
+Nodes (22): AJAZZ_USER_PACKET_MAGIC, AjazzCmdType, FrameRaw, SetTime, AjazzTimePayload, AjazzUserPacket, DISPLAY_FRAME_SIZE, DISPLAY_HEIGHT (+14 more)
+
+### Community 4 - "telemetry.c"
+Cohesion: 0.15
+Nodes (6): ajazz_telemetry_collect(), collect_cpu(), collect_memory(), collect_tasks(), collect_uptime(), pages_to_kb()
+
+### Community 5 - "canvas.rs"
+Cohesion: 0.07
+Nodes (15): BODY_PX, Canvas, GRID_COL_OFFSET, GRID_COL_WIDTH, GRID_ROW_HEIGHT, GRID_ROW_OFFSET, Painter<'a>, TITLE_PX (+7 more)
+
+### Community 6 - "BaseDeviceTest"
 Cohesion: 0.16
-Nodes (8): AppError, DaemonApp, test_app(), test_tick_runs_cleanly(), test_time_sync_on_startup_not_seeded_until_sync(), test_with_device_and_time_sync_seeding(), CapturingWriter, test_solid_green_background_pipeline()
+Nodes (7): BaseDeviceTest, main(), TestPutFrame, TestSyncTime, read_proc_mem_total_kb(), read_proc_uptime(), TestTelemetry
 
-### Community 4 - "Community 4"
-Cohesion: 0.22
-Nodes (7): Canvas, honours_default_page_and_switch_to(), Page, PageManager, renders_current_page_and_updates_config(), test_page_manager_shrinking_pages_fallback(), test_skips_unknown_page_id()
+### Community 7 - "main.c"
+Cohesion: 0.14
+Nodes (4): ajazz_data_interface_release(), ajazz_data_interface_take(), ajazz_open(), ajazz_release()
 
-### Community 5 - "Community 5"
+### Community 8 - "core.rs"
+Cohesion: 0.08
+Nodes (18): ConfigWatcher, test_poll_detects_change_and_retries_on_error(), test_poll_non_existent_path_returns_none(), AppError, Device, Font, DaemonApp, test_app() (+10 more)
+
+### Community 9 - "config.rs"
+Cohesion: 0.07
+Nodes (15): ConfigError, Io, Parse, DEFAULT_ACCENT_RGB, DEFAULT_BACKGROUND_RGB, DEFAULT_CRITICAL_RGB, DEFAULT_DEVICE_PATH, DEFAULT_OUTPUT_IMAGE_PATH (+7 more)
+
+### Community 10 - "ajazz_telemetry"
+Cohesion: 0.09
+Nodes (19): ajazz_telemetry, cpu_idle, cpu_iowait, cpu_system, cpu_user, mem_available_kb, mem_buffers_kb, mem_cached_kb (+11 more)
+
+### Community 11 - "ajazz_display"
+Cohesion: 0.13
+Nodes (14): ajazz_display, Architecture: mechanism in ring 0, policy in ring 3, Build and load, Error behaviour, Image payload, Interface: `/dev/ajazz_display`, Layout, Open questions (+6 more)
+
+### Community 16 - "protocol.h"
+Cohesion: 0.05
+Nodes (40): ajazz_cmd_packet, count_hi, count_lo, opcode, prefix, rsvd0, rsvd1, subcommand (+32 more)
+
+### Community 17 - "Display modes, persistence and geometry"
 Cohesion: 0.18
-Nodes (4): KeyboardDevice, test_no_sync_on_startup_seeded_at_creation(), test_sync_on_startup_is_due_immediately(), TimeSyncPolicy
+Nodes (10): 1. The clock and an uploaded image are separate pages, not layers, 2. A frame is a flash write, not a framebuffer update, 3. The panel plays animations itself, but cannot hold a multi-second cadence, 4. No `0xF0` FINISH — already this project's choice, 5. Flash wear is unquantified — the honest statement is "nobody knows", 6. Nobody refreshes frames on a timer, and connect-time work is clock-only, 7. Geometry: 128x128 or 160x96? Settle this first, Display modes, persistence and geometry (+2 more)
 
-### Community 6 - "Community 6"
-Cohesion: 0.15
-Nodes (6): ConfigError, DeviceConfig, DisplayConfig, PageConfig, ThemeConfig, TimeSyncConfig
+### Community 18 - "ajazz_handle_frame_raw"
+Cohesion: 0.33
+Nodes (5): ajazz_display_set_time(), ajazz_handle_frame_raw(), ajazz_handle_set_time(), ajazz_read(), ajazz_write()
 
-### Community 7 - "Community 7"
-Cohesion: 0.22
-Nodes (4): Painter<'a>, FontError, load_font(), Renderer
+### Community 20 - "Image load"
+Cohesion: 0.40
+Nodes (4): Image load, Notes and open questions, Sequence, Where the time goes
 
-### Community 8 - "Community 8"
-Cohesion: 0.15
-Nodes (6): Painter, Tone, DashboardView, TasksView, View, view_for()
+### Community 23 - "Differences from the only public AK832 Pro implementation"
+Cohesion: 0.25
+Nodes (7): 1. Panel geometry: 160x96 against our 128x128, 2. IMAGE_CFG byte 2: their slot index against our `0x03`, 3. Static frame delay: their minimum of 1 against our 0, 4. The data pipe: their hidapi write against our raw interrupt transfer, Differences from the only public AK832 Pro implementation, What this project already matches, verified in their source, read_chunk_ack()
 
-### Community 9 - "Community 9"
-Cohesion: 0.27
-Nodes (4): Config, ConfigWatcher, test_poll_detects_change_and_retries_on_error(), test_poll_non_existent_path_returns_none()
+### Community 27 - "ajazz_display Kernel Module Tests"
+Cohesion: 0.25
+Nodes (7): ajazz_display Kernel Module Tests, Directory Structure, Non-interactive execution:, Run all tests:, Run individual tests:, Running Tests, Test Scenarios
 
-### Community 10 - "Community 10"
+### Community 28 - "Time sync: setting the panel's clock"
 Cohesion: 0.29
-Nodes (6): AjazzCmdType, AjazzTelemetry, AjazzTimePayload, AjazzUserPacket, header_is_little_endian_magic_cmd_len(), Wire
+Nodes (6): Byte layouts, Disagreements between sources, Handshakes and timing, Provenance of the claims above, Sequence, Time sync: setting the panel's clock
 
-### Community 11 - "Community 11"
-Cohesion: 0.5
-Nodes (1): Telemetry
+### Community 30 - "display.c"
+Cohesion: 0.20
+Nodes (6): Failure paths, What this means for this project, ajazz_display_upload(), ajazz_frame_fill(), send_data_chunk(), send_feature_cmd()
 
-### Community 12 - "Community 12"
-Cohesion: 0.4
-Nodes (2): HeadlessWriter, ProcfsTelemetryClient
+### Community 33 - "daemon"
+Cohesion: 0.40
+Nodes (4): daemon, Not decided, The contract it has to meet (decided, from `module/`), What the first version should be
+
+### Community 35 - "docs"
+Cohesion: 0.50
+Nodes (3): Diagram format, docs, Style
 
 ## Knowledge Gaps
-- **12 isolated node(s):** `ConfigError`, `PageConfig`, `AppError`, `FontError`, `View` (+7 more)
-  These have ≤1 connection - possible missing edges or undocumented components.
-- **Thin community `Community 11`** (5 nodes): `telemetry.rs`, `Telemetry`, `.from()`, `.mem_total_mb()`, `.mem_used_mb()`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 12`** (5 nodes): `debug.rs`, `HeadlessWriter`, `.write()`, `ProcfsTelemetryClient`, `.read()`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **64 isolated node(s):** `ajazz-daemon`, `Device`, `Font`, `Parse`, `Io` (+59 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 210 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `open()` connect `Community 0` to `Community 9`, `Community 3`, `Community 4`, `Community 1`?**
-  _High betweenness centrality (0.126) - this node is a cross-community bridge._
-- **Why does `main()` connect `Community 1` to `Community 9`, `Community 3`, `Community 4`?**
-  _High betweenness centrality (0.112) - this node is a cross-community bridge._
-- **Why does `test_solid_green_background_pipeline()` connect `Community 3` to `Community 1`, `Community 5`?**
+- **Why does `DaemonApp` connect `core.rs` to `Telemetry`, `Rgb565Frame`, `abi.rs`, `config.rs`?**
   _High betweenness centrality (0.073) - this node is a cross-community bridge._
-- **Are the 8 inferred relationships involving `open()` (e.g. with `.test_put_frame()` and `.write_packet()`) actually correct?**
-  _`open()` has 8 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 2 inferred relationships involving `BaseDeviceTest` (e.g. with `TestPutFrame` and `TestSyncTime`) actually correct?**
-  _`BaseDeviceTest` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 5 inferred relationships involving `main()` (e.g. with `.default()` and `.from()`) actually correct?**
-  _`main()` has 5 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `ConfigError`, `PageConfig`, `AppError` to the rest of the system?**
-  _12 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **What connects `ajazz-daemon`, `Device`, `Font` to the rest of the system?**
+  _64 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `Telemetry` be split into smaller, more focused modules?**
+  _Cohesion score 0.08272859216255443 - nodes in this community are weakly interconnected._
+- **Why does `DeviceError` connect `Telemetry` to `core.rs`, `abi.rs`?**
+  _High betweenness centrality (0.071) - this node is a cross-community bridge._
+- **Should `Rgb565Frame` be split into smaller, more focused modules?**
+  _Cohesion score 0.09898989898989899 - nodes in this community are weakly interconnected._
+- **Why does `ajazz_telemetry` connect `ajazz_telemetry` to `protocol.h`?**
+  _High betweenness centrality (0.054) - this node is a cross-community bridge._
+- **Should `abi.rs` be split into smaller, more focused modules?**
+  _Cohesion score 0.06184012066365008 - nodes in this community are weakly interconnected._

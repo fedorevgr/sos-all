@@ -78,10 +78,32 @@ impl DaemonApp {
         let mut tick_timer = interval(current_interval);
         tick_timer.set_missed_tick_behavior(MissedTickBehavior::Delay);
 
+        let mut watch_timer = interval(Duration::from_secs(1));
+        watch_timer.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        watch_timer.tick().await;
+
         loop {
-            tick_timer.tick().await;
-            if let Err(e) = self.dispatch_tick() {
-                error!("Error during daemon tick: {e}");
+            tokio::select! {
+                _ = tick_timer.tick() => {
+                    if let Err(e) = self.dispatch_tick() {
+                        error!("Error during daemon tick: {e}");
+                    }
+                }
+                _ = watch_timer.tick() => {
+                    if let Some(cfg) = self.watcher.poll() {
+                        self.apply(cfg);
+                        if let Err(e) = self.execute_tick() {
+                            error!("Error during config reload tick: {e}");
+                        }
+                        current_interval = self.update_interval;
+                        tick_timer = interval_at(
+                            tokio::time::Instant::now() + current_interval,
+                            current_interval,
+                        );
+                        tick_timer.set_missed_tick_behavior(MissedTickBehavior::Delay);
+                        continue;
+                    }
+                }
             }
 
             if self.update_interval != current_interval {
@@ -104,6 +126,10 @@ impl DaemonApp {
             self.apply(cfg);
         }
 
+        self.execute_tick()
+    }
+
+    fn execute_tick(&mut self) -> Result<(), AppError> {
         let now = Instant::now();
         if self.time_sync.due(now) {
             self.keyboard.sync_time(Local::now())?;
@@ -133,6 +159,7 @@ mod tests {
     fn test_app() -> DaemonApp {
         let mut cfg = Config::default();
         cfg.device.headless = true;
+        cfg.device.output_image = None;
         DaemonApp::new(cfg, PathBuf::from("config.toml")).unwrap()
     }
 
@@ -162,5 +189,34 @@ mod tests {
         assert!(app.time_sync().last_sync().is_none());
         assert!(app.dispatch_tick().is_ok());
         assert!(app.time_sync().last_sync().is_some());
+    }
+
+    #[test]
+    fn test_hot_reload_current_page_updates_active_page() {
+        let unique_name = format!(
+            "test_core_reload_{}.toml",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        );
+        let config_file = std::env::temp_dir().join(unique_name);
+        std::fs::write(&config_file, "[display]\ncurrent_page = \"dashboard\"\n").unwrap();
+
+        let cfg = Config::load_from_file(&config_file).unwrap();
+        let writer = HeadlessWriter::default();
+        let keyboard = KeyboardDevice::new(Box::new(ProcfsTelemetryClient), Box::new(writer));
+        let mut app = DaemonApp::with_device(cfg, config_file.clone(), keyboard).unwrap();
+
+        assert_eq!(app.page_manager().current().unwrap().id, "dashboard");
+        app.dispatch_tick().unwrap();
+
+        std::thread::sleep(Duration::from_millis(15));
+        std::fs::write(&config_file, "[display]\ncurrent_page = \"tasks\"\n").unwrap();
+
+        app.dispatch_tick().unwrap();
+        assert_eq!(app.page_manager().current().unwrap().id, "tasks");
+
+        let _ = std::fs::remove_file(config_file);
     }
 }

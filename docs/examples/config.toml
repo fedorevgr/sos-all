@@ -1,5 +1,5 @@
 # /etc/ajazz/config.toml
-# TODO: пиздец, это не то что я хотел
+# TODO: пиздец, это не то что я хотел, без конструктора -- точно,
 
 [device]
 path = "/dev/ajazz_display"
@@ -11,7 +11,7 @@ interval_hours = 1
 
 [display]
 update_interval_sec = 10
-default_page = "dashboard"
+current_page = "tasks"
 
 [display.theme]
 # font_path = "assets/font.ttf"
@@ -29,4 +29,9 @@ enabled = true
 [[display.pages]]
 id = "tasks"
 name = "Process Audit"
+enabled = true
+
+[[display.pages]]
+id = "memory"
+name = "Memory (MB)"
 enabled = true

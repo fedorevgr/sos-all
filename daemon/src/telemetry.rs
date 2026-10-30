@@ -20,6 +20,8 @@ pub struct Telemetry {
     pub mem_available_kb: u64,
     pub mem_buffers_kb: u64,
     pub mem_cached_kb: u64,
+    pub swap_total_kb: u64,
+    pub swap_free_kb: u64,
 }
 
 impl Telemetry {
@@ -30,6 +32,22 @@ impl Telemetry {
     pub fn mem_used_mb(&self) -> u64 {
         self.mem_total_mb()
             .saturating_sub(self.mem_available_kb / 1024)
+    }
+
+    pub fn swap_total_mb(&self) -> u64 {
+        self.swap_total_kb / 1024
+    }
+
+    pub fn swap_used_mb(&self) -> u64 {
+        self.swap_total_mb()
+            .saturating_sub(self.swap_free_kb / 1024)
+    }
+
+    pub fn mem_used_percent(&self) -> u64 {
+        if self.mem_total_kb == 0 {
+            return 0;
+        }
+        self.mem_used_mb().saturating_mul(100) / self.mem_total_mb().max(1)
     }
 }
 
@@ -51,6 +69,8 @@ impl From<AjazzTelemetry> for Telemetry {
             mem_available_kb: t.mem_available_kb,
             mem_buffers_kb: t.mem_buffers_kb,
             mem_cached_kb: t.mem_cached_kb,
+            swap_total_kb: 0,
+            swap_free_kb: 0,
         }
     }
 }

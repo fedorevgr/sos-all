@@ -33,7 +33,7 @@ interval_hours = 24
 
 [display]
 update_interval_sec = 1
-default_page = "dashboard"
+current_page = "dashboard"
 
 [display.theme]
 background_rgb = [0, 255, 0]

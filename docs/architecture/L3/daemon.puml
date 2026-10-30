@@ -60,7 +60,7 @@ package "config  —  одна секция на одну функцию" as Pkg
     }
     class DisplayConfig <<new>> {
         +update_interval_sec: u64
-        +default_page: String
+        +current_page: String
         +theme: ThemeConfig
         +pages: Vec<PageConfig>
     }

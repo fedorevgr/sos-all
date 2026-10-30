@@ -18,9 +18,10 @@ impl TelemetryClient for ProcfsTelemetryClient {
             .next()
             .and_then(|s| s.parse::<f64>().ok())
             .map_or(0, |s| s as u64);
+        let meminfo = std::fs::read_to_string("/proc/meminfo")?;
         Ok(Telemetry {
             uptime_secs,
-            ..Telemetry::default()
+            ..parse_meminfo(&meminfo)
         })
     }
 
@@ -41,9 +42,56 @@ impl TelemetryClient for ProcfsTelemetryClient {
             mem_available_kb: 10 * 1024 * 1024,
             mem_buffers_kb: 512 * 1024,
             mem_cached_kb: 5 * 1024 * 1024,
+            swap_total_kb: 8 * 1024 * 1024,
+            swap_free_kb: 6 * 1024 * 1024,
         })
     }
 }
+
+/// Reads the `kB` fields of `/proc/meminfo` that the panel shows.
+#[cfg(target_os = "linux")]
+pub(crate) fn parse_meminfo(text: &str) -> Telemetry {
+    let mut tel = Telemetry::default();
+
+    for line in text.lines() {
+        let Some((key, rest)) = line.split_once(':') else {
+            continue;
+        };
+        let kb = rest
+            .split_whitespace()
+            .next()
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(0);
+
+        match key {
+            "MemTotal" => tel.mem_total_kb = kb,
+            "MemFree" => tel.mem_free_kb = kb,
+            "MemAvailable" => tel.mem_available_kb = kb,
+            "Buffers" => tel.mem_buffers_kb = kb,
+            "Cached" => tel.mem_cached_kb = kb,
+            "SwapTotal" => tel.swap_total_kb = kb,
+            "SwapFree" => tel.swap_free_kb = kb,
+            _ => {}
+        }
+    }
+
+    tel
+}
+
+/// Fills the swap fields, which the kernel ABI does not carry: the kernel
+/// exports no total swap (`si_swapinfo()` is not exported), so both device
+/// backends take swap from procfs.
+#[cfg(target_os = "linux")]
+pub(crate) fn overlay_swap(tel: &mut Telemetry) {
+    if let Ok(text) = std::fs::read_to_string("/proc/meminfo") {
+        let mem = parse_meminfo(&text);
+        tel.swap_total_kb = mem.swap_total_kb;
+        tel.swap_free_kb = mem.swap_free_kb;
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn overlay_swap(_tel: &mut Telemetry) {}
 
 /// Stand-in for `ajazz_write()`: accepts packets and saves rendered frames to disk as an image.
 #[derive(Debug, Default)]
@@ -99,5 +147,33 @@ impl Writer for HeadlessWriter {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_meminfo_reads_kb_fields() {
+        let text = "\
+MemTotal:       32768 kB
+MemFree:         1024 kB
+MemAvailable:   20480 kB
+Buffers:          512 kB
+Cached:          4096 kB
+SwapTotal:       8192 kB
+SwapFree:        7168 kB
+";
+        let tel = parse_meminfo(text);
+
+        assert_eq!(tel.mem_total_kb, 32768);
+        assert_eq!(tel.mem_available_kb, 20480);
+        assert_eq!(tel.mem_buffers_kb, 512);
+        assert_eq!(tel.mem_cached_kb, 4096);
+        assert_eq!(tel.swap_total_kb, 8192);
+        assert_eq!(tel.swap_free_kb, 7168);
+        assert_eq!(tel.mem_used_mb(), 12);
+        assert_eq!(tel.swap_used_mb(), 1);
     }
 }
