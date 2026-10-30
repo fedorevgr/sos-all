@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import os
 import unittest
+
 from base import AJAZZ_CMD_FRAME_RAW, DISPLAY_FRAME_SIZE, BaseDeviceTest
 
 
@@ -17,7 +18,9 @@ class TestPutFrame(BaseDeviceTest):
 
         self.assertEqual(len(frame_data), DISPLAY_FRAME_SIZE, "Invalid test asset size")
         self.write_packet(AJAZZ_CMD_FRAME_RAW, frame_data)
-        self.confirm(f"TC-02 [PutFrame ({geometry})]: Did the test pattern display correctly on the TFT screen?")
+        self.confirm(
+            f"TC-02 [PutFrame ({geometry})]: Did the test pattern display correctly on the TFT screen?"
+        )
 
 
 if __name__ == "__main__":
