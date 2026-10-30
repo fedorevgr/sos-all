@@ -11,6 +11,7 @@
 #include <linux/usb.h>
 #include "protocol.h"
 #include "display.h"
+#include "telemetry.h"
 
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("IU7 Student");
@@ -258,59 +259,7 @@ static ssize_t ajazz_read(struct file *filp, char __user *ubuf,
 		return -EINVAL;
 	}
 
-	/*
-	 * STUB: Return hardcoded realistic metrics for development and testing.
-	 *
-	 * TODO: Implement real hardware/system metrics harvesting:
-	 * 1. Uptime:
-	 *    telem.uptime_secs = ktime_get_boottime_seconds();
-	 * 2. Process metrics via RCU:
-	 *    rcu_read_lock();
-	 *    for_each_process(p) {
-	 *        telem.procs_total++;
-	 *        unsigned int state = READ_ONCE(p->__state);
-	 *        if (state == TASK_RUNNING)
-	 *            telem.procs_running++;
-	 *        else if (state & TASK_UNINTERRUPTIBLE)
-	 *            telem.procs_blocked++;
-	 *        if (READ_ONCE(p->exit_state) == EXIT_ZOMBIE)
-	 *            telem.procs_zombie++;
-	 *    }
-	 *    rcu_read_unlock();
-	 * 3. CPU statistics:
-	 *    for_each_possible_cpu(cpu) {
-	 *        struct kernel_cpustat *kcs = &kcpustat_cpu(cpu);
-	 *        telem.cpu_user += kcs->cpustat[CPUTIME_USER] + kcs->cpustat[CPUTIME_NICE];
-	 *        telem.cpu_system += kcs->cpustat[CPUTIME_SYSTEM] + kcs->cpustat[CPUTIME_IRQ] + kcs->cpustat[CPUTIME_SOFTIRQ];
-	 *        telem.cpu_idle += kcs->cpustat[CPUTIME_IDLE];
-	 *        telem.cpu_iowait += kcs->cpustat[CPUTIME_IOWAIT];
-	 *    }
-	 * 4. Memory statistics:
-	 *    struct sysinfo si;
-	 *    si_meminfo(&si);
-	 *    telem.mem_total_kb = ((u64)si.totalram * si.mem_unit) >> 10;
-	 *    telem.mem_free_kb = ((u64)si.freeram * si.mem_unit) >> 10;
-	 *    telem.mem_available_kb = ((u64)si_mem_available() * si.mem_unit) >> 10;
-	 *    telem.mem_buffers_kb = ((u64)si.bufferram * si.mem_unit) >> 10;
-	 *    telem.mem_cached_kb = ((u64)global_node_page_state(NR_FILE_PAGES) * PAGE_SIZE) >> 10;
-	 *    if (telem.mem_cached_kb > telem.mem_buffers_kb)
-	 *        telem.mem_cached_kb -= telem.mem_buffers_kb;
-	 */
-	memset(&telem, 0, sizeof(telem));
-	telem.uptime_secs = 3600;
-	telem.procs_total = 120;
-	telem.procs_running = 2;
-	telem.procs_blocked = 0;
-	telem.procs_zombie = 0;
-	telem.cpu_user = 150000;
-	telem.cpu_system = 45000;
-	telem.cpu_idle = 1800000;
-	telem.cpu_iowait = 5000;
-	telem.mem_total_kb = 16ULL * 1024 * 1024;     /* 16 GB */
-	telem.mem_free_kb = 8ULL * 1024 * 1024;       /* 8 GB */
-	telem.mem_available_kb = 10ULL * 1024 * 1024; /* 10 GB */
-	telem.mem_buffers_kb = 512ULL * 1024;         /* 512 MB */
-	telem.mem_cached_kb = 2ULL * 1024 * 1024;     /* 2 GB */
+	ajazz_telemetry_collect(&telem);
 
 	if (copy_to_user(ubuf, &telem, sizeof(telem)))
 		return -EFAULT;

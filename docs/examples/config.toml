@@ -15,7 +15,7 @@ default_page = "dashboard"
 
 [display.theme]
 # font_path = "assets/font.ttf"
-background_rgb = [100, 100, 100]
+background_rgb = [0, 0, 0]
 text_primary_rgb = [240, 242, 245]
 accent_rgb = [0, 230, 118]
 warning_rgb = [255, 179, 0]

@@ -3,4 +3,4 @@
 # Makefile's business -- build from the repository root, not from here.
 
 obj-m := ajazz_display.o
-ajazz_display-y := main.o display.o
+ajazz_display-y := main.o display.o telemetry.o
