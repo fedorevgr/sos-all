@@ -1,11 +1,11 @@
-//! Telemetry in, [`Rgb565Frame`] out. Knows nothing about the device.
+//! Telemetry in, [`Rgb565Frame`] out, plus mode commands for [`PageManager`].
 
 mod canvas;
 mod pages;
 mod views;
 
 pub use canvas::Canvas;
-pub use pages::{Page, PageManager};
+pub use pages::{DEFAULT_CLOCK_PAGE_ID, Page, PageManager, RenderPageCommand};
 
 use crate::config::ThemeConfig;
 use crate::protocol::Rgb565Frame;

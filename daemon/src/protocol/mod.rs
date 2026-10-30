@@ -1,8 +1,8 @@
-//! The `/dev/ajazz_display` wire format. Pure data and encoding, no I/O.
+//! The `/dev/ajazz_display` wire format and [`DeviceCommand`] protocol actions.
 
 pub mod abi;
 pub mod command;
 pub mod frame;
 
-pub use command::Command;
+pub use command::{DeviceCommand, PutFrameCommand, SyncTimeCommand, encode_packet};
 pub use frame::Rgb565Frame;

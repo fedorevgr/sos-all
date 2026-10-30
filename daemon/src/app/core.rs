@@ -2,6 +2,7 @@ use super::config_watch::ConfigWatcher;
 use super::time_sync::TimeSyncPolicy;
 use crate::config::Config;
 use crate::device::{DeviceError, KeyboardDevice};
+use crate::protocol::SyncTimeCommand;
 use crate::render::{FontError, PageManager};
 use chrono::Local;
 use log::{error, info};
@@ -132,13 +133,13 @@ impl DaemonApp {
     fn execute_tick(&mut self) -> Result<(), AppError> {
         let now = Instant::now();
         if self.time_sync.due(now) {
-            self.keyboard.sync_time(Local::now())?;
+            let mut cmd = SyncTimeCommand::new(Local::now());
+            self.keyboard.execute(&mut cmd)?;
             self.time_sync.mark(now);
         }
 
-        let tel = self.keyboard.read_telemetry()?;
-        if let Some(frame) = self.page_manager.render(&tel) {
-            self.keyboard.put_frame(&frame)?;
+        if let Some(mut cmd) = self.page_manager.tick_command() {
+            self.keyboard.execute(cmd.as_mut())?;
         }
 
         Ok(())
@@ -216,6 +217,13 @@ mod tests {
 
         app.dispatch_tick().unwrap();
         assert_eq!(app.page_manager().current().unwrap().id, "tasks");
+
+        std::thread::sleep(Duration::from_millis(15));
+        std::fs::write(&config_file, "[display]\ncurrent_page = \"default\"\n").unwrap();
+
+        app.dispatch_tick().unwrap();
+        assert!(app.page_manager().is_default_clock());
+        assert!(app.page_manager().current().is_none());
 
         let _ = std::fs::remove_file(config_file);
     }

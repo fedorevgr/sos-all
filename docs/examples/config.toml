@@ -11,7 +11,8 @@ interval_hours = 1
 
 [display]
 update_interval_sec = 10
-current_page = "tasks"
+# Options: "default" (built-in RTC clock / no-image state) or any enabled page id ("dashboard", "tasks", "memory")
+current_page = "default"
 
 [display.theme]
 # font_path = "assets/font.ttf"

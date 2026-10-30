@@ -90,12 +90,13 @@ package "app  —  оркестрация" as PkgApp {
         -watcher: ConfigWatcher
         -time_sync: TimeSyncPolicy
         -keyboard: KeyboardDevice
-        -display: PageManager
-        -tick: Duration
+        -page_manager: PageManager
+        -update_interval: Duration
         +{static} new(cfg: Config, path: PathBuf): Result<DaemonApp, AppError>
         +{static} with_device(cfg: Config, path: PathBuf, kb: KeyboardDevice): Result<DaemonApp, AppError>
         +run(self): Result<(), AppError>
         +dispatch_tick(&mut self): Result<(), AppError>
+        -execute_tick(&mut self): Result<(), AppError>
         -apply(&mut self, cfg: Config)
     }
     class ConfigWatcher <<new>> {
@@ -121,7 +122,7 @@ package "app  —  оркестрация" as PkgApp {
 }
 
 ' =====================================================================
-package "device  —  порты /dev/ajazz_display" as PkgDevice {
+package "device  —  порты /dev/ajazz_display (Read / Write Roles)" as PkgDevice {
     interface TelemetryClient <<extension point>> {
         +read(&mut self): Result<Telemetry, DeviceError>
     }
@@ -138,10 +139,9 @@ package "device  —  порты /dev/ajazz_display" as PkgDevice {
         -telemetry: Box<dyn TelemetryClient>
         -writer: Box<dyn Writer>
         +{static} new(t: Box<dyn TelemetryClient>, w: Box<dyn Writer>): KeyboardDevice
-        +read_telemetry(&mut self): Result<Telemetry, DeviceError>
-        +put_frame(&mut self, f: &Rgb565Frame): Result<(), DeviceError>
-        +sync_time(&mut self, now: DateTime<Local>): Result<(), DeviceError>
-        -send(&mut self, cmd: &Command)
+        +execute(cmd: &mut dyn DeviceCommand): Result<(), DeviceError>
+        +telemetry_mut(&mut self): &mut dyn TelemetryClient
+        +writer_mut(&mut self): &mut dyn Writer
     }
     class ChardevTelemetry
     class ChardevWriter
@@ -152,21 +152,29 @@ package "device  —  порты /dev/ajazz_display" as PkgDevice {
     TelemetryClient <|.. ProcfsTelemetryClient
     Writer <|.. ChardevWriter
     Writer <|.. HeadlessWriter
-    KeyboardDevice o-- "1" TelemetryClient
-    KeyboardDevice o-- "1" Writer
+    KeyboardDevice o-- "1" TelemetryClient : read role
+    KeyboardDevice o-- "1" Writer : write role
     DevOpen ..> KeyboardDevice : собирает
 }
 
 ' =====================================================================
-package "render  —  функция «виджеты на экране»" as PkgRender {
+package "render  —  режимы и виджеты на экране" as PkgRender {
     class PageManager <<changed>> {
         -pages: Vec<Page>
-        -active: usize
+        -mode: ActiveMode
         -renderer: Renderer
         +{static} from_config(cfg: &DisplayConfig): Result<PageManager, FontError>
         +update_config(&mut self, cfg: &DisplayConfig)
+        +tick_command(&mut self): Option<Box<dyn DeviceCommand + '_>>
         +render(&mut self, tel: &Telemetry): Option<Rgb565Frame>
         +current(&self): Option<&Page>
+        +is_default_clock(&self): bool
+    }
+    class "RenderPageCommand<'a>" as RenderPageCommand <<new>> {
+        -renderer: &'a mut Renderer
+        -page: &'a Page
+        +new(renderer: &'a mut Renderer, page: &'a Page): RenderPageCommand<'a>
+        +execute(&mut self, dev: &mut KeyboardDevice): Result<(), DeviceError>
     }
     class Page {
         +id: String
@@ -182,6 +190,7 @@ package "render  —  функция «виджеты на экране»" as Pk
     }
     class DashboardView
     class TasksView
+    class MemoryView
     class Renderer <<changed>> {
         -font: FontArc
         -theme: ThemeConfig
@@ -218,13 +227,16 @@ package "render  —  функция «виджеты на экране»" as Pk
 
     PageManager *-- Renderer
     PageManager *-- "many" Page
+    PageManager ..> RenderPageCommand : создаёт для Page(idx)
     PageManager ..> Registry : id → View
     PageManager ..> LoadFont
     Page *-- "1" View
     View <|.. DashboardView
     View <|.. TasksView
+    View <|.. MemoryView
     Registry ..> DashboardView : создаёт
     Registry ..> TasksView : создаёт
+    Registry ..> MemoryView : создаёт
     Renderer *-- Canvas
     Renderer ..> Painter : создаёт на кадр
     Painter ..> Canvas
@@ -232,7 +244,7 @@ package "render  —  функция «виджеты на экране»" as Pk
 }
 
 ' =====================================================================
-package "telemetry / protocol  (без изменений, ABI фиксирован)" as PkgProto {
+package "telemetry / protocol  (Command Pattern + ABI)" as PkgProto {
     class Telemetry {
         +uptime_secs, procs_*, cpu_*, mem_*_kb
         +mem_total_mb(): u64
@@ -242,61 +254,55 @@ package "telemetry / protocol  (без изменений, ABI фиксиров�
         -data: Box<[u8; 30720]>
         +{static} from_pixels(px): Rgb565Frame
     }
-    enum "Command<'a>" as Command {
-        PutFrame(&Rgb565Frame)
-        SetTime(AjazzTimePayload)
+    interface DeviceCommand <<extension point>> {
+        +name(&self): &'static str
+        +execute(&mut self, dev: &mut KeyboardDevice): Result<(), DeviceError>
+    }
+    class SyncTimeCommand <<new>> {
+        -payload: AjazzTimePayload
+        +{static} new(now: DateTime<Local>): SyncTimeCommand
+        +encode(&self): Vec<u8>
+    }
+    class "PutFrameCommand<'a>" as PutFrameCommand <<new>> {
+        -frame: &'a Rgb565Frame
+        +{static} new(frame: &'a Rgb565Frame): PutFrameCommand<'a>
         +encode(&self): Vec<u8>
     }
     enum AjazzCmdType <<changed>> {
         FrameRaw = 0x01
         SetTime = 0x03
     }
-    Command ..> Rgb565Frame
-    Command ..> AjazzCmdType
+    DeviceCommand <|.. SyncTimeCommand : grabs writer_mut()
+    DeviceCommand <|.. PutFrameCommand : grabs writer_mut()
+    DeviceCommand <|.. RenderPageCommand : grabs telemetry_mut() + writer_mut()
+    PutFrameCommand ..> Rgb565Frame
+    PutFrameCommand ..> AjazzCmdType
+    SyncTimeCommand ..> AjazzCmdType
 }
 
 ' ============================ связи между пакетами ====================
 DaemonApp *-- KeyboardDevice
 DaemonApp *-- PageManager
 DaemonApp ..> DevOpen : new()
+DaemonApp ..> SyncTimeCommand : создаёт при time_sync.due()
 ConfigWatcher ..> Config : load_from_file
 TimeSyncPolicy ..> TimeSyncConfig
 PageManager ..> DisplayConfig
+PageManager ..> SyncTimeCommand : создаёт при входе в "default"
 DevOpen ..> DeviceConfig
 Renderer ..> ThemeConfig
-KeyboardDevice ..> Command
+KeyboardDevice ..> DeviceCommand : invokes execute(self)
 Canvas ..> Rgb565Frame
 View ..> Telemetry
 
 ' ============================ заметки ================================
 note right of DaemonApp
-  **Тик:**
+  **Тик (Command Pattern):**
   1. watcher.poll() → apply(cfg)
-  2. time_sync.due(now) → keyboard.sync_time(); mark(now)
-  3. tel = keyboard.read_telemetry()
-  4. display.render(&tel) → keyboard.put_frame()
-  Две функции из конфига = два компонента:
-  TimeSyncPolicy и PageManager.
-end note
-
-note bottom of Registry
-  <b>Как добавить модуль (напр. AgentUsageView — расход токенов и лимиты агента):</b>
-  1. новый тип ""impl View"" в render/views/;
-     свой источник данных — приватное поле этого типа
-  2. одна строка в REGISTRY: ("agent_usage", ctor)
-  3. в config.toml: ~[~[display.pages]] id = "agent_usage"
-  Ядро, PageManager, Renderer, device — не меняются.
-  <i>Здесь он не показан как класс: пока его нет — нет и кода.</i>
-end note
-
-note bottom of PkgProto
-  Удалено как мёртвый код: AjazzCmdType::FrameAnim,
-  AppError::Io, PageConfig.refresh_rate_ms,
-  debug_graphics/debug_telemetry (→ device.headless),
-  PageManager::{new, from_configs, next, prev, renderer, renderer_mut},
-  DaemonApp::{keyboard_mut, page_manager_mut},
-  KeyboardDevice::{last_time_sync, set_/seed_last_time_sync},
-  Painter::text (→ cell), 10 × config::default_*().
+  2. time_sync.due(now) → keyboard.execute(SyncTimeCommand); mark(now)
+  3. if let Some(cmd) = page_manager.tick_command() → keyboard.execute(cmd)
+  DaemonApp не знает, читает ли активный режим
+  телеметрию или только пишет в устройство.
 end note
 
 @enduml
