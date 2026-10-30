@@ -61,21 +61,18 @@ enabled = true
     let mut app = DaemonApp::with_device(config, PathBuf::from("nonexistent.toml"), keyboard)
         .expect("DaemonApp initialization");
 
-    // Execute one pipeline tick
     app.dispatch_tick().expect("dispatch tick succeeds");
 
     let bytes = captured_stream.lock().unwrap().clone();
 
-    // 1. Check stream length: exactly 8-byte header (AjazzUserPacket) + 30,720 bytes payload = 30,728 bytes
     const HEADER_LEN: usize = 8;
-    const EXPECTED_TOTAL_LEN: usize = HEADER_LEN + DISPLAY_FRAME_SIZE; // 8 + 30720 = 30728
+    const EXPECTED_TOTAL_LEN: usize = HEADER_LEN + DISPLAY_FRAME_SIZE;
     assert_eq!(
         bytes.len(),
         EXPECTED_TOTAL_LEN,
         "Total byte stream length must be exactly 30,728 bytes (8B header + 30,720B frame)"
     );
 
-    // 2. Check header: magic 0x414A5A50, cmd 0x01 (FrameRaw), payload_len 30720
     let magic = u32::from_le_bytes(bytes[0..4].try_into().unwrap());
     assert_eq!(
         magic, AJAZZ_USER_PACKET_MAGIC,
@@ -91,15 +88,13 @@ enabled = true
         "Packet payload_len must be 30720"
     );
 
-    // 3. Check pixel payload: 15,360 RGB565 words
-    // For solid green (0, 255, 0), the 5-6-5 value is 0x07E0 (LE bytes [0xE0, 0x07])
+    // Solid green (0,255,0) is 0x07E0; LE bytes are [0xE0, 0x07].
     let payload = &bytes[HEADER_LEN..];
     assert_eq!(payload.len(), DISPLAY_FRAME_SIZE);
 
-    let num_pixels = (DISPLAY_WIDTH * DISPLAY_HEIGHT) as usize; // 15,360
+    let num_pixels = (DISPLAY_WIDTH * DISPLAY_HEIGHT) as usize;
     assert_eq!(num_pixels, 15360);
 
-    // Check all pixels in the frame
     for (idx, chunk) in payload.chunks_exact(2).enumerate() {
         let pixel_le = u16::from_le_bytes([chunk[0], chunk[1]]);
         assert_eq!(

@@ -16,7 +16,13 @@ class TestPutFrame(BaseDeviceTest):
         with open(asset_path, "rb") as f:
             frame_data = f.read()
 
-        self.assertEqual(len(frame_data), DISPLAY_FRAME_SIZE, "Invalid test asset size")
+        # Stored padded to 128x128: 30720 B of pixels, then 2048 zero bytes.
+        self.assertGreaterEqual(
+            len(frame_data), DISPLAY_FRAME_SIZE, "Invalid test asset size"
+        )
+        padding = frame_data[DISPLAY_FRAME_SIZE:]
+        self.assertEqual(padding, b"\x00" * len(padding), "Asset padding must be zero")
+        frame_data = frame_data[:DISPLAY_FRAME_SIZE]
         self.write_packet(AJAZZ_CMD_FRAME_RAW, frame_data)
         self.confirm(
             f"TC-02 [PutFrame ({geometry})]: Did the test pattern display correctly on the TFT screen?"

@@ -549,13 +549,6 @@ static void ajazz_disconnect(struct usb_interface *interface)
 	dev_info(&interface->dev, "ajazz_display: control interface unbound\n");
 }
 
-static struct usb_driver ajazz_driver = {
-	.name = "ajazz_display",
-	.id_table = ajazz_id_table,
-	.probe = ajazz_probe,
-	.disconnect = ajazz_disconnect,
-};
-
 static int __init ajazz_init(void)
 {
 	int ret;

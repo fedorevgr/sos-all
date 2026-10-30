@@ -76,14 +76,12 @@ mod tests {
         );
         let config_file = std::env::temp_dir().join(unique_name);
 
-        // Write initial valid config
         fs::write(&config_file, "").unwrap();
         let mut watcher = ConfigWatcher::new(config_file.clone());
 
-        // Without modification, poll returns None
         assert!(watcher.poll().is_none());
 
-        // Wait a bit or rewrite with invalid toml
+        // mtime resolution is coarse: make the rewrite unambiguously newer.
         std::thread::sleep(std::time::Duration::from_millis(15));
         let mut f = fs::OpenOptions::new()
             .write(true)
@@ -93,10 +91,9 @@ mod tests {
         writeln!(f, "[invalid toml").unwrap();
         drop(f);
 
-        // Poll should fail to parse and return None, keeping old mtime
+        // A parse failure must not advance the stored mtime.
         assert!(watcher.poll().is_none());
 
-        // Fix toml
         std::thread::sleep(std::time::Duration::from_millis(15));
         fs::write(&config_file, "[device]\nheadless = true\n").unwrap();
         let loaded = watcher.poll();
