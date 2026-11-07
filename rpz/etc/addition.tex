@@ -1,0 +1,36 @@
+\ssr{ПРИЛОЖЕНИЕ А}
+
+\setcounter{lstlisting}{0}
+\renewcommand{\thelstlisting}{А.\arabic{lstlisting}}
+
+\lstinputlisting[
+    language=C,
+    caption={Заголовочный файл протокола и двоичного интерфейса ВФС (\texttt{module/protocol.h})},
+    label={lst:app-protocol-h}
+]{../module/protocol.h}
+
+\lstinputlisting[
+    language=C,
+    firstline=185,
+    lastline=532,
+    caption={Обработчики символьного устройства ВФС и точки входа модуля ядра (\texttt{module/main.c})},
+    label={lst:app-main-c}
+]{../module/main.c}
+
+\lstinputlisting[
+    language=Rust,
+    firstline=1,
+    lastline=76,
+    caption={Структура квантования кадра RGB565 в процессе-демоне (\texttt{daemon/src/protocol/frame.rs})},
+    label={lst:app-frame-rs}
+]{../daemon/src/protocol/frame.rs}
+
+\clearpage
+\ssr{ПРИЛОЖЕНИЕ Б}
+
+К расчетно-пояснительной записке курсовой работы прилагаются следующие материалы:
+\begin{itemize}
+    \item исходные коды загружаемого модуля ядра \texttt{ajazz\_display} (\texttt{module/}) и сценариев функционального тестирования (\texttt{module/tests/});
+    \item исходные коды фонового процесса-демона \texttt{ajazz-daemon} (\texttt{daemon/}) и программы инструментального измерения производительности конвейера (\texttt{rpz/scripts/bench\_pipeline.rs});
+    \item электронная версия расчетно-пояснительной записки в формате PDF.
+\end{itemize}

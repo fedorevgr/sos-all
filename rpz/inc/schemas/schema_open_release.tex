@@ -1,0 +1,66 @@
+\begin{tikzpicture}
+    % === Левая часть: ajazz_open ===
+    \node[gost_term] (o_start) at (-4.8, 0) {Начало \texttt{ajazz\_open}};
+    \node[gost_sub, below=0.55cm of o_start] (o_lock) {Захват \texttt{ajazz\_lock}\\$\texttt{d} := \texttt{ajazz\_dev}$};
+    \node[gost_dec, below=0.55cm of o_lock] (o_dev) {$\texttt{d} = \texttt{NULL}$ или\\\texttt{d->disconnected}?};
+    \node[gost_proc, anchor=north] (o_enodev) at ($(o_dev.east)+(2.2, -0.4)$) {Снятие \texttt{ajazz\_lock}\\$\texttt{ret} := \texttt{-ENODEV}$};
+
+    \node[gost_dec, below=0.95cm of o_dev] (o_cnt) {$\texttt{d->open\_count} > 0$?};
+    \node[gost_proc, anchor=north] (o_ebusy) at ($(o_cnt.east)+(2.2, -0.4)$) {Снятие \texttt{ajazz\_lock}\\$\texttt{ret} := \texttt{-EBUSY}$};
+
+    \node[gost_proc, below=0.95cm of o_cnt] (o_inc) {\texttt{kref\_get(\&d->kref)}\\$\texttt{d->open\_count} := 1$\\Снятие \texttt{ajazz\_lock}};
+    \node[gost_sub, below=0.55cm of o_inc] (o_take) {Отсоединение \texttt{usbhid}\\и захват интерфейса~2};
+    \node[gost_dec, below=0.55cm of o_take] (o_chk) {$\texttt{ret} \neq 0$?};
+    \node[gost_proc, anchor=north] (o_roll) at ($(o_chk.east)+(2.2, -0.4)$) {Откат \texttt{open\_count}\\\texttt{kref\_put(\&d->kref)}};
+
+    \node[gost_proc, below=0.95cm of o_chk] (o_ok) {$\texttt{filp->private\_data} := \texttt{d}$\\$\texttt{ret} := 0$};
+    \node[gost_term, below=1.35cm of o_ok] (o_end) {Конец \texttt{ajazz\_open}\\(возврат \texttt{ret})};
+    \coordinate (o_m1) at ($(o_end.north)+(0, 0.35)$);
+    \coordinate (o_trunk) at ($(o_roll.east)+(0.35, 0)$);
+
+    \draw[gost_arrow] (o_start.south) -- (o_lock.north);
+    \draw[gost_arrow] (o_lock.south) -- (o_dev.north);
+    \draw[gost_arrow] (o_dev.east) -| node[above, pos=0.22, font=\footnotesize] {Да} (o_enodev.north);
+    \draw[gost_arrow] (o_dev.south) -- (o_cnt.north);
+
+    \draw[gost_arrow] (o_cnt.east) -| node[above, pos=0.22, font=\footnotesize] {Да} (o_ebusy.north);
+    \draw[gost_arrow] (o_cnt.south) -- (o_inc.north);
+
+    \draw[gost_arrow] (o_inc.south) -- (o_take.north);
+    \draw[gost_arrow] (o_take.south) -- (o_chk.north);
+    \draw[gost_arrow] (o_chk.east) -| node[above, pos=0.22, font=\footnotesize] {Да} (o_roll.north);
+    \draw[gost_arrow] (o_chk.south) -- (o_ok.north);
+
+    \draw[gost_line] (o_enodev.south) -- ++(0,-0.25) -| (o_trunk |- o_m1) -- (o_m1);
+    \draw[gost_line] (o_ebusy.south) -- ++(0,-0.25) -| (o_trunk |- o_m1);
+    \draw[gost_line] (o_roll.south) |- (o_m1);
+    \draw[gost_line] (o_ok.south) -- (o_m1);
+    \draw[gost_arrow] (o_m1) -- (o_end.north);
+
+    % === Правая часть: ajazz_release ===
+    \node[gost_term] (r_start) at (6.1, 0) {Начало \texttt{ajazz\_release}};
+    \node[gost_proc, below=0.55cm of r_start] (r_get) {$\texttt{d} := \texttt{filp->private\_data}$};
+    \node[gost_dec, below=0.55cm of r_get] (r_null) {$\texttt{d} = \texttt{NULL}$?};
+
+    \node[gost_dec, below=0.75cm of r_null] (r_intf) {$\texttt{d->data} \neq \texttt{NULL}$ и\\не \texttt{disconnected}?};
+    \node[gost_sub, below=0.75cm of r_intf] (r_rel) {Освобождение ИФ~2\\и \texttt{device\_attach} (\texttt{usbhid})};
+
+    \node[gost_proc, below=0.95cm of r_rel] (r_dec) {Захват \texttt{ajazz\_lock}\\$\texttt{d->open\_count} := 0$\\\texttt{kref\_put}, снятие замка};
+    \coordinate (r_m_dec) at ($(r_dec.north)+(0, 0.35)$);
+
+    \node[gost_term, below=1.1cm of r_dec] (r_end) {Конец \texttt{ajazz\_release}\\(возврат $0$)};
+    \coordinate (r_m_end) at ($(r_end.north)+(0, 0.35)$);
+
+    \draw[gost_arrow] (r_start.south) -- (r_get.north);
+    \draw[gost_arrow] (r_get.south) -- (r_null.north);
+    \draw[gost_arrow] (r_null.south) -- (r_intf.north);
+    \draw[gost_arrow] (r_intf.south) -- node[right, pos=0.35, font=\footnotesize] {Да} (r_rel.north);
+
+    \draw[gost_line] (r_intf.east) -- ++(1.1, 0) |- (r_m_dec);
+    \draw[gost_line] (r_rel.south) -- (r_m_dec);
+    \draw[gost_arrow] (r_m_dec) -- (r_dec.north);
+
+    \draw[gost_line] (r_null.east) -- node[above, pos=0.35, font=\footnotesize] {Да} ++(1.8, 0) |- (r_m_end);
+    \draw[gost_line] (r_dec.south) -- (r_m_end);
+    \draw[gost_arrow] (r_m_end) -- (r_end.north);
+\end{tikzpicture}

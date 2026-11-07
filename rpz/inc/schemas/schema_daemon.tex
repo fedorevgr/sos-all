@@ -1,0 +1,64 @@
+\begin{tikzpicture}
+    % === Левая часть: главный цикл демона DaemonApp::run ===
+    \node[gost_term] (d_start) at (-4.8, 0) {Начало \texttt{ajazz-daemon}};
+    \node[gost_io, below=0.55cm of d_start] (d_cfg) {Чтение \texttt{config.toml},\\\texttt{open(O\_RDWR)} + \texttt{dup()}};
+    \node[gost_dec, below=0.55cm of d_cfg] (d_sync) {Задана синхронизация\\времени при запуске?};
+    \node[gost_sub, below=0.7cm of d_sync] (d_dosync) {Выполнение команды\\\texttt{SyncTimeCommand}};
+
+    \node[gost_loop_start, below=0.95cm of d_dosync] (d_ls) {Цикл А\\пока не получен \texttt{SIGINT}};
+    \coordinate (d_m_ls) at ($(d_ls.north)+(0, 0.35)$);
+
+    \node[gost_dec, below=0.55cm of d_ls] (d_ev) {Сработал таймер\\опроса конфигурации?};
+    \node[gost_sub, anchor=north] (d_reconf) at ($(d_ev.east)+(2.2, -0.4)$) {Проверка \texttt{mtime},\\перестроение \texttt{PageManager}};
+
+    \node[gost_sub, below=1.45cm of d_ev] (d_tick) {Формирование и отправка\\команды такта \texttt{dispatch\_tick}};
+    \coordinate (d_m_le) at ($(d_tick.south)+(0, -0.45)$);
+
+    \node[gost_loop_end] (d_le) at ($(d_m_le)+(0, -0.55)$) {Цикл А};
+    \node[gost_sub, below=0.55cm of d_le] (d_close) {Закрытие дескрипторов\\(возврат ИФ~2 драйверу \texttt{usbhid})};
+    \node[gost_term, below=0.55cm of d_close] (d_end) {Конец \texttt{ajazz-daemon}};
+
+    \draw[gost_arrow] (d_start.south) -- (d_cfg.north);
+    \draw[gost_arrow] (d_cfg.south) -- (d_sync.north);
+    \draw[gost_arrow] (d_sync.south) -- node[right, pos=0.35, font=\footnotesize] {Да} (d_dosync.north);
+
+    \draw[gost_line] (d_sync.west) -- ++(-0.7, 0) |- (d_m_ls);
+    \draw[gost_line] (d_dosync.south) -- (d_m_ls);
+    \draw[gost_arrow] (d_m_ls) -- (d_ls.north);
+
+    \draw[gost_arrow] (d_ls.south) -- (d_ev.north);
+    \draw[gost_arrow] (d_ev.east) -| node[above, pos=0.22, font=\footnotesize] {Да} (d_reconf.north);
+    \draw[gost_arrow] (d_ev.south) -- (d_tick.north);
+
+    \draw[gost_line] (d_tick.south) -- (d_m_le);
+    \draw[gost_line] (d_reconf.south) |- (d_m_le);
+    \draw[gost_arrow] (d_m_le) -- (d_le.north);
+    \draw[gost_arrow] (d_le.south) -- (d_close.north);
+    \draw[gost_arrow] (d_close.south) -- (d_end.north);
+
+    % === Правая часть: конвейер формирования кадра RenderPageCommand ===
+    \node[gost_term] (r_start) at (5.0, 0) {Начало \texttt{RenderPageCommand}};
+    \node[gost_io, below=0.55cm of r_start] (r_read) {Чтение 96~Б \texttt{read(fd)}\\и подкачки из \texttt{/proc/meminfo}};
+    \node[gost_proc, below=0.55cm of r_read] (r_cpu) {Расчёт приращений счётчиков\\ЦП $\Delta\texttt{active} / \Delta\texttt{total}$};
+    \node[gost_sub, below=0.55cm of r_cpu] (r_view) {Построение модели страницы\\(\texttt{Header} + сетка ячеек $2 \times 3$)};
+    \node[gost_sub, below=0.55cm of r_view] (r_draw) {Растеризация шрифта \texttt{ab\_glyph}\\на холсте RGB888 ($160 \times 96$)};
+
+    \node[gost_loop_start, below=0.55cm of r_draw] (r_ls) {Цикл Б\\по $15\,360$ точкам холста};
+    \node[gost_proc, below=0.55cm of r_ls] (r_quant) {Квантование с округлением\\$\text{RGB888} \to \text{RGB565}$ (2~Б LE)};
+    \node[gost_loop_end, below=0.55cm of r_quant] (r_le) {Цикл Б};
+
+    \node[gost_proc, below=0.55cm of r_le] (r_enc) {Упаковка заголовка \texttt{\textquotedbl{}AJZP\textquotedbl{}}\\(8~Б + 30\,720~Б = 30\,728~Б)};
+    \node[gost_io, below=0.55cm of r_enc] (r_wr) {Атомарный вызов \texttt{write(fd)}};
+    \node[gost_term, below=0.55cm of r_wr] (r_end) {Конец \texttt{RenderPageCommand}};
+
+    \draw[gost_arrow] (r_start.south) -- (r_read.north);
+    \draw[gost_arrow] (r_read.south) -- (r_cpu.north);
+    \draw[gost_arrow] (r_cpu.south) -- (r_view.north);
+    \draw[gost_arrow] (r_view.south) -- (r_draw.north);
+    \draw[gost_arrow] (r_draw.south) -- (r_ls.north);
+    \draw[gost_arrow] (r_ls.south) -- (r_quant.north);
+    \draw[gost_arrow] (r_quant.south) -- (r_le.north);
+    \draw[gost_arrow] (r_le.south) -- (r_enc.north);
+    \draw[gost_arrow] (r_enc.south) -- (r_wr.north);
+    \draw[gost_arrow] (r_wr.south) -- (r_end.north);
+\end{tikzpicture}

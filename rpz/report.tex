@@ -1,0 +1,76 @@
+\documentclass{bmstu}
+
+\usepackage{siunitx}
+\usepackage{array}
+\usepackage{longtable}
+
+\sisetup{
+    round-mode      = places,
+    round-precision = 2,
+}
+
+% Настройка листингов (снятие принудительного плавающего режима для многостраничных листингов
+% и определение синтаксиса языка Rust)
+\lstdefinelanguage{Rust}{
+    keywords={
+        as, async, await, break, const, continue, crate, dyn, else, enum, extern,
+        false, fn, for, if, impl, in, let, loop, match, mod, move, mut, pub, ref,
+        return, self, Self, static, struct, super, trait, true, type, unsafe, use,
+        where, while
+    },
+    ndkeywords={
+        u8, u16, u32, u64, usize, i8, i16, i32, i64, isize, f32, f64, bool, str,
+        String, Vec, Box, Option, Result, Some, None, Ok, Err, Path, PathBuf, File
+    },
+    sensitive=true,
+    comment=[l]{//},
+    morecomment=[s]{/*}{*/},
+    morestring=[b]"
+}
+
+\lstset{
+    float=false,
+    showtabs=false,
+    tabsize=4,
+    captionpos=t,
+    abovecaptionskip=6pt,
+    belowcaptionskip=6pt,
+    xleftmargin=0.6cm,
+    xrightmargin=0.1cm,
+    frame=single,
+    breaklines=true,
+    breakatwhitespace=true
+}
+
+\input{etc/tikz_gost}
+
+\begin{document}
+
+\makecourseworktitle
+    {Информатика и системы управления}
+    {Программное обеспечение ЭВМ и информационные технологии}
+    {Разработка загружаемого модуля ядра для вывода системных показателей на дисплей USB-клавиатуры в ОС Linux}
+    {Евграфов~Ф.~Д./ИУ7-75Б}
+    {Рязанова~Н.~Ю.}
+    {}
+
+\setcounter{page}{4}
+
+\include{etc/referat}
+\include{etc/abbr}
+
+\vspace*{-0.71cm}
+\def\contentsname{\begin{center}\LargeСОДЕРЖАНИЕ\end{center}}
+\tableofcontents
+
+\include{content/intro}
+\include{content/analysis}
+\include{content/design}
+\include{content/tech}
+\include{content/research}
+\include{content/conclusion}
+
+\include{etc/links}
+\include{etc/addition}
+
+\end{document}

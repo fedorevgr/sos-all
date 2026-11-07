@@ -1,0 +1,198 @@
+\chapter{Технологический раздел}
+
+В данном разделе обосновывается выбор языков программирования, системных библиотек и инструментальных средств сборки, описывается файловая структура и реализация ключевых подсистем загружаемого модуля ядра \texttt{ajazz\_display} и процесса-демона \texttt{ajazz-daemon}, а также приводятся методика и результаты модульного, интеграционного и негативного тестирования.
+
+\section{Выбор средств реализации и структура программного комплекса}
+
+Реализация компонентов выполнена с учётом специфики привилегированного и непривилегированного режимов ОС Linux:
+\begin{itemize}
+    \item \textbf{Загружаемый модуль ядра \texttt{ajazz\_display}} разработан на языке программирования Си (стандарт \texttt{gnu11}, принятый в ядре Linux) и собирается штатной системой сборки ядра \texttt{Kbuild}~\cite{tsiliuric,ldd3}. Используются ядерные интерфейсы \texttt{<linux/usb.h>} (драйверы и синхронные запросы USB), \texttt{<linux/miscdevice.h>} (регистрация символьного узла ВФС), \texttt{<linux/rcupdate.h>} и \texttt{<linux/sched/signal.h>} (обход дескрипторов \texttt{task\_struct}), \texttt{<linux/kernel\_stat.h>} (статистика ЦП), \texttt{<linux/mm.h>} и \texttt{<linux/vmstat.h>} (учёт страниц физической памяти), \texttt{<linux/kref.h>} и \texttt{<linux/mutex.h>} (синхронизация и время жизни контекста).
+    \item \textbf{Фоновый процесс-демон \texttt{ajazz-daemon}} разработан на системном языке программирования Rust (редакция 2024, компилятор \texttt{rustc 1.96.0})~\cite{klabnik_rust,rust_reference}. Статическая система типов и проверка времён жизни ссылок гарантируют отсутствие ошибок обращения к освобождённой памяти и выхода за границы буферов без использования сборщика мусора. Для асинхронного мультиплексирования таймеров применён каркас \texttt{tokio}~\cite{tokio_docs}, для растеризации встроенного контурного шрифта TrueType~--- библиотека \texttt{ab\_glyph}~\cite{ab_glyph_docs}, для десериализации конфигурации формата TOML~--- связка \texttt{serde} и \texttt{toml}.
+\end{itemize}
+
+Назначение основных файлов исходного кода программного комплекса приведено в таблице~\ref{tab:source-structure}.
+
+\begin{table}[H]
+    \centering
+    \caption{Модульная структура исходного кода программного комплекса}
+    \label{tab:source-structure}
+    \footnotesize\begin{tabular}{|l|p{9.8cm}|}
+        \hline
+        \textbf{Файл исходного кода} & \textbf{Назначение модуля} \\
+        \hline
+        \texttt{module/protocol.h} & Константы USB, упакованные структуры канального протокола и двоичного интерфейса ВФС, статические проверки размеров \texttt{static\_assert} \\
+        \hline
+        \texttt{module/main.c} & Точки входа ЗМЯ, привязка интерфейса~$3$, динамический захват и возврат интерфейса~$2$, обработчики ВФС \texttt{open}, \texttt{release}, \texttt{read}, \texttt{write} \\
+        \hline
+        \texttt{module/display.c} & ПДП-совместимая отправка отчётов \texttt{HID Feature}, фрагментированная передача кадра ($8 \times 4096$~Б) с чтением подтверждений и установка ЧРВ \\
+        \hline
+        \texttt{module/telemetry.c} & Сбор показателей времени работы ОС, состояний задач под защитой RCU, счётчиков ЦП и страниц физической памяти \\
+        \hline
+        \texttt{daemon/src/protocol/} & Зеркальные упакованные структуры АБИ ВФС, квантование RGB565 и объекты команд \texttt{PutFrameCommand}, \texttt{SyncTimeCommand} \\
+        \hline
+        \texttt{daemon/src/device/} & Абстракция устройства, клиент \texttt{open\_chardev} на основе \texttt{dup()}, чтение подкачки из \texttt{/proc/meminfo} и отладочный режим сохранения в файл \\
+        \hline
+        \texttt{daemon/src/render/} & Холст $160 \times 96$, растеризатор шрифта \texttt{ab\_glyph}, модели трёх информационных экранов и диспетчер режимов \texttt{PageManager} \\
+        \hline
+        \texttt{daemon/src/app/} & Главный цикл \texttt{DaemonApp}, наблюдатель модификации файла \texttt{ConfigWatcher} и политика синхронизации времени \texttt{TimeSyncPolicy} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\section{Реализация загружаемого модуля ядра \texttt{ajazz\_display}}
+
+Полный текст заголовочного файла двоичного протокола \texttt{module/protocol.h} и диспетчера символьного устройства вынесен в приложение~А. Рассмотрим ключевые узлы реализации механизма ядра.
+
+В листинге~\ref{lst:usb-claim} представлена реализация функций динамического перехвата интерфейса данных~$2$ у штатного драйвера \texttt{usbhid} при открытии символьного устройства и его принудительного возврата при закрытии (\texttt{module/main.c}). Вызов \texttt{device\_release\_driver()} корректно завершает работу \texttt{usbhid} на интерфейсе~$2$ перед его захватом через \texttt{usb\_driver\_claim\_interface()}, а при закрытии дескриптора явный вызов \texttt{device\_attach()} инициирует повторное связывание интерфейса со штатным драйвером ядра.
+
+\lstinputlisting[
+    language=C,
+    firstline=114,
+    lastline=183,
+    caption={Функции захвата и возврата интерфейса данных \texttt{2} драйверу \texttt{usbhid} (\texttt{module/main.c})},
+    label={lst:usb-claim}
+]{../module/main.c}
+
+В листинге~\ref{lst:kernel-telemetry} приведена реализация подсистемы сбора системных показателей ядра (\texttt{module/telemetry.c}). Обход глобального списка процессов \texttt{for\_each\_process(p)} заключён в критическую секцию чтения \texttt{rcu\_read\_lock()} / \texttt{rcu\_read\_unlock()}, а поля \texttt{\_\_state} и \texttt{exit\_state} считываются макросом \texttt{READ\_ONCE()}. При вычислении объёма файлового страничного кэша \texttt{mem\_cached\_kb} из общего числа файловых страниц \texttt{NR\_FILE\_PAGES} вычитается размер буферов блочных устройств \texttt{mem\_buffers\_kb}, что предотвращает двойной учёт буферных страниц и соответствует семантике поля \texttt{Cached} ядра Linux.
+
+\lstinputlisting[
+    language=C,
+    firstline=26,
+    lastline=94,
+    caption={Неблокирующий сбор системных показателей в пространстве ядра (\texttt{module/telemetry.c})},
+    label={lst:kernel-telemetry}
+]{../module/telemetry.c}
+
+В листинге~\ref{lst:send-feature} показана функция отправки управляющих отчётов \texttt{send\_feature\_cmd()} (\texttt{module/display.c}). Оба буфера (\texttt{cmd} и \texttt{rsp} размером по $64$~байта) размещаются в динамической памяти ядра вызовом \texttt{kmalloc(..., GFP\_KERNEL)}, что обеспечивает корректное отображение страниц контроллером ПДП в \texttt{usb\_hcd\_map\_urb\_for\_dma()} и исключает ошибку \texttt{-EAGAIN}, возникающую при передаче указателей на стек потока ядра.
+
+\lstinputlisting[
+    language=C,
+    firstline=44,
+    lastline=95,
+    caption={Отправка управляющего отчёта \texttt{HID Feature} с буферами ПДП (\texttt{module/display.c})},
+    label={lst:send-feature}
+]{../module/display.c}
+
+Пакетная передача подготовленного $32\,768$-байтового буфера изображения \texttt{ajazz\_display\_upload()} приведена в листинге~\ref{lst:display-upload}. После инициализации сеанса (\texttt{AJAZZ\_OP\_START}) и объявления восьми фрагментов (\texttt{AJAZZ\_OP\_IMAGE\_CFG}) цикл последовательно отправляет блоки по $4096$~байт в точку \texttt{EP 0x03 OUT}, контролируя отсутствие усечённой записи ($\texttt{actual\_len} = 4096$), считывает $64$-байтовое подтверждение из \texttt{EP 0x84 IN} и фиксирует кадр командой \texttt{AJAZZ\_OP\_SAVE}.
+
+\lstinputlisting[
+    language=C,
+    firstline=169,
+    lastline=201,
+    caption={Функция фрагментированной выгрузки кадра на дисплей (\texttt{module/display.c})},
+    label={lst:display-upload}
+]{../module/display.c}
+
+\section{Реализация фонового процесса-демона \texttt{ajazz-daemon}}
+
+На стороне пространства пользователя взаимодействие с символьным устройством инкапсулировано в модуле \texttt{daemon/src/device/chardev.rs}, представленном в листинге~\ref{lst:chardev-rust}. Функция \texttt{open\_chardev()} выполняет единственный системный вызов \texttt{open()} с правами чтения и записи, после чего клонирует дескриптор методом \texttt{file.try\_clone()} (обёртка над системным вызовом \texttt{dup()}). В методе \texttt{ChardevWriter::write()} намеренно используется однократный системный вызов \texttt{write()} вместо циклической дозаписи \texttt{write\_all()}: поскольку ядро трактует каждый вызов \texttt{write()} как самодостаточный пакет с заголовком \texttt{\textquotedbl{}AJZP\textquotedbl{}}, попытка дослать остаток буфера вторым вызовом нарушила бы атомарность кадрирования.
+
+\lstinputlisting[
+    language=Rust,
+    firstline=13,
+    lastline=51,
+    caption={Клиент символьного устройства на базе дублирования дескриптора \texttt{dup()} (\texttt{chardev.rs})},
+    label={lst:chardev-rust}
+]{../daemon/src/device/chardev.rs}
+
+Координация периодического обновления экрана и наблюдения за файлом настроек реализована в структуре \texttt{DaemonApp} (\texttt{daemon/src/app/core.rs}, листинг~\ref{lst:daemon-loop}). Макрос \texttt{tokio::select!} мультиплексирует два асинхронных таймера с политикой \texttt{MissedTickBehavior::Delay}: основной таймер обновления кадра \texttt{tick\_timer} и ежесекундный таймер проверки метаданных файла конфигурации \texttt{watch\_timer}. При обнаружении нового времени модификации файла настройки немедленно применяются к диспетчеру страниц \texttt{PageManager}, выполняется внеочередной такт обновления панели и перенастраивается период \texttt{tick\_timer} без закрытия дескриптора \texttt{/dev/ajazz\_display}. Если в файле конфигурации допущена синтаксическая ошибка, \texttt{ConfigWatcher} сохраняет прежнюю отметку времени и продолжает работу на последней корректной конфигурации.
+
+\lstinputlisting[
+    language=Rust,
+    firstline=75,
+    lastline=146,
+    caption={Асинхронный цикл диспетчеризации процесса-демона (\texttt{daemon/src/app/core.rs})},
+    label={lst:daemon-loop}
+]{../daemon/src/app/core.rs}
+
+Подсистема визуализации формирует три встроенных информационных экрана на сетке размером $160 \times 96$~точек с цветовой палитрой состояния (\texttt{Primary}~--- основной светло-серый текст, \texttt{Accent}~--- зелёный заголовок страницы, \texttt{Warning}~--- жёлтая индикация умеренной нагрузки или наличия заблокированных задач, \texttt{Critical}~--- красная сигнализация перегрузки ЦП свыше $85\,\%$, памяти свыше $90\,\%$ либо появления процессов-зомби). Фактические изображения всех трёх экранов, синтезированные процессом-демоном и декодированные из выходного потока RGB565, приведены на рисунке~\ref{fig:rendered-screens}.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{inc/img/screen_dashboard.png}\\[3pt]
+        {\footnotesize а) «Общая сводка» (\texttt{dashboard})}
+    \end{minipage}\hfill
+    \begin{minipage}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{inc/img/screen_tasks.png}\\[3pt]
+        {\footnotesize б) «Аудит процессов» (\texttt{tasks})}
+    \end{minipage}\hfill
+    \begin{minipage}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{inc/img/screen_memory.png}\\[3pt]
+        {\footnotesize в) «Оперативная память» (\texttt{memory})}
+    \end{minipage}
+    \caption{Графические кадры информационных страниц разрешением $160 \times 96$~точек (RGB565), формируемые процессом-демоном}
+    \label{fig:rendered-screens}
+\end{figure}
+
+\section{Методика и результаты тестирования}
+
+Верификация программного комплекса проводилась на трёх уровнях: автоматизированное модульное и интеграционное тестирование процесса-демона, функциональное тестирование протокола загружаемого модуля ядра наборами проверочных сценариев на языке Python и негативное тестирование обработки ошибочных вызовов ВФС.
+
+Автоматизированный тестовый набор процесса-демона (\texttt{cargo test --release}) включает $24$~модульных теста и $1$~сквозной интеграционный тест (\texttt{solid\_green\_frame\_test}). Сводные результаты прохождения всех $25$~тестов приведены в таблице~\ref{tab:rust-tests}.
+
+\begin{table}[H]
+    \centering
+    \caption{Результаты автоматизированного тестирования процесса-демона \texttt{ajazz-daemon}}
+    \label{tab:rust-tests}
+    \footnotesize\begin{tabular}{|p{3.9cm}|c|p{6.5cm}|c|}
+        \hline
+        \textbf{Проверяемая подсистема} & \textbf{Число тестов} & \textbf{Проверяемые инварианты} & \textbf{Статус} \\
+        \hline
+        Двоичный протокол и квантование (\texttt{protocol::*}) & $6$ & Выравнивание и размер структур ($8$ и $96$~Б), обратимость и округление $\text{RGB888} \leftrightarrow \text{RGB565}$, сериализация пакетов $30\,728$~Б и $16$~Б & Пройдено \\
+        \hline
+        Разбор конфигурации и наблюдение (\texttt{config}, \texttt{config\_watch}) & $5$ & Значения по умолчанию, обработка некорректного TOML, повторная попытка чтения после исправления ошибки & Пройдено \\
+        \hline
+        Политика синхронизации времени (\texttt{time\_sync}) & $3$ & Однократная синхронизация при старте, срабатывание периодического интервала, перенастройка на лету & Пройдено \\
+        \hline
+        Синтез страниц и управление режимами (\texttt{render::*}) & $6$ & Расчёт разностной загрузки ЦП, пороги цветовых тонов, переключение страниц и возврат в режим часов \texttt{default} & Пройдено \\
+        \hline
+        Ядро оркестрации демона (\texttt{app::core}) & $4$ & Выполнение тактов диспетчеризации, динамическая смена активной страницы при перезаписи \texttt{config.toml} & Пройдено \\
+        \hline
+        Интеграционный тест (\texttt{render\_green\_test}) & $1$ & Сквозное формирование сплошного кадра RGB565, запись через \texttt{HeadlessWriter} и побайтовая проверка выходного файла $160 \times 96$ & Пройдено \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Для проверки загружаемого модуля ядра \texttt{ajazz\_display} разработан набор функциональных тестов на языке Python (\texttt{module/tests/}):
+\begin{itemize}
+    \item \texttt{test\_telemetry.py}~--- открывает \texttt{/dev/ajazz\_display}, выполняет чтение $96$~байт, распаковывает $14$~полей по формату \texttt{<Q4I9Q} и сверяет положительность времени работы системы, ненулевое число задач ($\texttt{procs\_running} \ge 1$) и согласованность объёмов памяти ($\texttt{mem\_free\_kb} \le \texttt{mem\_total\_kb}$, $\texttt{mem\_available\_kb} \le \texttt{mem\_total\_kb}$);
+    \item \texttt{test\_put\_frame.py}~--- формирует пакет \texttt{AJAZZ\_CMD\_FRAME\_RAW} длиной $30\,728$~байт с тестовой заливкой $160 \times 96$ в кодировке RGB565 и проверяет возврат системным вызовом \texttt{write()} точного числа записанных байт;
+    \item \texttt{test\_sync\_time.py}~--- формирует $16$-байтовый пакет \texttt{AJAZZ\_CMD\_SET\_TIME} с текущим локальным временем ОС и проверяет успешное завершение управляющей транзакции USB и переход панели в режим часов.
+\end{itemize}
+
+Результаты проверки устойчивости модуля ядра к некорректным действиям пользовательских процессов сведены в таблице~\ref{tab:negative-tests}.
+
+\begin{table}[H]
+    \centering
+    \caption{Результаты тестирования обработки нештатных ситуаций модулем ядра \texttt{ajazz\_display}}
+    \label{tab:negative-tests}
+    \footnotesize\begin{tabular}{|p{5.6cm}|c|p{5.6cm}|}
+        \hline
+        \textbf{Тестовое воздействие} & \textbf{Код возврата} & \textbf{Наблюдаемое поведение модуля ядра} \\
+        \hline
+        Вызов \texttt{open()} при отключённой клавиатуре & \texttt{-ENODEV} & Отказ открытия без захвата ресурсов \\
+        \hline
+        Повторный вызов \texttt{open()} вторым процессом & \texttt{-EBUSY} & Сохранение монопольного сеанса первого процесса \\
+        \hline
+        Чтение \texttt{read()} с буфером менее $96$~байт & \texttt{-EINVAL} & Предотвращение частичного чтения структуры \\
+        \hline
+        Запись \texttt{write()} с неверной сигнатурой \texttt{magic} & \texttt{-EINVAL} & Отклонение пакета до обращения к шине USB \\
+        \hline
+        Несовпадение размера буфера с $8 + \texttt{payload\_len}$ & \texttt{-EINVAL} & Защита от рассинхронизации границ пакета \\
+        \hline
+        Передача кода команды \texttt{0x02} (\texttt{FRAME\_ANIM}) или неизвестного кода & \texttt{-EOPNOTSUPP} & Корректный отказ с записью предупреждения в журнал ядра \\
+        \hline
+        Передача недоступного пользовательского указателя & \texttt{-EFAULT} & Безопасный перехват в \texttt{copy\_from\_user} / \texttt{copy\_to\_user} и освобождение буфера \texttt{kfree} \\
+        \hline
+        Закрытие дескриптора процесса-демона & \texttt{0} & Вызов \texttt{device\_attach()}, немедленное восстановление привязки \texttt{usbhid} к интерфейсу~$2$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\section{Вывод}
+
+В технологическом разделе описана программная реализация загружаемого модуля ядра \texttt{ajazz\_display} на языке Си и фонового процесса-демона \texttt{ajazz-daemon} на языке Rust. Реализованы механизмы безопасного переключения интерфейса данных~$2$ со штатным драйвером \texttt{usbhid}, неблокирующего сбора показателей состояния задач и памяти с использованием RCU, ПДП-совместимого обмена по шине USB и однократного открытия символьного устройства с разделением дескриптора через \texttt{dup()}. Все $25$~автоматизированных тестов процесса-демона, а также функциональные и негативные проверки модуля ядра успешно пройдены.

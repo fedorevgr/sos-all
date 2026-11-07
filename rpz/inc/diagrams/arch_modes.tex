@@ -1,0 +1,63 @@
+\begin{tikzpicture}[
+    every node/.style={font=\scriptsize, align=center},
+    layer/.style={draw=black, dashed, thick, rounded corners=3pt},
+    blk/.style={draw=black, thick, fill=white, rectangle, rounded corners=2pt, inner sep=3.5pt},
+    arr/.style={thick, -{Latex[length=2mm, width=1.4mm]}},
+    biarr/.style={thick, {Latex[length=2mm, width=1.4mm]}-{Latex[length=2mm, width=1.4mm]}}
+]
+    % Режим пользователя
+    \draw[layer] (-7.5, 4.80) rectangle (7.5, 8.20);
+    \node[anchor=north west, font=\scriptsize\bfseries] at (-7.3, 8.10) {Пространство пользователя (непривилегированный режим)};
+
+    \node[blk, minimum width=2.8cm, minimum height=1.0cm] (cfg) at (-5.80, 6.85) {Файл конфигурации\\\texttt{config.toml}};
+    \node[blk, minimum width=4.2cm, minimum height=1.05cm] (app) at (-0.15, 6.85) {Процесс-демон \texttt{ajazz-daemon}\\(\texttt{DaemonApp}, \texttt{PageManager}, \texttt{Canvas})};
+    \node[blk, minimum width=3.3cm, minimum height=1.05cm] (fd) at (5.45, 6.85) {Клиент устройства\\(\texttt{open(O\_RDWR)} + \texttt{dup()})};
+
+    \node[blk, minimum width=3.0cm, minimum height=0.8cm] (proc) at (-5.55, 5.42) {Файловая система \texttt{procfs}\\(\texttt{/proc/meminfo}: подкачка)};
+    \node[blk, minimum width=3.3cm, minimum height=0.8cm] (rdwr) at (5.45, 5.42) {\texttt{ChardevTelemetry} (\texttt{read})\\\texttt{ChardevWriter} (\texttt{write})};
+
+    \draw[arr] (cfg.east) -- node[above] {опрос \texttt{mtime}} (app.west);
+    \draw[arr] (app.east) -- node[above] {команды} (fd.west);
+    \draw[arr] (fd.south) -- (rdwr.north);
+    \draw[arr] (proc.east) -| ([xshift=-0.6cm]app.south);
+
+    % Граница режимов
+    \draw[very thick] (-7.5, 4.46) -- (7.5, 4.46);
+    \node[fill=white, inner sep=2pt, font=\scriptsize\itshape] at (-2.3, 4.46) {Граница системных вызовов (\texttt{open}, \texttt{close}, \texttt{read}, \texttt{write})};
+
+    % Режим ядра
+    \draw[layer] (-7.5, -1.75) rectangle (7.5, 4.12);
+    \node[anchor=north west, font=\scriptsize\bfseries] at (-7.3, 4.03) {Пространство ядра ОС Linux (привилегированный режим)};
+
+    \node[blk, minimum width=3.8cm, minimum height=0.95cm] (ksub) at (-5.15, 2.75) {Внутренние подсистемы ядра\\(\texttt{task\_struct} + RCU,\\ \texttt{kernel\_cpustat}, \texttt{si\_meminfo})};
+    \node[blk, minimum width=5.2cm, minimum height=0.90cm] (vfs) at (3.95, 2.95) {Виртуальная файловая система (ВФС), \texttt{miscdevice}\\Устройство \texttt{/dev/ajazz\_display} (\texttt{struct file})};
+
+    \node[blk, minimum width=3.4cm, minimum height=1.0cm] (telem) at (-0.65, 1.42) {Сбор показателей\\\texttt{telemetry.c}\\(снимок 96~байт)};
+    \node[blk, minimum width=3.7cm, minimum height=1.0cm] (mainc) at (4.20, 1.42) {Диспетчер ВФС и USB\\\texttt{main.c}\\(\texttt{ajazz\_lock}, \texttt{io\_mutex}, \texttt{kref})};
+
+    \node[blk, minimum width=3.5cm, minimum height=0.95cm] (usbhid) at (-5.15, -0.80) {Штатный драйвер ядра\\\texttt{usbhid}};
+    \node[blk, minimum width=3.6cm, minimum height=0.95cm] (dispc) at (-0.20, -0.80) {Транспортный уровень\\\texttt{display.c} (буферы \texttt{kmalloc})};
+    \node[blk, minimum width=3.6cm, minimum height=0.95cm] (usbcore) at (5.10, -0.80) {Подсистема \texttt{USB Core}\\и драйвер контроллера HCD};
+
+    \draw[biarr] (rdwr.south) -- ([xshift=1.5cm]vfs.north);
+    \draw[biarr] ([xshift=0.25cm]vfs.south) -- (mainc.north);
+    \draw[arr] (ksub.south) |- (telem.west);
+    \draw[biarr] (telem.east) -- (mainc.west);
+    \draw[biarr] ([xshift=-1.3cm]mainc.south) -- (2.90, 0.45) -| (usbhid.north);
+    \node[above, font=\scriptsize] at (-3.75, 0.45) {захват / возврат ИФ~2};
+    \draw[arr] ([xshift=-0.4cm]mainc.south) -- (3.80, 0.08) -| (dispc.north);
+    \draw[biarr] (dispc.east) -- (usbcore.west);
+    \draw[biarr] (usbhid.south) -- (-5.15, -1.55) -| ([xshift=-1.2cm]usbcore.south);
+
+    % Аппаратный уровень
+    \draw[layer] (-7.5, -4.55) rectangle (7.5, -2.05);
+    \node[anchor=north west, font=\scriptsize\bfseries] at (-7.3, -2.15) {Аппаратный уровень (составное устройство USB Ajazz AK832 Pro, \texttt{05ac:024f})};
+
+    \node[blk, minimum width=3.3cm, minimum height=0.95cm] (if01) at (-5.45, -3.80) {Интерфейсы 0 и 1\\Ввод клавиш (\texttt{EP 0x81}, \texttt{0x82})};
+    \node[blk, minimum width=4.8cm, minimum height=0.95cm] (if2) at (-0.65, -3.80) {Интерфейс 2 (канал данных)\\\texttt{EP 0x03 OUT} (4096~Б), \texttt{EP 0x84 IN} (64~Б)};
+    \node[blk, minimum width=4.2cm, minimum height=0.95cm] (if3) at (4.85, -3.80) {Интерфейс 3 (канал управления)\\Отчёты \texttt{HID Feature} (\texttt{EP 0}, 64~Б)};
+
+    \draw[biarr] ([xshift=-0.5cm]usbcore.south) -- (4.60, -2.72) -| ([xshift=1.1cm]if01.north);
+    \draw[biarr] ([xshift=0.2cm]usbcore.south) -- (5.30, -2.98) -| (if2.north);
+    \draw[biarr] ([xshift=0.9cm]usbcore.south) -- ([xshift=1.15cm]if3.north);
+\end{tikzpicture}

@@ -1,0 +1,79 @@
+\begin{tikzpicture}
+    \node[gost_term] (w_start) at (0, 0) {Начало \texttt{ajazz\_write}};
+    \node[gost_dec, below=0.55cm of w_start] (w_hdr_len) {$\texttt{d} \neq \texttt{NULL}$ и\\$\texttt{count} \ge 8$?};
+    \node[gost_proc, anchor=north] (w_err1) at ($(w_hdr_len.east)+(2.7, -0.35)$) {$\texttt{ret} := \texttt{-ENODEV}$\\либо \texttt{-EINVAL}};
+
+    \node[gost_io, below=0.8cm of w_hdr_len] (w_cp_hdr) {\texttt{copy\_from\_user(\&pkt, 8)}};
+    \node[gost_dec, below=0.55cm of w_cp_hdr] (w_hdr_ok) {\texttt{magic = \textquotedbl{}AJZP\textquotedbl{}} и\\$\texttt{count} = 8 + \texttt{len}$?};
+    \node[gost_proc, anchor=north] (w_err2) at ($(w_hdr_ok.east)+(2.7, -0.35)$) {$\texttt{ret} := \texttt{-EFAULT}$\\либо \texttt{-EINVAL}};
+
+    \node[gost_dec, below=0.85cm of w_hdr_ok] (w_is_raw) {$\texttt{cmd} = \texttt{FRAME\_RAW}$?};
+
+    % Левая ветвь: передача кадра RGB565
+    \node[gost_dec, anchor=north] (w_raw_chk) at ($(w_is_raw.west)+(-3.1, -0.45)$) {$\texttt{len} = 30\,720$ и\\$\texttt{d->data} \neq \texttt{NULL}$?};
+    \node[gost_sub, below=0.75cm of w_raw_chk] (w_raw_buf) {\texttt{kmalloc(32768)}, \texttt{ajazz\_frame\_fill}\\\texttt{copy\_from\_user(pixels, 30720)}};
+    \node[gost_sub, below=0.55cm of w_raw_buf] (w_raw_up) {Под защитой \texttt{d->io\_mutex}:\\\texttt{ajazz\_display\_upload}, \texttt{kfree}};
+    \node[gost_proc, anchor=north] (w_raw_err) at ($(w_raw_chk.east)+(2.5, -0.4)$) {$\texttt{ret} := \texttt{-EINVAL}$\\либо \texttt{-ENODEV}};
+
+    % Правая ветвь: проверка SET_TIME
+    \node[gost_dec, anchor=north] (w_is_time) at ($(w_is_raw.east)+(2.8, -0.45)$) {$\texttt{cmd} = \texttt{SET\_TIME}$?};
+    \node[gost_dec, below=0.75cm of w_is_time] (w_time_chk) {$\texttt{len} = 8$?};
+    \node[gost_sub, below=0.75cm of w_time_chk] (w_time_do) {\texttt{copy\_from\_user(\&tp, 8)}\\Под \texttt{io\_mutex}: \texttt{set\_time}};
+
+    \node[gost_proc, anchor=north] (w_err_unsup) at ($(w_is_time.east)+(2.5, -0.4)$) {$\texttt{ret} := \texttt{-EOPNOTSUPP}$};
+    \node[gost_proc, anchor=north] (w_time_err) at ($(w_time_chk.east)+(2.5, -0.4)$) {$\texttt{ret} := \texttt{-EINVAL}$};
+
+    % Финальная проверка результата строго ниже всех блоков обеих ветвей
+    \path let \p1 = (w_raw_up.south), \p2 = (w_time_do.south) in
+        node[gost_dec, anchor=north] (w_ret_chk) at (0, {min(\y1,\y2)-0.95cm}) {$\texttt{ret} = 0$?};
+    \coordinate (w_m_ret) at ($(w_ret_chk.north)+(0, 0.45)$);
+
+    \node[gost_proc, below=0.75cm of w_ret_chk] (w_set_cnt) {$\texttt{res} := \texttt{count}$};
+    \node[gost_proc, anchor=north] (w_set_err) at ($(w_ret_chk.east)+(2.8, -0.35)$) {$\texttt{res} := \texttt{ret}$};
+
+    \node[gost_term, below=1.15cm of w_set_cnt] (w_end) {Конец \texttt{ajazz\_write}\\(возврат \texttt{res})};
+    \coordinate (w_m_end) at ($(w_end.north)+(0, 0.35)$);
+    \coordinate (w_rtrunk) at ($(w_err_unsup.east)+(0.4, 0)$);
+
+    % Связи верхнего уровня
+    \draw[gost_arrow] (w_start.south) -- (w_hdr_len.north);
+    \draw[gost_arrow] (w_hdr_len.south) -- node[right, pos=0.35, font=\scriptsize] {Да} (w_cp_hdr.north);
+    \draw[gost_arrow] (w_hdr_len.east) -| (w_err1.north);
+
+    \draw[gost_arrow] (w_cp_hdr.south) -- (w_hdr_ok.north);
+    \draw[gost_arrow] (w_hdr_ok.south) -- node[right, pos=0.35, font=\scriptsize] {Да} (w_is_raw.north);
+    \draw[gost_arrow] (w_hdr_ok.east) -| (w_err2.north);
+
+    % Диспетчеризация команд
+    \draw[gost_arrow] (w_is_raw.west) -| node[above, pos=0.25, font=\scriptsize] {Да} (w_raw_chk.north);
+    \draw[gost_arrow] (w_is_raw.east) -| (w_is_time.north);
+
+    % Левая ветвь FRAME_RAW
+    \draw[gost_arrow] (w_raw_chk.south) -- node[left, pos=0.35, font=\scriptsize] {Да} (w_raw_buf.north);
+    \draw[gost_arrow] (w_raw_chk.east) -| (w_raw_err.north);
+    \draw[gost_arrow] (w_raw_buf.south) -- (w_raw_up.north);
+
+    % Правая ветвь SET_TIME
+    \draw[gost_arrow] (w_is_time.south) -- node[left, pos=0.35, font=\scriptsize] {Да} (w_time_chk.north);
+    \draw[gost_arrow] (w_is_time.east) -| (w_err_unsup.north);
+    \draw[gost_arrow] (w_time_chk.south) -- node[left, pos=0.35, font=\scriptsize] {Да} (w_time_do.north);
+    \draw[gost_arrow] (w_time_chk.east) -| (w_time_err.north);
+
+    % Слияние всех ветвей команд в w_m_ret -> w_ret_chk.north без пересечений
+    \draw[gost_line] (w_raw_up.south) |- (w_m_ret);
+    \draw[gost_line] (w_raw_err.south) |- (w_m_ret);
+    \draw[gost_line] (w_time_do.south) |- (w_m_ret);
+    \draw[gost_line] (w_err1.south) -- ++(0,-0.25) -| (w_rtrunk |- w_m_ret) -- (w_m_ret);
+    \draw[gost_line] (w_err2.south) -- ++(0,-0.25) -| (w_rtrunk |- w_m_ret);
+    \draw[gost_line] (w_err_unsup.south) -- ++(0,-0.25) -| (w_rtrunk |- w_m_ret);
+    \draw[gost_line] (w_time_err.south) |- (w_m_ret);
+    \draw[gost_arrow] (w_m_ret) -- (w_ret_chk.north);
+
+    % Финальный выбор возвращаемого значения
+    \draw[gost_arrow] (w_ret_chk.south) -- node[right, pos=0.35, font=\scriptsize] {Да} (w_set_cnt.north);
+    \draw[gost_arrow] (w_ret_chk.east) -| (w_set_err.north);
+
+    \draw[gost_line] (w_set_cnt.south) -- (w_m_end);
+    \draw[gost_line] (w_set_err.south) |- (w_m_end);
+    \draw[gost_arrow] (w_m_end) -- (w_end.north);
+\end{tikzpicture}

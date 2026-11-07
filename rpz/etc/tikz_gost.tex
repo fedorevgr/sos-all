@@ -1,0 +1,96 @@
+% Стили TikZ для схем алгоритмов по ГОСТ 19.701-90
+% с учётом кафедральных требований (вход всех стрелок строго сверху,
+% подпись только одной ветви у блока решения, парные блоки границ цикла)
+
+\tikzset{
+    gostbase/.style={
+        draw=black,
+        thick,
+        fill=white,
+        align=center,
+        font=\scriptsize
+    },
+    gost_term/.style={
+        gostbase,
+        rounded rectangle,
+        rounded rectangle arc length=180,
+        minimum width=4.0cm,
+        text width=3.3cm,
+        minimum height=0.8cm
+    },
+    gost_proc/.style={
+        gostbase,
+        rectangle,
+        minimum width=4.0cm,
+        text width=3.6cm,
+        minimum height=0.85cm
+    },
+    gost_sub/.style={
+        gostbase,
+        rectangle,
+        minimum width=4.0cm,
+        text width=3.35cm,
+        minimum height=0.85cm,
+        path picture={
+            \draw[thick] ([xshift=0.18cm]path picture bounding box.north west) --
+                         ([xshift=0.18cm]path picture bounding box.south west);
+            \draw[thick] ([xshift=-0.18cm]path picture bounding box.north east) --
+                         ([xshift=-0.18cm]path picture bounding box.south east);
+        }
+    },
+    gost_io/.style={
+        gostbase,
+        trapezium,
+        trapezium left angle=75,
+        trapezium right angle=105,
+        minimum width=3.4cm,
+        text width=3.2cm,
+        minimum height=0.85cm
+    },
+    gost_dec/.style={
+        gostbase,
+        diamond,
+        aspect=2.3,
+        minimum width=4.0cm,
+        text width=2.55cm,
+        inner sep=1.5pt,
+        minimum height=1.15cm
+    },
+    gost_loop_start/.style={
+        gostbase,
+        chamfered rectangle,
+        chamfered rectangle corners={north west,north east},
+        chamfered rectangle xsep=0.22cm,
+        chamfered rectangle ysep=0.22cm,
+        minimum width=3.6cm,
+        text width=3.3cm,
+        minimum height=0.85cm
+    },
+    gost_loop_end/.style={
+        gostbase,
+        chamfered rectangle,
+        chamfered rectangle corners={south west,south east},
+        chamfered rectangle xsep=0.22cm,
+        chamfered rectangle ysep=0.22cm,
+        minimum width=3.6cm,
+        text width=3.3cm,
+        minimum height=0.75cm
+    },
+    gost_arrow/.style={
+        thick,
+        -{Latex[length=2.2mm, width=1.5mm]}
+    },
+    gost_line/.style={
+        thick
+    },
+    arch_box/.style={
+        draw=black,
+        thick,
+        fill=white,
+        rectangle,
+        rounded corners=2pt,
+        align=center,
+        font=\scriptsize,
+        inner sep=5pt
+    }
+}

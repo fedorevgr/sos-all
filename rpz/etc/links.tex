@@ -1,0 +1,33 @@
+\def\bibname{\begin{center}\LargeСПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ\end{center}}
+
+\makeatletter
+\renewenvironment{thebibliography}[1]{%
+    \section*{\bibname}%
+    \list{\@biblabel{\@arabic\c@enumiv}}{%
+        \settowidth\labelwidth{\@biblabel{#1}}%
+        \advance\leftmargin \labelsep
+        \leftmargin -0mm
+        \itemindent 19.75mm
+        \@openbib@code
+        \usecounter{enumiv}%
+        \let\p@enumiv\@empty
+        \renewcommand\theenumiv{\@arabic\c@enumiv}%
+    }%
+    \sloppy
+    \clubpenalty4000
+    \@clubpenalty \clubpenalty
+    \widowpenalty4000%
+    \sfcode`\.\@m
+}{%
+    \def\@noitemerr{\@latex@warning{Empty `thebibliography' environment}}%
+    \endlist
+}
+\makeatother
+
+\addcontentsline{toc}{chapter}{СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ}
+\renewcommand\bibname{\vspace*{-1.46cm}\begin{center}\largeСПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ\end{center}\vspace{-11mm}}
+
+\begingroup
+\bibliographystyle{etc/utf8gost705u}
+\bibliography{etc/links}
+\endgroup
