@@ -9,10 +9,11 @@ pub use pages::{DEFAULT_CLOCK_PAGE_ID, Page, PageManager, RenderPageCommand};
 
 use crate::config::ThemeConfig;
 use crate::protocol::Rgb565Frame;
-use crate::telemetry::Telemetry;
+use crate::telemetry::{Telemetry, TelemetryRates};
 use ab_glyph::FontArc;
 use canvas::Painter;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 use thiserror::Error;
 
 static EMBEDDED_FONT: &[u8] =
@@ -43,6 +44,7 @@ pub struct Renderer {
     font: FontArc,
     theme: ThemeConfig,
     canvas: Canvas,
+    prev_sample: Option<(Telemetry, Instant)>,
 }
 
 impl Renderer {
@@ -51,6 +53,7 @@ impl Renderer {
             font,
             theme,
             canvas: Canvas::new(),
+            prev_sample: None,
         }
     }
 
@@ -66,10 +69,41 @@ impl Renderer {
     }
 
     pub fn render(&mut self, page: &Page, tel: &Telemetry) -> Rgb565Frame {
+        let now = Instant::now();
+        let rates = match self.prev_sample {
+            Some((ref prev, prev_at)) => {
+                TelemetryRates::from_samples(prev, tel, now.saturating_duration_since(prev_at))
+            }
+            None => TelemetryRates::default(),
+        };
+        self.prev_sample = Some((*tel, now));
+        self.render_with_rates(page, tel, &rates)
+    }
+
+    pub fn render_with_elapsed(
+        &mut self,
+        page: &Page,
+        tel: &Telemetry,
+        elapsed: Duration,
+    ) -> Rgb565Frame {
+        let rates = match self.prev_sample {
+            Some((ref prev, _)) => TelemetryRates::from_samples(prev, tel, elapsed),
+            None => TelemetryRates::default(),
+        };
+        self.prev_sample = Some((*tel, Instant::now()));
+        self.render_with_rates(page, tel, &rates)
+    }
+
+    fn render_with_rates(
+        &mut self,
+        page: &Page,
+        tel: &Telemetry,
+        rates: &TelemetryRates,
+    ) -> Rgb565Frame {
         self.canvas.clear(self.theme.background_rgb);
         let mut painter = Painter::new(&mut self.canvas, &self.font, &self.theme);
         painter.title(&page.name);
-        page.view().draw(&mut painter, tel);
+        page.view().draw(&mut painter, tel, rates);
         self.canvas.to_frame()
     }
 }

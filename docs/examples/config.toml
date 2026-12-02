@@ -11,7 +11,7 @@ interval_hours = 1
 
 [display]
 update_interval_sec = 10
-# Options: "default" (built-in RTC clock / no-image state) or any enabled page id ("dashboard", "tasks", "memory")
+# Options: "default" (built-in RTC clock / no-image state) or any enabled page id ("dashboard", "tasks", "memory", "sched")
 current_page = "default"
 
 [display.theme]
@@ -35,4 +35,9 @@ enabled = true
 [[display.pages]]
 id = "memory"
 name = "Memory (MB)"
+enabled = true
+
+[[display.pages]]
+id = "sched"
+name = "CPU & Sched"
 enabled = true

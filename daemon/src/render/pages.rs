@@ -190,6 +190,19 @@ impl PageManager {
         Some(self.renderer.render(page, tel))
     }
 
+    pub fn render_with_elapsed(
+        &mut self,
+        tel: &Telemetry,
+        elapsed: std::time::Duration,
+    ) -> Option<Rgb565Frame> {
+        let idx = match self.mode {
+            ActiveMode::Page(idx) => idx,
+            ActiveMode::DefaultClock { .. } => return None,
+        };
+        let page = self.pages.get(idx)?;
+        Some(self.renderer.render_with_elapsed(page, tel, elapsed))
+    }
+
     fn load_pages(configs: &[PageConfig]) -> Vec<Page> {
         configs
             .iter()
@@ -308,6 +321,6 @@ mod tests {
             enabled: true,
         });
         let pm = PageManager::from_config(&cfg).unwrap();
-        assert_eq!(pm.pages.len(), 3);
+        assert_eq!(pm.pages.len(), 4);
     }
 }

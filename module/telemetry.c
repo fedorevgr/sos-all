@@ -4,11 +4,13 @@
 #include <linux/kernel_stat.h>
 #include <linux/mm.h>
 #include <linux/mmzone.h>
+#include <linux/percpu.h>
 #include <linux/rcupdate.h>
 #include <linux/sched.h>
 #include <linux/sched/signal.h>
 #include <linux/string.h>
 #include <linux/timekeeping.h>
+#include <linux/vm_event_item.h>
 #include <linux/vmstat.h>
 #include "protocol.h"
 #include "telemetry.h"
@@ -26,6 +28,7 @@ static void collect_uptime(struct ajazz_telemetry *telem)
 static void collect_tasks(struct ajazz_telemetry *telem)
 {
 	struct task_struct *p;
+	struct task_struct *t;
 
 	rcu_read_lock();
 	for_each_process(p) {
@@ -37,9 +40,17 @@ static void collect_tasks(struct ajazz_telemetry *telem)
 			telem->procs_running++;
 		else if (state & TASK_UNINTERRUPTIBLE)
 			telem->procs_blocked++;
+		else if (state & TASK_INTERRUPTIBLE)
+			telem->procs_sleeping++;
 
 		if (exit_state == EXIT_ZOMBIE)
 			telem->procs_zombie++;
+
+		for_each_thread(p, t) {
+			telem->threads_total++;
+			telem->ctx_voluntary += READ_ONCE(t->nvcsw);
+			telem->ctx_involuntary += READ_ONCE(t->nivcsw);
+		}
 	}
 	rcu_read_unlock();
 }
@@ -83,6 +94,26 @@ static void collect_memory(struct ajazz_telemetry *telem)
 		telem->mem_cached_kb -= telem->mem_buffers_kb;
 }
 
+static void collect_vm_events(struct ajazz_telemetry *telem)
+{
+#ifdef CONFIG_VM_EVENT_COUNTERS
+	int cpu;
+	u64 total_faults = 0;
+	u64 major_faults = 0;
+
+	for_each_possible_cpu(cpu) {
+		struct vm_event_state *ves = &per_cpu(vm_event_states, cpu);
+
+		total_faults += READ_ONCE(ves->event[PGFAULT]);
+		major_faults += READ_ONCE(ves->event[PGMAJFAULT]);
+	}
+
+	telem->pgfault_major = major_faults;
+	telem->pgfault_minor = total_faults >= major_faults ?
+			       total_faults - major_faults : 0;
+#endif
+}
+
 void ajazz_telemetry_collect(struct ajazz_telemetry *telem)
 {
 	memset(telem, 0, sizeof(*telem));
@@ -91,4 +122,5 @@ void ajazz_telemetry_collect(struct ajazz_telemetry *telem)
 	collect_tasks(telem);
 	collect_cpu(telem);
 	collect_memory(telem);
+	collect_vm_events(telem);
 }

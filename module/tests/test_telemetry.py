@@ -4,7 +4,7 @@ import unittest
 
 from base import BaseDeviceTest
 
-TELEMETRY_FMT = "<QIIIIQQQQQQQQQ"
+TELEMETRY_FMT = "<Q6I13Q"
 
 
 def read_proc_uptime() -> int:
@@ -27,8 +27,10 @@ class TestTelemetry(BaseDeviceTest):
             uptime_secs,
             procs_total,
             procs_running,
+            procs_sleeping,
             _procs_blocked,
             _procs_zombie,
+            threads_total,
             cpu_user,
             cpu_system,
             cpu_idle,
@@ -38,6 +40,10 @@ class TestTelemetry(BaseDeviceTest):
             mem_available_kb,
             _mem_buffers_kb,
             _mem_cached_kb,
+            ctx_voluntary,
+            _ctx_involuntary,
+            pgfault_minor,
+            _pgfault_major,
         ) = struct.unpack(TELEMETRY_FMT, raw)
 
         proc_uptime = read_proc_uptime()
@@ -46,8 +52,12 @@ class TestTelemetry(BaseDeviceTest):
 
         self.assertGreater(procs_total, 0)
         self.assertGreaterEqual(procs_running, 1)
+        self.assertGreater(procs_sleeping, 0)
+        self.assertGreaterEqual(threads_total, procs_total)
 
         self.assertGreater(cpu_user + cpu_system + cpu_idle, 0)
+        self.assertGreater(ctx_voluntary, 0)
+        self.assertGreater(pgfault_minor, 0)
 
         proc_mem_total = read_proc_mem_total_kb()
         self.assertEqual(mem_total_kb, proc_mem_total)

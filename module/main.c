@@ -14,7 +14,7 @@
 #include "telemetry.h"
 
 MODULE_LICENSE("GPL");
-MODULE_AUTHOR("IU7 Student");
+MODULE_AUTHOR("Evgrafov Fedor");
 MODULE_DESCRIPTION("Ajazz AK832 Pro USB Display Controller");
 MODULE_VERSION("0.6");
 
@@ -242,7 +242,7 @@ static int ajazz_release(struct inode *inode, struct file *filp)
 
 /*
  * Telemetry Read Handler (Ring 0 -> Ring 3).
- * Returns struct ajazz_telemetry (96 bytes).
+ * Returns struct ajazz_telemetry (136 bytes).
  */
 static ssize_t ajazz_read(struct file *filp, char __user *ubuf,
 			  size_t count, loff_t *ppos)

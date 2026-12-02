@@ -104,6 +104,11 @@ impl Default for DisplayConfig {
                     name: "Memory (MB)".to_string(),
                     enabled: true,
                 },
+                PageConfig {
+                    id: "sched".to_string(),
+                    name: "CPU & Sched".to_string(),
+                    enabled: true,
+                },
             ],
         }
     }
@@ -173,6 +178,6 @@ mod tests {
         assert_eq!(parsed.display.current_page, "tasks");
         assert_eq!(parsed.display.theme.background_rgb, [0, 255, 0]);
         assert_eq!(parsed.display.theme.accent_rgb, DEFAULT_ACCENT_RGB);
-        assert_eq!(parsed.display.pages.len(), 3);
+        assert_eq!(parsed.display.pages.len(), 4);
     }
 }

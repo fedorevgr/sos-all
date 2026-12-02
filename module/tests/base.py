@@ -29,8 +29,8 @@ class BaseDeviceTest(unittest.TestCase):
 
     def read_telemetry(self) -> bytes:
         with open(self.device_path, "rb") as f:
-            data = f.read(96)
-        self.assertEqual(len(data), 96, "Short read from device")
+            data = f.read(136)
+        self.assertEqual(len(data), 136, "Short read from device")
         return data
 
     def confirm(self, prompt: str):

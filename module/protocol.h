@@ -216,8 +216,10 @@ struct ajazz_telemetry {
 	__u64 uptime_secs;
 	__u32 procs_total;
 	__u32 procs_running;
+	__u32 procs_sleeping;
 	__u32 procs_blocked;
 	__u32 procs_zombie;
+	__u32 threads_total;
 	__u64 cpu_user;
 	__u64 cpu_system;
 	__u64 cpu_idle;
@@ -227,13 +229,17 @@ struct ajazz_telemetry {
 	__u64 mem_available_kb;
 	__u64 mem_buffers_kb;
 	__u64 mem_cached_kb;
+	__u64 ctx_voluntary;
+	__u64 ctx_involuntary;
+	__u64 pgfault_minor;
+	__u64 pgfault_major;
 } __packed;
 
 static_assert(sizeof(struct ajazz_user_packet) == 8,
 	      "ajazz_user_packet must be 8 bytes");
 static_assert(sizeof(struct ajazz_time_payload) == 8,
 	      "ajazz_time_payload must be 8 bytes");
-static_assert(sizeof(struct ajazz_telemetry) == 96,
-	      "ajazz_telemetry must be 96 bytes");
+static_assert(sizeof(struct ajazz_telemetry) == 136,
+	      "ajazz_telemetry must be 136 bytes");
 
 #endif /* _AJAZZ_PROTOCOL_H */

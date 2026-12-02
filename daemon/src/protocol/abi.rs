@@ -76,8 +76,10 @@ pub struct AjazzTelemetry {
     pub uptime_secs: u64,
     pub procs_total: u32,
     pub procs_running: u32,
+    pub procs_sleeping: u32,
     pub procs_blocked: u32,
     pub procs_zombie: u32,
+    pub threads_total: u32,
     pub cpu_user: u64,
     pub cpu_system: u64,
     pub cpu_idle: u64,
@@ -87,12 +89,16 @@ pub struct AjazzTelemetry {
     pub mem_available_kb: u64,
     pub mem_buffers_kb: u64,
     pub mem_cached_kb: u64,
+    pub ctx_voluntary: u64,
+    pub ctx_involuntary: u64,
+    pub pgfault_minor: u64,
+    pub pgfault_major: u64,
 }
 
 // Same guarantees as the static_asserts at the bottom of protocol.h.
 const _: () = assert!(size_of::<AjazzUserPacket>() == 8);
 const _: () = assert!(size_of::<AjazzTimePayload>() == 8);
-const _: () = assert!(size_of::<AjazzTelemetry>() == 96);
+const _: () = assert!(size_of::<AjazzTelemetry>() == 136);
 
 /// Plain-old-data that crosses the kernel boundary as raw bytes.
 ///
