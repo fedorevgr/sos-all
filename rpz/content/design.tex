@@ -145,93 +145,64 @@
 
 \section{Разработка схем алгоритмов работы компонентов}
 
-Для предотвращения взаимных блокировок и обращений к освобождённой памяти при внезапном отключении кабеля USB в алгоритмах модуля ядра контекст устройства \textit{struct ajazz\_device} защищён двумя мьютексами и счётчиком ссылок \textit{struct kref}:
-\begin{itemize}
-    \item глобальный мьютекс \textit{ajazz\_lock} защищает указатель на активный экземпляр \textit{ajazz\_dev}, флаг \textit{disconnected} при открытии устройства и счётчик активных дескрипторов \textit{open\_count};
-    \item объектный мьютекс \textit{d->io\_mutex} сериализует синхронные USB-транзакции в \textit{ajazz\_write()} и освобождение интерфейса в \textit{ajazz\_release()} относительно отключения устройства в \textit{ajazz\_disconnect()};
-    \item счётчик ссылок \textit{d->kref} инициализируется единицей в \textit{ajazz\_probe()}, увеличивается при успешном открытии в \textit{ajazz\_open()} и уменьшается в \textit{ajazz\_release()} и \textit{ajazz\_disconnect()}.
-\end{itemize}
-Деструктор \textit{ajazz\_device\_free()} освобождает ссылку на \textit{struct usb\_device} вызовом \textit{usb\_put\_dev()} и память контекста \textit{kfree(d)} только после того, как завершены и отсоединение USB-интерфейса, и закрытие файлового дескриптора.
+% Для предотвращения взаимных блокировок и обращений к освобождённой памяти при внезапном отключении кабеля USB в алгоритмах модуля ядра контекст устройства \textit{struct ajazz\_device} защищён двумя мьютексами и счётчиком ссылок \textit{struct kref}:
+% \begin{itemize}
+%     \item глобальный мьютекс \textit{ajazz\_lock} защищает указатель на активный экземпляр \textit{ajazz\_dev}, флаг \textit{disconnected} при открытии устройства и счётчик активных дескрипторов \textit{open\_count};
+%     \item объектный мьютекс \textit{d->io\_mutex} сериализует синхронные USB-транзакции в \textit{ajazz\_write()} и освобождение интерфейса в \textit{ajazz\_release()} относительно отключения устройства в \textit{ajazz\_disconnect()};
+%     \item счётчик ссылок \textit{d->kref} инициализируется единицей в \textit{ajazz\_probe()}, увеличивается при успешном открытии в \textit{ajazz\_open()} и уменьшается в \textit{ajazz\_release()} и \textit{ajazz\_disconnect()}.
+% \end{itemize}
+% Деструктор \textit{ajazz\_device\_free()} освобождает ссылку на \textit{struct usb\_device} вызовом \textit{usb\_put\_dev()} и память контекста \textit{kfree(d)} только после того, как завершены и отсоединение USB-интерфейса, и закрытие файлового дескриптора.
+%
+% На рисунке~\ref{fig:schema-init-probe} показаны схемы алгоритмов инициализации модуля \textit{ajazz\_init()} и привязки к управляющему интерфейсу \textit{ajazz\_probe()}.
+% Функция \textit{ajazz\_init()} последовательно регистрирует символьное устройство \textit{miscdevice} и USB-драйвер; при сбое регистрации USB-драйвера выполняется откат \textit{misc\_deregister()} для исключения утечки узла в \textit{/dev}.
+% Обработчик \textit{ajazz\_probe()} отбирает только интерфейс~$3$ проводной конфигурации ($\textit{bNumInterfaces} = 4$), выделяет контекст \textit{struct ajazz\_device}, инициализирует \textit{io\_mutex} и \textit{kref}, после чего под защитой \textit{ajazz\_lock} сохраняет указатель на активное устройство.
+%
+% \begin{figure}[H]
+%     \centering
+%     \resizebox{0.96\textwidth}{!}{\input{inc/schemas/schema_init_probe}}
+%     \caption{Схемы алгоритмов инициализации модуля \textit{ajazz\_init} и привязки устройства \textit{ajazz\_probe}}
+%     \label{fig:schema-init-probe}
+% \end{figure}
 
-На рисунке~\ref{fig:schema-init-probe} показаны схемы алгоритмов инициализации модуля \textit{ajazz\_init()} и привязки к управляющему интерфейсу \textit{ajazz\_probe()}.
-Функция \textit{ajazz\_init()} последовательно регистрирует символьное устройство \textit{miscdevice} и USB-драйвер; при сбое регистрации USB-драйвера выполняется откат \textit{misc\_deregister()} для исключения утечки узла в \textit{/dev}.
-Обработчик \textit{ajazz\_probe()} отбирает только интерфейс~$3$ проводной конфигурации ($\textit{bNumInterfaces} = 4$), выделяет контекст \textit{struct ajazz\_device}, инициализирует \textit{io\_mutex} и \textit{kref}, после чего под защитой \textit{ajazz\_lock} сохраняет указатель на активное устройство.
+Схемы алгоритмов инициализации и выгрузки модуля ядра приведены на рисунке~\ref{fig:schema-init-exit}.
+Схема алгоритма приёма и диспетчеризации команд записи приведена на рисунке~\ref{fig:schema-write}.
+Схемы алгоритмов пакетной выгрузки кадра и синхронизации встроенных часов приведены на рисунке~\ref{fig:schema-upload}.
+Схема алгоритма отправки управляющей команды приведена на рисунке~\ref{fig:schema-feature-cmd}.
 
 \begin{figure}[H]
     \centering
-    \resizebox{0.96\textwidth}{!}{\input{inc/schemas/schema_init_probe}}
-    \caption{Схемы алгоритмов инициализации модуля \textit{ajazz\_init} и привязки устройства \textit{ajazz\_probe}}
-    \label{fig:schema-init-probe}
+    \resizebox{0.8\textwidth}{!}{\input{inc/schemas/schema_init_exit}}
+    \caption{Схемы алгоритмов инициализации и выгрузки модуля ядра}
+    \label{fig:schema-init-exit}
 \end{figure}
 
-На рисунке~\ref{fig:schema-open-release} приведены схемы обработчиков открытия \textit{ajazz\_open()} и закрытия \textit{ajazz\_release()} символьного устройства \textit{/dev/ajazz\_display}.
-В \textit{ajazz\_open()} под мьютексом \textit{ajazz\_lock} проверяется наличие подключённого устройства и монопольность доступа ($\textit{open\_count} = 0$), увеличивается счётчик \textit{kref} и захватывается интерфейс данных~$2$ с предварительным отсоединением \textit{usbhid}; при неудачном захвате счётчики откатываются.
-В \textit{ajazz\_release()} под мьютексом \textit{d->io\_mutex} при активном соединении интерфейс~$2$ освобождается и возвращается драйверу \textit{usbhid} через \textit{device\_attach()}, затем под \textit{ajazz\_lock} обнуляется \textit{open\_count} и уменьшается \textit{kref}.
-
 \begin{figure}[H]
     \centering
-    \resizebox{0.96\textwidth}{!}{\input{inc/schemas/schema_open_release}}
-    \caption{Схемы алгоритмов открытия \textit{ajazz\_open} и закрытия \textit{ajazz\_release} символьного устройства}
-    \label{fig:schema-open-release}
-\end{figure}
-
-На рисунке~\ref{fig:schema-telemetry} приведена схема алгоритма сбора и выдачи системных показателей \textit{ajazz\_read()} и \textit{ajazz\_telemetry\_collect()}.
-Обработчик проверяет достаточность пользовательского буфера (не менее $136$~байт), считывает время работы системы, затем в неблокирующей секции \textit{rcu\_read\_lock()} выполняет обход всех процессов и потоков (цикл~А) для подсчёта состояний и переключений контекста.
-Далее в цикле по возможным логическим процессорам (цикл~Б) суммируются счётчики процессорного времени и отказов страниц, считываются показатели оперативной памяти и готовая структура копируется в пространство пользователя вызовом \textit{copy\_to\_user()}.
-
-\begin{figure}[H]
-    \centering
-    \resizebox{!}{0.84\textheight}{\input{inc/schemas/schema_telemetry}}
-    \caption{Схема алгоритма сбора и выдачи системных показателей \textit{ajazz\_read}}
-    \label{fig:schema-telemetry}
-\end{figure}
-
-На рисунке~\ref{fig:schema-write} показана схема обработчика записи \textit{ajazz\_write()}.
-Функция проверяет минимальную длину входного буфера, копирует заголовок \textit{struct ajazz\_user\_packet} из пространства пользователя, сверяет сигнатуру \textit{\textquotedbl{}AJZP\textquotedbl{}} и точность общей длины $8 + \textit{payload\_len}$.
-Далее захватывается мьютекс \textit{d->io\_mutex}, проверяется флаг \textit{disconnected} и выполняется диспетчеризация по коду команды: загрузка кадра (\textit{0x01}) либо синхронизация часов (\textit{0x03}); при неизвестном коде команды возвращается \textit{-EOPNOTSUPP}.
-
-\begin{figure}[H]
-    \centering
-    \resizebox{\textwidth}{!}{\input{inc/schemas/schema_write}}
-    \caption{Схема алгоритма приёма и диспетчеризации команд \textit{ajazz\_write}}
+    \resizebox{0.8\textwidth}{!}{\input{inc/schemas/schema_write}}
+    \caption{Схема алгоритма приёма и диспетчеризации команд записи}
     \label{fig:schema-write}
 \end{figure}
-
-На рисунке~\ref{fig:schema-upload} приведены схемы пакетной выгрузки кадра \textit{ajazz\_display\_upload()} и вспомогательной функции отправки управляющей команды \textit{send\_feature\_cmd()}.
-Алгоритм \textit{ajazz\_display\_upload()} последовательно инициирует сеанс записи командами \textit{START} и \textit{IMAGE\_CFG}, в цикле~А передаёт $8$~фрагментов канального буфера по $4096$~байт в точку \textit{EP 0x03} с обязательным считыванием $64$-байтового подтверждения из \textit{EP 0x84} после каждого фрагмента и фиксирует кадр командой \textit{SAVE}; при любой ошибке ввода-вывода передача немедленно прерывается.
-Функция \textit{send\_feature\_cmd()} выделяет буферы команды и ответа в куче ядра (\textit{kmalloc}) для соблюдения требований ПДП, отправляет \textit{SET\_REPORT}, выдерживает межкадровую паузу \textit{msleep(30)}, считывает подтверждение \textit{GET\_REPORT}, повторяет паузу и освобождает буферы.
 
 \begin{figure}[H]
     \centering
     \resizebox{0.97\textwidth}{!}{\input{inc/schemas/schema_upload}}
-    \caption{Схемы алгоритмов пакетной выгрузки кадра \textit{ajazz\_display\_upload} и отправки команды \textit{send\_feature\_cmd}}
+    \caption{Схемы алгоритмов пакетной выгрузки кадра и синхронизации встроенных часов}
     \label{fig:schema-upload}
 \end{figure}
 
-На рисунке~\ref{fig:schema-set-time} приведена схема алгоритма синхронизации встроенных часов \textit{ajazz\_display\_set\_time()}.
-Функция открывает транзакцию командами \textit{START} и \textit{TIME\_CFG}, выделяет ПДП-совместимые буферы \textit{time\_pkt} и \textit{rsp} в куче ядра, заполняет поля даты, времени и дня недели и передаёт $64$-байтовый отчёт через \textit{usb\_control\_msg(HID\_REQ\_SET\_REPORT)}.
-После выдерживания паузы, чтения подтверждения \textit{GET\_REPORT} и освобождения памяти изменения фиксируются в контроллере клавиатуры командой \textit{SAVE}.
-
 \begin{figure}[H]
     \centering
-    \resizebox{!}{0.83\textheight}{\input{inc/schemas/schema_set_time}}
-    \caption{Схема алгоритма синхронизации встроенных часов \textit{ajazz\_display\_set\_time}}
-    \label{fig:schema-set-time}
+    \resizebox{!}{0.46\textheight}{\input{inc/schemas/schema_feature_cmd}}
+    \caption{Схема алгоритма отправки управляющей команды}
+    \label{fig:schema-feature-cmd}
 \end{figure}
 
-На рисунке~\ref{fig:schema-daemon} показаны схемы главного цикла пользовательской программы и алгоритма формирования кадра.
-После загрузки конфигурации и однократного открытия \textit{/dev/ajazz\_display} (с дублированием дескриптора через \textit{dup()}) программа синхронизирует встроенные часы, а в основном цикле с заданным периодом читает $136$-байтовый снимок ядра и сведения о подкачке, пересчитывает производные показатели, формирует растровый кадр и отправляет его в устройство; при сигнале \textit{SIGHUP} перечитывается конфигурация, а при \textit{SIGTERM}/\textit{SIGINT} дескриптор закрывается.
-Алгоритм формирования кадра выбирает активный экран по конфигурации, растеризует текст и индикаторы на холст RGB888, преобразует пиксели в $16$-разрядный формат RGB565 и формирует итоговый буфер размером $30\,720$~байт.
+\section{Выводы}
 
-\begin{figure}[H]
-    \centering
-    \resizebox{0.97\textwidth}{!}{\input{inc/schemas/schema_daemon}}
-    \caption{Схемы алгоритмов главного цикла пользовательского процесса и формирования кадра}
-    \label{fig:schema-daemon}
-\end{figure}
-
-\section{Вывод}
-
-Сформулированы функциональные и нефункциональные требования и построена контекстная модель IDEF0.
-Спроектированы двухкомпонентная архитектура программы с динамическим захватом и возвратом интерфейса~$2$ драйверу \textit{usbhid}, дублирование дескриптора \textit{/dev/ajazz\_display} через \textit{dup()}, протокол взаимодействия через символьное устройство и структуры обмена.
-Определены иерархия блокировок (\textit{ajazz\_lock}, \textit{io\_mutex}, \textit{kref}) и схемы алгоритмов модуля ядра и пользовательской программы.
+В разделе были рассмотрено следующее:
+\begin{itemize}
+    \item сформулированы требования к программе и построена контекстная схема;
+    \item спроектирована структура программы;
+    \item определён протокол обмена;
+    \item разработаны схемы алгоритмов инициализации и выгрузки модуля ядра, диспетчеризации команд записи, пакетной выгрузки кадра, синхронизации часов и отправки управляющей команды.
+\end{itemize}

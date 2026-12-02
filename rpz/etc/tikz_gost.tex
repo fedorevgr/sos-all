@@ -83,6 +83,24 @@
     gost_line/.style={
         thick
     },
+    gost_comment/.style={
+        draw=none,
+        fill=white,
+        align=left,
+        font=\scriptsize,
+        inner xsep=5pt,
+        inner ysep=3pt,
+        path picture={
+            \draw[thick] ([xshift=6pt]path picture bounding box.north west) --
+            (path picture bounding box.north west) --
+            (path picture bounding box.south west) --
+            ([xshift=6pt]path picture bounding box.south west);
+        }
+    },
+    gost_comment_line/.style={
+        thick,
+        dashed
+    },
     arch_box/.style={
         draw=black,
         thick,

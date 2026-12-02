@@ -1,45 +1,38 @@
 \begin{tikzpicture}
-    \node[gost_term] (s_start) at (0, 0) {Начало\\\texttt{ajazz\_display\_set\_time}};
-    \node[gost_sub, below=0.55cm of s_start] (s_cmd1) {\texttt{send\_feature\_cmd}\\(\texttt{START}, $0$)};
-    \node[gost_dec, below=0.55cm of s_cmd1] (s_chk1) {$\texttt{ret} < 0$?};
+    \node[gost_term] (s_start) at (0, 0) {Начало};
+    \node[gost_sub, below=0.55cm of s_start] (s_cmd1) {Отправка команды\\(\texttt{START}, $0$)};
+    \node[gost_dec, below=0.55cm of s_cmd1] (s_chk1) {Ошибка отправки\\команды?};
 
-    \node[gost_sub, below=0.7cm of s_chk1] (s_cmd2) {\texttt{send\_feature\_cmd}\\(\texttt{TIME\_CFG}, $1$)};
-    \node[gost_dec, below=0.55cm of s_cmd2] (s_chk2) {$\texttt{ret} < 0$?};
+    \node[gost_sub, below=0.7cm of s_chk1] (s_cmd2) {Отправка команды\\(\texttt{TIME\_CFG}, $1$)};
+    \node[gost_dec, below=0.55cm of s_cmd2] (s_chk2) {Ошибка отправки\\команды?};
 
-    \node[gost_sub, below=0.7cm of s_chk2] (s_alloc) {\texttt{time\_pkt = kzalloc(64)}\\\texttt{rsp = kmalloc(64)}};
-    \node[gost_dec, below=0.55cm of s_alloc] (s_mem) {Ошибка выделения\\памяти?};
-    \node[gost_proc, anchor=north] (s_emem) at ($(s_mem.east)+(2.5, -0.35)$) {\texttt{kfree(time\_pkt)}, \texttt{kfree(rsp)}\\$\texttt{ret} := \texttt{-ENOMEM}$};
-
-    \node[gost_proc, below=0.85cm of s_mem] (s_fill) {Заполнение \texttt{ajazz\_time\_packet}:\\дата, время и день недели};
+    \node[gost_proc, below=0.7cm of s_chk2] (s_fill) {Заполнение пакета времени:\\дата, время и день недели};
     \node[gost_io, below=0.55cm of s_fill] (s_set) {\texttt{usb\_control\_msg}\\(\texttt{HID\_REQ\_SET\_REPORT})};
-    \node[gost_dec, below=0.55cm of s_set] (s_chk3) {$\texttt{ret} < 0$?};
-    \node[gost_proc, anchor=north] (s_efree) at ($(s_chk3.east)+(2.5, -0.35)$) {\texttt{kfree(time\_pkt)}\\\texttt{kfree(rsp)}};
+    \node[gost_dec, below=0.55cm of s_set] (s_chk3) {Ошибка передачи\\по USB?};
 
-    \node[gost_sub, below=0.85cm of s_chk3] (s_get) {\texttt{msleep(30)}, \texttt{GET\_REPORT}\\\texttt{msleep(30)}, \texttt{kfree}};
-    \node[gost_sub, below=0.55cm of s_get] (s_save) {\texttt{send\_feature\_cmd}\\(\texttt{SAVE}, $0$)};
+    \node[gost_sub, below=0.7cm of s_chk3] (s_get) {Пауза 30~мс, \texttt{GET\_REPORT},\\пауза 30~мс};
+    \node[gost_sub, below=0.55cm of s_get] (s_save) {Отправка команды\\(\texttt{SAVE}, $0$)};
 
-    \node[gost_term, below=1.1cm of s_save] (s_end) {Конец \texttt{set\_time}\\(возврат \texttt{ret})};
+    \node[gost_term, below=1.0cm of s_save] (s_end) {Конец};
+    \node[gost_comment, right=0.85cm of s_end] (s_end_c) {Возврат статуса};
+    \draw[gost_comment_line] (s_end.east) -- (s_end_c.west);
+
     \coordinate (s_m1) at ($(s_end.north)+(0, 0.35)$);
-    \coordinate (s_trunk) at ($(s_emem.east)+(0.35, 0)$);
+    \coordinate (s_trunk) at (3.25, 0);
 
     \draw[gost_arrow] (s_start.south) -- (s_cmd1.north);
     \draw[gost_arrow] (s_cmd1.south) -- (s_chk1.north);
     \draw[gost_arrow] (s_chk1.south) -- (s_cmd2.north);
     \draw[gost_arrow] (s_cmd2.south) -- (s_chk2.north);
-    \draw[gost_arrow] (s_chk2.south) -- (s_alloc.north);
-    \draw[gost_arrow] (s_alloc.south) -- (s_mem.north);
-    \draw[gost_arrow] (s_mem.east) -| node[above, pos=0.22, font=\scriptsize] {Да} (s_emem.north);
-    \draw[gost_arrow] (s_mem.south) -- (s_fill.north);
+    \draw[gost_arrow] (s_chk2.south) -- (s_fill.north);
     \draw[gost_arrow] (s_fill.south) -- (s_set.north);
     \draw[gost_arrow] (s_set.south) -- (s_chk3.north);
-    \draw[gost_arrow] (s_chk3.east) -| node[above, pos=0.22, font=\scriptsize] {Да} (s_efree.north);
     \draw[gost_arrow] (s_chk3.south) -- (s_get.north);
     \draw[gost_arrow] (s_get.south) -- (s_save.north);
 
-    \draw[gost_line] (s_chk1.east) -| node[above, pos=0.18, font=\scriptsize] {Да} (s_trunk |- s_m1) -- (s_m1);
-    \draw[gost_line] (s_chk2.east) -| node[above, pos=0.18, font=\scriptsize] {Да} (s_trunk |- s_m1);
-    \draw[gost_line] (s_emem.south) -- ++(0,-0.25) -| (s_trunk |- s_m1);
-    \draw[gost_line] (s_efree.south) |- (s_m1);
+    \draw[gost_line] (s_chk1.east) -| node[above, pos=0.22, font=\scriptsize] {Да} (s_trunk |- s_m1) -- (s_m1);
+    \draw[gost_line] (s_chk2.east) -| node[above, pos=0.22, font=\scriptsize] {Да} (s_trunk |- s_m1);
+    \draw[gost_line] (s_chk3.east) -| node[above, pos=0.22, font=\scriptsize] {Да} (s_trunk |- s_m1);
     \draw[gost_line] (s_save.south) -- (s_m1);
     \draw[gost_arrow] (s_m1) -- (s_end.north);
 \end{tikzpicture}

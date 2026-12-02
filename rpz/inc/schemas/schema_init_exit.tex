@@ -1,0 +1,23 @@
+\begin{tikzpicture}
+    % === Левая часть: инициализация модуля ===
+    \node[gost_term] (i_start) at (-3.8, 0) {Начало};
+    \node[gost_proc, minimum width=5.0cm, text width=4.6cm, minimum height=0.95cm] (i_chr) at (-3.8, -1.45) {Регистрация символьного устройства};
+    \node[gost_proc, minimum width=5.0cm, text width=4.6cm, minimum height=0.95cm] (i_usb) at (-3.8, -2.95) {Регистрация драйвера USB};
+    \node[gost_term] (i_end) at (-3.8, -4.35) {Конец};
+    \node[font=\scriptsize\bfseries] at (-3.8, -5.20) {а\symbol{41} Инициализация модуля};
+
+    \draw[gost_arrow] (i_start.south) -- (i_chr.north);
+    \draw[gost_arrow] (i_chr.south) -- (i_usb.north);
+    \draw[gost_arrow] (i_usb.south) -- (i_end.north);
+
+    % === Правая часть: выгрузка модуля ===
+    \node[gost_term] (e_start) at (3.8, 0) {Начало};
+    \node[gost_proc, minimum width=5.0cm, text width=4.6cm, minimum height=0.95cm] (e_usb) at (3.8, -1.45) {Снятие регистрации драйвера USB};
+    \node[gost_proc, minimum width=5.0cm, text width=4.6cm, minimum height=0.95cm] (e_chr) at (3.8, -2.95) {Удаление символьного устройства};
+    \node[gost_term] (e_end) at (3.8, -4.35) {Конец};
+    \node[font=\scriptsize\bfseries] at (3.8, -5.20) {б\symbol{41} Выгрузка модуля};
+
+    \draw[gost_arrow] (e_start.south) -- (e_usb.north);
+    \draw[gost_arrow] (e_usb.south) -- (e_chr.north);
+    \draw[gost_arrow] (e_chr.south) -- (e_end.north);
+\end{tikzpicture}

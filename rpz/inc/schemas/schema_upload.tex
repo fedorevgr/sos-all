@@ -1,21 +1,25 @@
 \begin{tikzpicture}
-    % === Левая часть: ajazz_display_upload ===
-    \node[gost_term] (u_start) at (-4.8, 0) {Начало\\\texttt{ajazz\_display\_upload}};
-    \node[gost_sub, below=0.55cm of u_start] (u_cmd1) {\texttt{send\_feature\_cmd}\\(\texttt{START}, $0$)};
-    \node[gost_dec, below=0.55cm of u_cmd1] (u_chk1) {$\texttt{ret} < 0$?};
+    % === Левая часть: пакетная выгрузка кадра ===
+    \node[gost_term] (u_start) at (-4.8, 0) {Начало};
+    \node[gost_sub, below=0.55cm of u_start] (u_cmd1) {Отправка команды\\(\texttt{START}, $0$)};
+    \node[gost_dec, below=0.55cm of u_cmd1] (u_chk1) {Ошибка отправки\\команды?};
 
-    \node[gost_sub, below=0.7cm of u_chk1] (u_cmd2) {\texttt{send\_feature\_cmd}\\(\texttt{IMAGE\_CFG}, $8$)};
-    \node[gost_dec, below=0.55cm of u_cmd2] (u_chk2) {$\texttt{ret} < 0$?};
+    \node[gost_sub, below=0.7cm of u_chk1] (u_cmd2) {Отправка команды\\(\texttt{IMAGE\_CFG}, $8$)};
+    \node[gost_dec, below=0.55cm of u_cmd2] (u_chk2) {Ошибка отправки\\команды?};
 
     \node[gost_loop_start, below=0.7cm of u_chk2] (u_ls) {Цикл А\\$i = 0, \dots, 7$ (по $4096$~Б)};
     \node[gost_io, below=0.55cm of u_ls] (u_out) {Передача 4096~Б (\texttt{EP 0x03})\\\texttt{usb\_interrupt\_msg()}};
     \node[gost_io, below=0.55cm of u_out] (u_ack) {Приём 64~Б (\texttt{EP 0x84})\\\texttt{usb\_interrupt\_msg()}};
     \node[gost_loop_end, below=0.55cm of u_ack] (u_le) {Цикл А};
 
-    \node[gost_dec, below=0.55cm of u_le] (u_chk3) {Ошибка передачи\\фрагмента ($\texttt{ret} < 0$)?};
-    \node[gost_sub, below=0.7cm of u_chk3] (u_save) {\texttt{send\_feature\_cmd}\\(\texttt{SAVE}, $0$)};
+    \node[gost_dec, below=0.55cm of u_le] (u_chk3) {Ошибка передачи\\фрагмента?};
+    \node[gost_sub, below=0.7cm of u_chk3] (u_save) {Отправка команды\\(\texttt{SAVE}, $0$)};
 
-    \node[gost_term, below=1.1cm of u_save] (u_end) {Конец \texttt{upload}\\(возврат \texttt{ret})};
+    \node[gost_term, below=1.05cm of u_save] (u_end) {Конец};
+    \node[gost_comment, right=0.85cm of u_end] (u_end_c) {Возврат статуса};
+    \draw[gost_comment_line] (u_end.east) -- (u_end_c.west);
+    \node[font=\scriptsize\bfseries, below=0.4cm of u_end] {а\symbol{41} Пакетная выгрузка кадра};
+
     \coordinate (u_m1) at ($(u_end.north)+(0, 0.35)$);
     \coordinate (u_trunk) at (-1.65, 0);
 
@@ -36,37 +40,42 @@
     \draw[gost_line] (u_save.south) -- (u_m1);
     \draw[gost_arrow] (u_m1) -- (u_end.north);
 
-    % === Правая часть: send_feature_cmd ===
-    \node[gost_term] (f_start) at (3.6, 0) {Начало\\\texttt{send\_feature\_cmd}};
-    \node[gost_sub, below=0.55cm of f_start] (f_alloc) {Выделение в куче (ПДП)\\\texttt{cmd, rsp = kmalloc(64)}};
-    \node[gost_dec, below=0.55cm of f_alloc] (f_mem) {$\texttt{cmd} = \texttt{NULL}$ или\\$\texttt{rsp} = \texttt{NULL}$?};
-    \node[gost_proc, anchor=north] (f_emem) at ($(f_mem.east)+(2.4, -0.4)$) {$\texttt{ret} := \texttt{-ENOMEM}$};
+    % === Правая часть: синхронизация встроенных часов ===
+    \node[gost_term] (s_start) at (4.4, 0) {Начало};
+    \node[gost_sub, below=0.55cm of s_start] (s_cmd1) {Отправка команды\\(\texttt{START}, $0$)};
+    \node[gost_dec, below=0.55cm of s_cmd1] (s_chk1) {Ошибка отправки\\команды?};
 
-    \node[gost_proc, below=0.85cm of f_mem] (f_fill) {Заполнение пакета (\texttt{prefix},\\\texttt{opcode}, \texttt{sub}, \texttt{count})};
-    \node[gost_io, below=0.55cm of f_fill] (f_set) {\texttt{usb\_control\_msg}\\\texttt{SET\_REPORT} (ИФ~3, \texttt{EP 0})};
-    \node[gost_dec, below=0.55cm of f_set] (f_chk) {$\texttt{ret} < 0$?};
+    \node[gost_sub, below=0.7cm of s_chk1] (s_cmd2) {Отправка команды\\(\texttt{TIME\_CFG}, $1$)};
+    \node[gost_dec, below=0.55cm of s_cmd2] (s_chk2) {Ошибка отправки\\команды?};
 
-    \node[gost_sub, below=0.75cm of f_chk] (f_wait1) {Пауза \texttt{msleep(30)}\\Чтение \texttt{GET\_REPORT} (300~мс)};
-    \node[gost_proc, below=0.55cm of f_wait1] (f_wait2) {Пауза \texttt{msleep(30)}\\$\texttt{ret} := 0$};
+    \node[gost_proc, below=0.7cm of s_chk2] (s_fill) {Заполнение пакета времени:\\дата, время и день недели};
+    \node[gost_io, below=0.55cm of s_fill] (s_set) {\texttt{usb\_control\_msg}\\(\texttt{HID\_REQ\_SET\_REPORT})};
+    \node[gost_dec, below=0.55cm of s_set] (s_chk3) {Ошибка передачи\\по USB?};
 
-    \node[gost_sub, below=1.0cm of f_wait2] (f_free) {\texttt{kfree(cmd)}, \texttt{kfree(rsp)}};
-    \coordinate (f_m1) at ($(f_free.north)+(0, 0.35)$);
-    \coordinate (f_trunk) at ($(f_emem.east)+(0.35, 0)$);
+    \node[gost_sub, below=0.7cm of s_chk3] (s_get) {Пауза 30~мс, \texttt{GET\_REPORT},\\пауза 30~мс};
+    \node[gost_sub, below=0.55cm of s_get] (s_save) {Отправка команды\\(\texttt{SAVE}, $0$)};
 
-    \node[gost_term, below=0.55cm of f_free] (f_end) {Конец \texttt{send\_feature\_cmd}\\(возврат \texttt{ret})};
+    \node[gost_term, below=1.05cm of s_save] (s_end) {Конец};
+    \node[gost_comment, right=0.85cm of s_end] (s_end_c) {Возврат статуса};
+    \draw[gost_comment_line] (s_end.east) -- (s_end_c.west);
+    \node[font=\scriptsize\bfseries, below=0.4cm of s_end] {б\symbol{41} Синхронизация встроенных часов};
 
-    \draw[gost_arrow] (f_start.south) -- (f_alloc.north);
-    \draw[gost_arrow] (f_alloc.south) -- (f_mem.north);
-    \draw[gost_arrow] (f_mem.east) -| node[above, pos=0.22, font=\scriptsize] {Да} (f_emem.north);
-    \draw[gost_arrow] (f_mem.south) -- (f_fill.north);
-    \draw[gost_arrow] (f_fill.south) -- (f_set.north);
-    \draw[gost_arrow] (f_set.south) -- (f_chk.north);
-    \draw[gost_arrow] (f_chk.south) -- (f_wait1.north);
-    \draw[gost_arrow] (f_wait1.south) -- (f_wait2.north);
+    \coordinate (s_m1) at ($(s_end.north)+(0, 0.35)$);
+    \coordinate (s_trunk) at (7.65, 0);
 
-    \draw[gost_line] (f_emem.south) -- ++(0,-0.25) -| (f_trunk |- f_m1) -- (f_m1);
-    \draw[gost_line] (f_chk.east) -| node[above, pos=0.18, font=\scriptsize] {Да} (f_trunk |- f_m1);
-    \draw[gost_line] (f_wait2.south) -- (f_m1);
-    \draw[gost_arrow] (f_m1) -- (f_free.north);
-    \draw[gost_arrow] (f_free.south) -- (f_end.north);
+    \draw[gost_arrow] (s_start.south) -- (s_cmd1.north);
+    \draw[gost_arrow] (s_cmd1.south) -- (s_chk1.north);
+    \draw[gost_arrow] (s_chk1.south) -- (s_cmd2.north);
+    \draw[gost_arrow] (s_cmd2.south) -- (s_chk2.north);
+    \draw[gost_arrow] (s_chk2.south) -- (s_fill.north);
+    \draw[gost_arrow] (s_fill.south) -- (s_set.north);
+    \draw[gost_arrow] (s_set.south) -- (s_chk3.north);
+    \draw[gost_arrow] (s_chk3.south) -- (s_get.north);
+    \draw[gost_arrow] (s_get.south) -- (s_save.north);
+
+    \draw[gost_line] (s_chk1.east) -| node[above, pos=0.22, font=\scriptsize] {Да} (s_trunk |- s_m1) -- (s_m1);
+    \draw[gost_line] (s_chk2.east) -| node[above, pos=0.22, font=\scriptsize] {Да} (s_trunk |- s_m1);
+    \draw[gost_line] (s_chk3.east) -| node[above, pos=0.22, font=\scriptsize] {Да} (s_trunk |- s_m1);
+    \draw[gost_line] (s_save.south) -- (s_m1);
+    \draw[gost_arrow] (s_m1) -- (s_end.north);
 \end{tikzpicture}
