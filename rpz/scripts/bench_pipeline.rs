@@ -6,7 +6,7 @@ use ajazz_daemon::telemetry::Telemetry;
 use chrono::Local;
 use std::hint::black_box;
 use std::path::Path;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 fn bench<F: FnMut()>(name: &str, iters: usize, mut f: F) {
     for _ in 0..50 {
@@ -53,8 +53,10 @@ fn main() {
         uptime_secs: 18425,
         procs_total: 312,
         procs_running: 3,
+        procs_sleeping: 308,
         procs_blocked: 1,
         procs_zombie: 0,
+        threads_total: 940,
         cpu_user: 45210,
         cpu_system: 14890,
         cpu_idle: 320500,
@@ -64,24 +66,35 @@ fn main() {
         mem_available_kb: 9 * 1024 * 1024,
         mem_buffers_kb: 512 * 1024,
         mem_cached_kb: 5 * 1024 * 1024,
+        ctx_voluntary: 1_240_000,
+        ctx_involuntary: 84_000,
+        pgfault_minor: 4_850_000,
+        pgfault_major: 142,
         swap_total_kb: 8 * 1024 * 1024,
         swap_free_kb: 7 * 1024 * 1024,
     };
 
+    let mut tel2 = tel;
+    tel2.cpu_user += 180;
+    tel2.cpu_system += 60;
+    tel2.cpu_idle += 760;
+    tel2.ctx_voluntary += 2_840;
+    tel2.ctx_involuntary += 240;
+    tel2.pgfault_minor += 2_460;
+    tel2.pgfault_major += 2;
+
     let img_dir = Path::new("../rpz/inc/img");
     if img_dir.exists() {
-        for page_id in ["dashboard", "tasks", "memory"] {
+        for page_id in ["dashboard", "tasks", "memory", "sched"] {
             let cfg = DisplayConfig {
                 current_page: page_id.to_string(),
                 ..Default::default()
             };
             let mut pm = PageManager::from_config(&cfg).unwrap();
             let _ = pm.render(&tel);
-            let mut tel2 = tel;
-            tel2.cpu_user += 180;
-            tel2.cpu_system += 60;
-            tel2.cpu_idle += 760;
-            let frame = pm.render(&tel2).unwrap();
+            let frame = pm
+                .render_with_elapsed(&tel2, Duration::from_secs(2))
+                .unwrap();
             let out_file = img_dir.join(format!("screen_{page_id}.png"));
             export_upscaled_png(&frame, &out_file, 4);
             println!("Exported {}", out_file.display());
@@ -90,14 +103,17 @@ fn main() {
 
     let iters = 2000;
 
-    for page_id in ["dashboard", "tasks", "memory"] {
+    for page_id in ["dashboard", "tasks", "memory", "sched"] {
         let cfg = DisplayConfig {
             current_page: page_id.to_string(),
             ..Default::default()
         };
         let mut pm = PageManager::from_config(&cfg).unwrap();
+        let _ = pm.render(&tel);
         bench(&format!("render_full_{page_id}"), iters, || {
-            let frame = pm.render(black_box(&tel)).unwrap();
+            let frame = pm
+                .render_with_elapsed(black_box(&tel2), Duration::from_secs(2))
+                .unwrap();
             black_box(frame);
         });
     }

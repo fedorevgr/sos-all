@@ -1,27 +1,27 @@
 \begin{tikzpicture}
     \node[gost_term] (t_start) at (0, 0) {Начало \texttt{ajazz\_read}};
-    \node[gost_dec, below=0.5cm of t_start] (t_chk) {$\texttt{d} \neq \texttt{NULL}$ и\\$\texttt{count} \ge 96$?};
+    \node[gost_dec, below=0.5cm of t_start] (t_chk) {$\texttt{d} \neq \texttt{NULL}$ и\\$\texttt{count} \ge 136$?};
     \node[gost_proc, anchor=north] (t_err1) at ($(t_chk.east)+(2.5, -0.35)$) {$\texttt{ret} := \texttt{-ENODEV}$\\либо \texttt{-EINVAL}};
 
     \node[gost_proc, below=0.75cm of t_chk] (t_up) {Обнуление \texttt{telem}, запрос\\времени работы \texttt{uptime\_secs}};
     \node[gost_sub, below=0.5cm of t_up] (t_rcu_in) {Вход в секцию чтения\\\texttt{rcu\_read\_lock()}};
 
-    \node[gost_loop_start, below=0.5cm of t_rcu_in] (t_la_s) {Цикл А\\по процессам \texttt{p} списка задач};
-    \node[gost_proc, below=0.5cm of t_la_s] (t_la_b) {Атомарное чтение \texttt{\_\_state} и \texttt{exit\_state}\\Инкремент \texttt{procs\_total}, \texttt{running},\\\texttt{blocked}, \texttt{zombie}};
+    \node[gost_loop_start, below=0.5cm of t_rcu_in] (t_la_s) {Цикл А\\по процессам \texttt{p} и потокам \texttt{t}};
+    \node[gost_proc, below=0.5cm of t_la_s] (t_la_b) {Учёт состояний (\texttt{R}, \texttt{S}, \texttt{D}, \texttt{Z}),\\\texttt{threads\_total}, \texttt{nvcsw}, \texttt{nivcsw}};
     \node[gost_loop_end, below=0.5cm of t_la_b] (t_la_e) {Цикл А};
 
     \node[gost_sub, below=0.5cm of t_la_e] (t_rcu_out) {Выход из секции\\\texttt{rcu\_read\_unlock()}};
 
     \node[gost_loop_start, below=0.5cm of t_rcu_out] (t_lb_s) {Цикл Б\\по логическим ЦП \texttt{cpu}};
-    \node[gost_proc, below=0.5cm of t_lb_s] (t_lb_b) {Накопление \texttt{cpu\_user}, \texttt{cpu\_system},\\\texttt{cpu\_idle}, \texttt{cpu\_iowait} из \texttt{kcpustat\_cpu}};
+    \node[gost_proc, below=0.5cm of t_lb_s] (t_lb_b) {Суммирование \texttt{kcpustat\_cpu}\\и \texttt{vm\_event\_states} (\texttt{PGFAULT}, \texttt{PGMAJFAULT})};
     \node[gost_loop_end, below=0.5cm of t_lb_b] (t_lb_e) {Цикл Б};
 
     \node[gost_sub, below=0.5cm of t_lb_e] (t_mem) {Опрос \texttt{si\_meminfo}, \texttt{si\_mem\_available},\\\texttt{NR\_FILE\_PAGES}, пересчёт в КиБ};
-    \node[gost_io, below=0.5cm of t_mem] (t_copy) {\texttt{copy\_to\_user(ubuf, \&telem, 96)}};
+    \node[gost_io, below=0.5cm of t_mem] (t_copy) {\texttt{copy\_to\_user(ubuf, \&telem, 136)}};
     \node[gost_dec, below=0.5cm of t_copy] (t_flt) {Ошибка копирования?};
     \node[gost_proc, anchor=north] (t_err2) at ($(t_flt.east)+(2.5, -0.35)$) {$\texttt{ret} := \texttt{-EFAULT}$};
 
-    \node[gost_proc, below=0.8cm of t_flt] (t_ok) {$\texttt{ret} := 96$};
+    \node[gost_proc, below=0.8cm of t_flt] (t_ok) {$\texttt{ret} := 136$};
     \node[gost_term, below=1.1cm of t_ok] (t_end) {Конец \texttt{ajazz\_read}\\(возврат \texttt{ret})};
     \coordinate (t_m1) at ($(t_end.north)+(0, 0.35)$);
     \coordinate (t_trunk) at ($(t_err1.east)+(0.4, 0)$);

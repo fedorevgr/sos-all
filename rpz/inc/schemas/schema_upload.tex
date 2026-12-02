@@ -1,10 +1,10 @@
 \begin{tikzpicture}
     % === Левая часть: ajazz_display_upload ===
     \node[gost_term] (u_start) at (-4.8, 0) {Начало\\\texttt{ajazz\_display\_upload}};
-    \node[gost_sub, below=0.55cm of u_start] (u_cmd1) {\texttt{send\_feature\_cmd}\\(\texttt{START = 0x18}, $0$)};
+    \node[gost_sub, below=0.55cm of u_start] (u_cmd1) {\texttt{send\_feature\_cmd}\\(\texttt{START}, $0$)};
     \node[gost_dec, below=0.55cm of u_cmd1] (u_chk1) {$\texttt{ret} < 0$?};
 
-    \node[gost_sub, below=0.7cm of u_chk1] (u_cmd2) {\texttt{send\_feature\_cmd}\\(\texttt{IMAGE\_CFG = 0x72}, $8$)};
+    \node[gost_sub, below=0.7cm of u_chk1] (u_cmd2) {\texttt{send\_feature\_cmd}\\(\texttt{IMAGE\_CFG}, $8$)};
     \node[gost_dec, below=0.55cm of u_cmd2] (u_chk2) {$\texttt{ret} < 0$?};
 
     \node[gost_loop_start, below=0.7cm of u_chk2] (u_ls) {Цикл А\\$i = 0, \dots, 7$ (по $4096$~Б)};
@@ -13,7 +13,7 @@
     \node[gost_loop_end, below=0.55cm of u_ack] (u_le) {Цикл А};
 
     \node[gost_dec, below=0.55cm of u_le] (u_chk3) {Ошибка передачи\\фрагмента ($\texttt{ret} < 0$)?};
-    \node[gost_sub, below=0.7cm of u_chk3] (u_save) {\texttt{send\_feature\_cmd}\\(\texttt{SAVE = 0x02}, $0$)};
+    \node[gost_sub, below=0.7cm of u_chk3] (u_save) {\texttt{send\_feature\_cmd}\\(\texttt{SAVE}, $0$)};
 
     \node[gost_term, below=1.1cm of u_save] (u_end) {Конец \texttt{upload}\\(возврат \texttt{ret})};
     \coordinate (u_m1) at ($(u_end.north)+(0, 0.35)$);
@@ -42,7 +42,7 @@
     \node[gost_dec, below=0.55cm of f_alloc] (f_mem) {$\texttt{cmd} = \texttt{NULL}$ или\\$\texttt{rsp} = \texttt{NULL}$?};
     \node[gost_proc, anchor=north] (f_emem) at ($(f_mem.east)+(2.4, -0.4)$) {$\texttt{ret} := \texttt{-ENOMEM}$};
 
-    \node[gost_proc, below=0.85cm of f_mem] (f_fill) {Заполнение пакета (\texttt{0x04},\\\texttt{opcode}, \texttt{sub}, \texttt{count})};
+    \node[gost_proc, below=0.85cm of f_mem] (f_fill) {Заполнение пакета (\texttt{prefix},\\\texttt{opcode}, \texttt{sub}, \texttt{count})};
     \node[gost_io, below=0.55cm of f_fill] (f_set) {\texttt{usb\_control\_msg}\\\texttt{SET\_REPORT} (ИФ~3, \texttt{EP 0})};
     \node[gost_dec, below=0.55cm of f_set] (f_chk) {$\texttt{ret} < 0$?};
 

@@ -1,39 +1,37 @@
 \begin{tikzpicture}[
-    every node/.style={font=\scriptsize, align=center},
-    func/.style={draw=black, very thick, fill=white, rectangle, minimum width=6.6cm, minimum height=2.6cm},
-    arr/.style={thick, -{Latex[length=2.2mm, width=1.5mm]}}
-]
+        every node/.style={font=\scriptsize, align=center},
+        func/.style={draw=black, very thick, fill=white, rectangle, minimum width=6.6cm, minimum height=2.6cm},
+        arr/.style={thick, -{Latex[length=2.2mm, width=1.5mm]}}
+    ]
     \node[func, font=\footnotesize\bfseries] (box) at (0,0) {Вывод системных показателей\\и синхронизация времени\\на дисплее USB-клавиатуры\\[4pt]\normalfont\scriptsize A0};
 
     % Входы (слева)
     \draw[arr] (-7.4, 0.85) -- ([yshift=0.85cm]box.west)
-        node[midway, above] {Структуры ядра ОС};
+    node[midway, above] {Системные показатели ОС};
     \draw[arr] (-7.4, 0.0) -- (box.west)
-        node[midway, above] {Параметры \texttt{config.toml}};
+    node[midway, above] {Параметры отображения};
     \draw[arr] (-7.4, -0.85) -- ([yshift=-0.85cm]box.west)
-        node[midway, above] {Локальное время ОС};
+    node[midway, above] {Локальное время ОС};
 
     % Управление (сверху)
     \draw[arr] (-2.5, 3.2) -- ([xshift=-2.5cm]box.north)
-        node[pos=0.42, left] {Ограничения ядра\\и подсистемы ПДП};
+    node[pos=0.42, left] {Ограничения\\режима ядра};
     \draw[arr] (0.0, 3.2) -- (box.north)
-        node[pos=0.35, right] {Протокол\\дисплея};
+    node[pos=0.35, right] {Протокол\\дисплея};
     \draw[arr] (2.5, 3.2) -- ([xshift=2.5cm]box.north)
-        node[pos=0.45, right] {Права доступа\\узла ВФС};
+    node[pos=0.45, right] {Права\\доступа};
 
     % Выходы (справа)
     \draw[arr] ([yshift=0.75cm]box.east) -- (7.4, 0.75)
-        node[midway, above] {Кадр RGB565 на дисплее};
+    node[midway, above] {Изображение на дисплее};
     \draw[arr] (box.east) -- (7.4, 0.0)
-        node[midway, above] {Время встроенных часов};
+    node[midway, above] {Время встроенных часов};
     \draw[arr] ([yshift=-0.75cm]box.east) -- (7.4, -0.75)
-        node[midway, above] {Диагностические сообщения};
+    node[midway, above] {Диагностические сообщения};
 
     % Механизмы (снизу)
-    \draw[arr] (-2.5, -3.1) -- ([xshift=-2.5cm]box.south)
-        node[pos=0.42, left] {Модуль ядра\\\texttt{ajazz\_display}};
-    \draw[arr] (0.0, -3.1) -- (box.south)
-        node[pos=0.38, right] {Процесс-демон\\\texttt{ajazz-daemon}};
-    \draw[arr] (2.5, -3.1) -- ([xshift=2.5cm]box.south)
-        node[pos=0.45, right] {Подсистемы\\ВФС и USB Core};
+    \draw[arr] (-1.8, -3.1) -- ([xshift=-1.8cm]box.south)
+    node[pos=0.42, left] {Разрабатываемая\\программа};
+    \draw[arr] (1.8, -3.1) -- ([xshift=1.8cm]box.south)
+    node[pos=0.42, right] {Подсистемы ОС Linux\\(ВФС, USB Core)};
 \end{tikzpicture}

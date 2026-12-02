@@ -1,0 +1,71 @@
+\begin{tikzpicture}[
+        every node/.style={font=\scriptsize, align=center},
+        host/.style={draw=black, very thick, fill=black!10, rectangle, rounded corners=2pt, minimum width=3.6cm, minimum height=0.72cm, inner sep=4pt},
+        hub/.style={draw=black, thick, fill=black!4, rectangle, rounded corners=2pt, minimum width=3.6cm, minimum height=0.66cm, inner sep=4pt},
+        dev/.style={draw=black, thick, fill=white, rectangle, rounded corners=2pt, minimum width=1.85cm, minimum height=0.62cm, inner sep=3pt},
+        comp/.style={draw=black, thick, fill=white, rectangle, rounded corners=2pt},
+        iface/.style={draw=black!80, thick, fill=black!3, rectangle, rounded corners=1.5pt, inner sep=3pt},
+        ep/.style={draw=black!75, fill=white, rectangle, rounded corners=1pt, font=\tiny, inner sep=2pt, minimum width=0.88cm},
+        link/.style={thick, -{Latex[length=1.9mm, width=1.3mm]}},
+        sublbl/.style={font=\scriptsize\bfseries, align=center}
+    ]
+    % =========================================================
+    % а) Прямое подключение одного устройства
+    % =========================================================
+    \node[host] (a_hc) at (0, 0) {\textbf{Хост-контроллер USB}};
+    \node[hub] (a_rh) at (0, -1.25) {Корневой концентратор\\(\textit{Root Hub})};
+
+    % Составное устройство USB с логической структурой
+    \draw[comp] (-2.45, -2.25) rectangle (2.45, -5.05);
+    \node[font=\scriptsize\bfseries] at (0, -2.53) {Устройство USB};
+    \node[font=\tiny] at (0, -2.82) {Дескриптор устройства (\textit{VID:PID}) и конфигурации};
+
+    % Интерфейс 0
+    \draw[iface] (-2.22, -3.08) rectangle (-0.12, -4.85);
+    \node[font=\tiny\bfseries] at (-1.17, -3.32) {Интерфейс~0};
+    \node[ep] (a_ep0) at (-1.17, -3.82) {\textit{EP 0x00} (упр.)};
+    \node[ep] (a_ep1) at (-1.17, -4.42) {\textit{EP IN} (данные)};
+
+    % Интерфейс k
+    \draw[iface] (0.12, -3.08) rectangle (2.22, -4.85);
+    \node[font=\tiny\bfseries] at (1.17, -3.32) {Интерфейс~$k$};
+    \node[ep] (a_ep2) at (1.17, -3.82) {\textit{EP OUT} (данные)};
+    \node[ep] (a_ep3) at (1.17, -4.42) {\textit{EP IN} (данные)};
+
+    \draw[link] (a_hc.south) -- (a_rh.north);
+    \draw[link] (a_rh.south) -- (0, -2.25);
+
+    \node[sublbl] at (0, -5.58) {а\symbol{41} Прямое подключение\\одного устройства};
+
+    % =========================================================
+    % Разделитель подрисунков
+    % =========================================================
+    \draw[dashed, black!25] (3.15, 0.35) -- (3.15, -5.85);
+
+    % =========================================================
+    % б) Подключение нескольких устройств через концентратор
+    % =========================================================
+    \node[host] (b_hc) at (7.45, 0) {\textbf{Хост-контроллер USB}};
+    \node[hub] (b_rh) at (7.45, -1.25) {Корневой концентратор\\(\textit{Root Hub})};
+
+    \node[dev] (b_d1) at (4.95, -2.75) {Устройство~1};
+    \node[hub, minimum width=3.3cm] (b_hub) at (9.05, -2.75) {Внешний концентратор\\(\textit{USB Hub})};
+
+    \node[dev, minimum width=1.75cm] (b_d2) at (6.75, -4.55) {Устройство~2};
+    \node[dev, minimum width=1.75cm] (b_d3) at (9.05, -4.55) {Устройство~3};
+    \node[dev, minimum width=1.75cm] (b_d4) at (11.35, -4.55) {Устройство~4};
+
+    \draw[link] (b_hc.south) -- (b_rh.north);
+    \coordinate (b_s1) at (7.45, -1.95);
+    \draw[thick] (b_rh.south) -- (b_s1);
+    \draw[thick, -{Latex[length=1.9mm, width=1.3mm]}] (b_s1) -| (b_d1.north);
+    \draw[thick, -{Latex[length=1.9mm, width=1.3mm]}] (b_s1) -| (b_hub.north);
+
+    \coordinate (b_s2) at (9.05, -3.55);
+    \draw[thick] (b_hub.south) -- (b_s2);
+    \draw[thick, -{Latex[length=1.9mm, width=1.3mm]}] (b_s2) -| (b_d2.north);
+    \draw[thick, -{Latex[length=1.9mm, width=1.3mm]}] (b_s2) -- (b_d3.north);
+    \draw[thick, -{Latex[length=1.9mm, width=1.3mm]}] (b_s2) -| (b_d4.north);
+
+    \node[sublbl] at (7.95, -5.58) {б\symbol{41} Подключение нескольких устройств\\через внешний концентратор (хаб)};
+\end{tikzpicture}

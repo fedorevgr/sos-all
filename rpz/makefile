@@ -2,6 +2,7 @@ MAIN:=report
 REPORT_DIR:=out
 RELEASE_DIR:=release
 COMPRESS_SH:=scripts/compress.sh
+FORMAT_SH:=scripts/format.sh
 
 # Дистрибутив TeX по умолчанию (/Library/TeX/texbin) — BasicTeX, в нём нет
 # pgfplots.sty, который требует bmstu.cls. Полной TeX Live отдаём приоритет.
@@ -13,7 +14,7 @@ endif
 PDF_LATEX_OPTS:="pdflatex -shell-escape -file-line-error -interaction=nonstopmode -synctex=1"
 LATEXMK_OPTS:=-pdf -pdflatex=$(PDF_LATEX_OPTS) -outdir=$(REPORT_DIR) -auxdir=$(REPORT_DIR) $(MAIN)
 
-.PHONY: all report open clean
+.PHONY: all report open fmt clean
 
 all: report
 
@@ -40,6 +41,9 @@ report: $(REPORT_DIR) $(RELEASE_DIR) *.tex content/*.tex etc/*.tex etc/*.bib inc
 open:
 	$(MAKE) report
 	open $(REPORT_DIR)/$(MAIN).pdf
+
+fmt:
+	./$(FORMAT_SH)
 
 clean:
 	rm -rf $(REPORT_DIR) $(RELEASE_DIR)

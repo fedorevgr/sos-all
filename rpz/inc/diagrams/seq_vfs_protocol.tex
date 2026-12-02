@@ -1,0 +1,64 @@
+\begin{tikzpicture}[
+        every node/.style={font=\scriptsize, align=center},
+        lifeline/.style={draw=black, thick, fill=black!6, rectangle, minimum width=3.4cm, minimum height=0.78cm, inner sep=4pt},
+        act/.style={draw=black, thick, fill=white, rectangle, minimum width=0.22cm, inner sep=0pt},
+        msg/.style={thick, -{Latex[length=2.2mm, width=1.5mm]}},
+        retmsg/.style={thick, dashed, -{Latex[length=2.2mm, width=1.5mm]}},
+        msglbl/.style={font=\scriptsize, align=center, above=2pt},
+        guardlbl/.style={font=\scriptsize, anchor=west, fill=white, inner sep=1.8pt},
+        frag/.style={draw=black!85, thick},
+        fragtab/.style={draw=black!85, thick, fill=black!6, font=\scriptsize\bfseries}
+    ]
+    % Заголовки трёх линий жизни
+    \node[lifeline] (usr) at (0, 0) {\textbf{Пользовательская}\\\textbf{программа}};
+    \node[lifeline] (lkm) at (6.8, 0) {\textbf{Модуль ядра}};
+    \node[lifeline] (kbd) at (13.6, 0) {\textbf{Контроллер}\\\textbf{клавиатуры}};
+
+    % Вертикальные линии жизни
+    \draw[dashed, thick, black!75] (usr.south) -- (0, -11.95);
+    \draw[dashed, thick, black!75] (lkm.south) -- (6.8, -11.95);
+    \draw[dashed, thick, black!75] (kbd.south) -- (13.6, -11.95);
+
+    % Внешняя рамка комбинированного фрагмента alt
+    \draw[frag] (-2.05, -0.85) rectangle (15.65, -11.65);
+    \path[fragtab] (-2.05, -0.85) -- (-0.65, -0.85) -- (-0.65, -1.18) -- (-0.88, -1.38) -- (-2.05, -1.38) -- cycle;
+    \node[font=\scriptsize\bfseries, anchor=west] at (-1.92, -1.11) {alt};
+
+    % === Ветвь 1: Чтение системных показателей (read) ===
+    \node[guardlbl] at (-0.40, -1.15) {[чтение системных показателей]};
+    \draw[act] (-0.11, -1.85) rectangle (0.11, -3.95);
+    \draw[act] (6.69, -2.05) rectangle (6.91, -3.75);
+
+    \draw[msg] (0.11, -2.05) -- node[msglbl] {\textit{read()}} (6.69, -2.05);
+    \draw[msg] (6.91, -2.35) -- (7.95, -2.35) -- (7.95, -2.95) -- (6.91, -2.95);
+    \node[font=\scriptsize, anchor=west, align=left, fill=white, inner sep=1.5pt] at (8.05, -2.65) {сбор \textit{struct ajazz\_telemetry}};
+    \draw[retmsg] (6.69, -3.75) -- node[msglbl] {снимок} (0.11, -3.75);
+
+    % Разделитель 1 -> 2
+    \draw[dashed, thick, black!75] (-2.05, -4.25) -- (15.65, -4.25);
+
+    % === Ветвь 2: Запись статического кадра ===
+    \node[guardlbl] at (-1.85, -4.60) {[запись кадра]};
+    \draw[act] (-0.11, -5.30) rectangle (0.11, -7.65);
+    \draw[act] (6.69, -5.45) rectangle (6.91, -7.45);
+    \draw[act] (13.49, -6.00) rectangle (13.71, -6.85);
+
+    \draw[msg] (0.11, -5.45) -- node[msglbl] {\textit{write(\textquotedbl{}AJZP\textquotedbl{}, 0x01, 30720, rgb565)}} (6.69, -5.45);
+    \draw[msg] (6.91, -6.00) -- node[msglbl] {\textit{START}, \textit{IMAGE\_CFG}, $8 \times 4096$~Б, \textit{SAVE}} (13.49, -6.00);
+    \draw[retmsg] (13.49, -6.85) -- node[msglbl] {подтверждения USB (\textit{EP 0x00}, \textit{EP 0x84})} (6.91, -6.85);
+    \draw[retmsg] (6.69, -7.45) -- node[msglbl] {Ответ/Ошибка} (0.11, -7.45);
+
+    % Разделитель 2 -> 3
+    \draw[dashed, thick, black!75] (-2.05, -7.95) -- (15.65, -7.95);
+
+    % === Ветвь 3: Синхронизация часов ===
+    \node[guardlbl] at (-1.85, -8.30) {[синхронизация ЧРВ]};
+    \draw[act] (-0.11, -9.00) rectangle (0.11, -11.35);
+    \draw[act] (6.69, -9.15) rectangle (6.91, -11.15);
+    \draw[act] (13.49, -9.70) rectangle (13.71, -10.55);
+
+    \draw[msg] (0.11, -9.15) -- node[msglbl] {\textit{write(\textquotedbl{}AJZP\textquotedbl{}, 0x03, 8, time\_payload)}} (6.69, -9.15);
+    \draw[msg] (6.91, -9.70) -- node[msglbl] {\textit{START}, \textit{TIME\_CFG}, отчёт времени ($64$~Б), \textit{SAVE}} (13.49, -9.70);
+    \draw[retmsg] (13.49, -10.55) -- node[msglbl] {подтверждения USB (\textit{EP 0x00})} (6.91, -10.55);
+    \draw[retmsg] (6.69, -11.15) -- node[msglbl] {Ответ/Ошибка} (0.11, -11.15);
+\end{tikzpicture}

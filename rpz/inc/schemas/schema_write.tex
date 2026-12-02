@@ -25,7 +25,7 @@
 
     % Финальная проверка результата строго ниже всех блоков обеих ветвей
     \path let \p1 = (w_raw_up.south), \p2 = (w_time_do.south) in
-        node[gost_dec, anchor=north] (w_ret_chk) at (0, {min(\y1,\y2)-0.95cm}) {$\texttt{ret} = 0$?};
+    node[gost_dec, anchor=north] (w_ret_chk) at (0, {min(\y1,\y2)-0.95cm}) {$\texttt{ret} = 0$?};
     \coordinate (w_m_ret) at ($(w_ret_chk.north)+(0, 0.45)$);
 
     \node[gost_proc, below=0.75cm of w_ret_chk] (w_set_cnt) {$\texttt{res} := \texttt{count}$};
