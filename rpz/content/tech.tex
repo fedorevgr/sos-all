@@ -117,14 +117,64 @@ static struct usb_driver ajazz_driver = {
     \label{fig:rendered-screens}
 \end{figure}
 
-На рисунке~\ref{fig:keyboard-photo} предусмотрено место для фотографии экрана клавиатуры Ajazz AK832 Pro во время работы программы.
+На рисунке~\ref{fig:keyboard-idle} приведены фотографии встроенного дисплея клавиатуры Ajazz AK832 Pro при работе системы без нагрузки вместе со снимком утилиты \textit{btop} для сверки объёма памяти ($4\,218$~МБ на дисплее соответствует $4{,}13$~ГиБ в \textit{btop}, подкачка не используется).
 
 \begin{figure}[H]
     \centering
-    % Заменить рамку ниже на \includegraphics[width=0.75\textwidth]{inc/img/keyboard_photo.jpg}
-    \fbox{\parbox[c][5.2cm][c]{0.78\textwidth}{\centering\footnotesize\textit{[Место для фотографии встроенного дисплея клавиатуры Ajazz AK832 Pro]}}}
-    \caption{Отображение системных показателей на встроенном дисплее клавиатуры Ajazz AK832 Pro}
-    \label{fig:keyboard-photo}
+    \begin{minipage}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{inc/img/examples/crop_img_0294.jpg}
+        \vspace{3pt}
+
+        {\footnotesize а\symbol{41} «Аудит процессов» (\textit{tasks})}
+    \end{minipage}\hfill
+    \begin{minipage}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{inc/img/examples/crop_img_0296.jpg}
+        \vspace{3pt}
+
+        {\footnotesize б\symbol{41} «ЦП и планировщик» (\textit{sched})}
+    \end{minipage}
+
+    \vspace{8pt}
+    \begin{minipage}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{inc/img/examples/crop_img_0295.jpg}
+        \vspace{3pt}
+
+        {\footnotesize в\symbol{41} «Оперативная память» (\textit{memory})}
+    \end{minipage}\hfill
+    \begin{minipage}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{inc/img/examples/screenshot-2026-12-03_21-17-49.png}
+        \vspace{3pt}
+
+        {\footnotesize г\symbol{41} Сверка показателей памяти в \textit{btop}}
+    \end{minipage}
+    \caption{Отображение системных показателей на встроенном дисплее клавиатуры Ajazz AK832 Pro без нагрузки на систему и сверка памяти}
+    \label{fig:keyboard-idle}
+\end{figure}
+
+На рисунке~\ref{fig:keyboard-load} показаны фотографии дисплея при воспроизведении видео в браузере: зафиксирован рост числа добровольных и принудительных переключений контекста (с $461$ до $4\,800$~с$^{-1}$ и с $1$ до $46$~с$^{-1}$) и увеличение числа потоков с $642$ до $945$.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{inc/img/examples/crop_img_0297.jpg}
+        \vspace{3pt}
+
+        {\footnotesize а\symbol{41} «ЦП и планировщик» (\textit{sched})}
+    \end{minipage}\hfill
+    \begin{minipage}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{inc/img/examples/crop_img_0298.jpg}
+        \vspace{3pt}
+
+        {\footnotesize б\symbol{41} «Аудит процессов» (\textit{tasks})}
+    \end{minipage}
+    \caption{Отображение системных показателей на встроенном дисплее клавиатуры Ajazz AK832 Pro при воспроизведении видео в браузере}
+    \label{fig:keyboard-load}
 \end{figure}
 
 В листинге~\ref{lst:runtime-logs} приведены диагностические журналы ядра (\textit{dmesg}) при загрузке, привязке, открытии, обработке ошибочного пакета, закрытии и выгрузке модуля \textit{ajazz\_display}, а также журнал запуска и перечитывания конфигурации утилиты \textit{ajazz-utility}.

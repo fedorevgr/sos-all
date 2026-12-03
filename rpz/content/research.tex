@@ -2,189 +2,58 @@
 
 \section{Условия исследования}
 
-Измерения проведены при следующих условиях:
+Экспериментальное исследование проведено на стенде со следующими характеристиками:
 \begin{itemize}
-    \item рабочая станция~---~Apple M1 Pro ($10$~ядер, ARM64, $32$~ГиБ ОЗУ);
-    \item сборка утилиты \textit{ajazz-utility}~---~\textit{rustc 1.96.0}, профиль \textit{-{}-release} (\textit{opt-level = 3});
-    \item целевая платформа модуля ядра~---~ОС Linux \textit{7.2.3-arch1-3}, клавиатура Ajazz AK832 Pro (\textit{VID:PID = 05ac:024f}, шина USB~2.0, режим Full-Speed $12$~Мбит/с).
+    \item центральный процессор~---~AMD Ryzen 8700K;
+    \item оперативная память~---~Kingbank $32$~ГБ DDR5-6400 (Hynix A-Die);
+    \item операционная система~---~Arch Linux (актуальное ядро Linux);
+    \item периферийное устройство~---~проводная клавиатура Ajazz AK832 Pro (\textit{VID:PID = 05ac:024f}, шина USB~2.0, режим Full-Speed $12$~Мбит/с).
 \end{itemize}
 
-Методика замеров (\textit{rpz/scripts/bench\_pipeline.rs}):
+Методика замеров (\textit{research/}):
 \begin{itemize}
-    \item $50$~прогревочных и $2\,000$~замеряемых итераций для каждой операции по монотонным часам \textit{std::time::Instant} с барьером \textit{std::hint::black\_box};
-    \item вычисление среднего времени и $95$-го процентиля ($p_{95}$) синтеза четырёх экранов, квантования RGB565 и упаковки пакета;
-    \item аналитический расчёт длительности USB-транзакции, доли времени ЦП в зависимости от периода обновления $\Delta t$ и числа системных вызовов сбора показателей при $N \in [50; 1\,000]$ процессах.
+    \item перед каждой серией выполнялись прогревочные итерации; время каждой операции измерялось по монотонным часам \textit{time.perf\_counter\_ns()} с сохранением каждого замера в CSV;
+    \item сбор $20$~системных метрик~---~$600$~замеров ($2$~серии) чтения \textit{read()} из \textit{/dev/ajazz\_display} с распаковкой структуры и $600$~замеров эквивалентного сбора тех же показателей из \textit{/proc} при $N = 357\text{–}361$ активных процессах (поля, доступные только из \textit{/proc}, исключены);
+    \item операции USB~---~$90$~замеров ($2$~серии) выгрузки кадра \textit{AJAZZ\_CMD\_FRAME\_RAW} ($30\,728$~Б) и $90$~замеров синхронизации ЧРВ \textit{AJAZZ\_CMD\_SET\_TIME} ($16$~Б) по открытому дескриптору \textit{/dev/ajazz\_display}.
 \end{itemize}
 
 \section{Результаты исследования}
 
-На рисунке~\ref{fig:plot-pipeline} приведены затраты времени на этапы формирования кадра $160 \times 96$~точек, на рисунке~\ref{fig:plot-duty}~---~зависимость вычислительной нагрузки утилиты от периода обновления экрана, на рисунке~\ref{fig:plot-syscalls}~---~сравнение числа системных вызовов сбора показателей через \textit{/proc} и через модуль ядра.
+На рисунке~\ref{fig:metrics-comp} представлено сравнение времени сбора системных метрик через модуль ядра и через \textit{/proc}, на рисунке~\ref{fig:usb-dist}~---~распределение длительности USB-операций выгрузки кадра и синхронизации ЧРВ, на рисунке~\ref{fig:usb-series}~---~стабильность задержки по номерам замеров.
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \begin{axis}[
-                ybar,
-                bar width=10pt,
-                width=0.94\textwidth,
-                height=6.8cm,
-                ymin=0,
-                ymax=118,
-                ylabel={Время выполнения, мкс},
-                symbolic x coords={dashboard, memory, tasks, sched, quantise, encode},
-                xtick=data,
-                xticklabels={
-                    {Экран \textit{dashboard}},
-                    {Экран \textit{memory}},
-                    {Экран \textit{tasks}},
-                    {Экран \textit{sched}},
-                    {Квантование RGB565},
-                    {Упаковка пакета}
-                },
-                x tick label style={font=\scriptsize, align=center, text width=2.1cm},
-                y tick label style={font=\footnotesize},
-                ylabel style={font=\footnotesize},
-                ymajorgrids=true,
-                grid style={dashed, gray!50},
-                legend style={at={(0.98,0.96)}, anchor=north east, font=\footnotesize},
-                nodes near coords,
-                every node near coord/.append style={font=\tiny, /pgf/number format/fixed, /pgf/number format/precision=1}
-            ]
-            \addplot[fill=black!75, draw=black] coordinates {
-                (dashboard, 79.90)
-                (memory, 64.56)
-                (tasks, 61.34)
-                (sched, 53.52)
-                (quantise, 7.13)
-                (encode, 0.45)
-            };
-            \addplot[fill=black!25, draw=black] coordinates {
-                (dashboard, 102.46)
-                (memory, 74.58)
-                (tasks, 65.71)
-                (sched, 57.00)
-                (quantise, 7.25)
-                (encode, 0.46)
-            };
-            \legend{Среднее время, $95$-й процентиль ($p_{95}$)}
-        \end{axis}
-    \end{tikzpicture}
-    \caption{Затраты времени на этапы формирования и кодирования кадра в пространстве пользователя}
-    \label{fig:plot-pipeline}
+    \includegraphics[width=\textwidth]{inc/img/01_metrics_comparison.pdf}
+    \caption{Сравнение времени сбора $20$~системных метрик через модуль ядра \textit{ajazz\_display} и через \textit{/proc} ($n = 600$, $N \approx 359$ процессов)}
+    \label{fig:metrics-comp}
 \end{figure}
 
-Около $90\,\%$ времени формирования экрана занимает растеризация шрифта \textit{ab\_glyph}, $8{,}9\,\%$ ($7{,}13$~мкс)~---~квантование в RGB565, менее $0{,}6\,\%$ ($0{,}45$~мкс)~---~упаковка пакета.
-
-Длительность канальной USB-транзакции \textit{ajazz\_display\_upload()} оценивается по формуле:
-\begin{equation}
-    \label{eq:usb-budget}
-    T_{\text{выгр}} = N_{\text{упр}} \cdot \left(2 \cdot T_{\text{пауз}} + T_{\text{упр}}\right) + N_{\text{фр}} \cdot \left(T_{\text{пер}} + T_{\text{подтв}}\right) \approx 706~\text{мс},
-\end{equation}
-\noindent где $N_{\text{упр}} = 3$ команды \textit{HID Feature} с паузами $T_{\text{пауз}} = 30$~мс ($180$~мс ожидания \textit{msleep} без нагрузки на ЦП); $N_{\text{фр}} = 8$ блоков по $4096$~Б на шине Full-Speed $64$~КиБ/с ($512$~мс передачи и около $14$~мс на управляющие пакеты и подтверждения).
-
-Для максимального времени подготовки кадра $T_{\text{акт}} = 79{,}90$~мкс (\textit{dashboard}) доля времени одного ядра ЦП $\eta = (T_{\text{акт}} / \Delta t) \cdot 100\,\%$ показана на рисунке~\ref{fig:plot-duty}.
+Ускорение сбора метрик через модуль ядра обусловлено сокращением числа системных вызовов и отсутствием текстового разбора файлов \textit{/proc}: при $N$~процессах обход \textit{/proc} требует $C_{\text{proc}}(N) = 3N + 15$ системных вызовов на такт (более $1\,090$ вызовов при $N = 359$), тогда как модуль ядра возвращает весь снимок за один вызов \textit{read()} ($C_{\text{ЗМЯ}} = 1$).
+В эксперименте среднее время составило $8{,}01 \pm 2{,}97$~мкс (медиана $7{,}40$~мкс, $p_{95} = 12{,}11$~мкс) для модуля ядра против $6\,010{,}87 \pm 135{,}23$~мкс (медиана $5\,952{,}65$~мкс, $p_{95} = 6\,304{,}73$~мкс) для \textit{/proc}, что даёт ускорение в $750{,}4$~раза по среднему и в $804{,}4$~раза по медиане.
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \begin{axis}[
-                width=0.88\textwidth,
-                height=6.2cm,
-                xmin=0,
-                xmax=65,
-                ymin=0,
-                ymax=0.0094,
-                xlabel={Период обновления экрана $\Delta t$, с},
-                ylabel={Доля времени ядра ЦП $\eta$, \%},
-                xtick={1, 5, 10, 20, 30, 40, 50, 60},
-                ytick={0, 0.002, 0.004, 0.006, 0.008},
-                scaled y ticks=false,
-                yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=3, font=\footnotesize},
-                xticklabel style={font=\footnotesize},
-                xlabel style={font=\footnotesize},
-                ylabel style={font=\footnotesize},
-                grid=both,
-                grid style={dashed, gray!45}
-            ]
-            \addplot[thick, black, mark=*, mark size=2pt] coordinates {
-                (1, 0.00799)
-                (2, 0.00400)
-                (5, 0.00160)
-                (10, 0.00080)
-                (30, 0.00027)
-                (60, 0.00013)
-            };
-            \node[font=\scriptsize, anchor=west] at (axis cs:2.2, 0.0081) {$0{,}0080\,\%$ ($1$~с)};
-            \node[font=\scriptsize, anchor=west] at (axis cs:3.2, 0.0042) {$0{,}0040\,\%$ ($2$~с)};
-            \node[font=\scriptsize, anchor=south west] at (axis cs:5.5, 0.0017) {$0{,}0016\,\%$};
-            \node[font=\scriptsize, anchor=south west] at (axis cs:10.5, 0.0009) {$0{,}0008\,\%$};
-            \node[font=\scriptsize, anchor=south] at (axis cs:30, 0.0005) {$0{,}0003\,\%$};
-            \node[font=\scriptsize, anchor=south] at (axis cs:58, 0.0004) {$0{,}0001\,\%$};
-        \end{axis}
-    \end{tikzpicture}
-    \caption{Зависимость расчётной вычислительной нагрузки утилиты от периода обновления экрана}
-    \label{fig:plot-duty}
+    \includegraphics[width=\textwidth]{inc/img/02_usb_latency_dist.pdf}
+    \caption{Распределение длительности USB-операций выгрузки кадра и синхронизации ЧРВ ($n = 90$)}
+    \label{fig:usb-dist}
 \end{figure}
-
-Число системных вызовов на один такт сбора показателей при $N$~процессах через \textit{/proc} ($12$~вызовов на глобальные файлы, $3$~на обход каталога и $3N$ на \textit{/proc/[pid]/stat}) и через модуль ядра ($1$~вызов \textit{read()} + $3$~вызова для \textit{/proc/meminfo}):
-\begin{equation}
-    \label{eq:syscall-count}
-    C_{\text{proc}}(N) = 3N + 15, \qquad C_{\text{ЗМЯ}}(N) = 4 = \text{const}.
-\end{equation}
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \begin{axis}[
-                width=0.88\textwidth,
-                height=6.4cm,
-                xmin=0,
-                xmax=1080,
-                ymin=0,
-                ymax=3450,
-                xlabel={Число активных процессов в системе $N$, шт.},
-                ylabel={Число системных вызовов на такт, ед.},
-                xtick={50, 200, 300, 500, 750, 1000},
-                ytick={0, 500, 1000, 1500, 2000, 2500, 3000},
-                xticklabel style={font=\footnotesize, /pgf/number format/1000 sep={\,}},
-                yticklabel style={font=\footnotesize, /pgf/number format/1000 sep={\,}},
-                xlabel style={font=\footnotesize},
-                ylabel style={font=\footnotesize},
-                grid=both,
-                grid style={dashed, gray!45},
-                legend style={at={(0.03,0.95)}, anchor=north west, font=\footnotesize}
-            ]
-            \addplot[thick, black, dashed, mark=square*, mark size=2pt,
-                nodes near coords,
-                every node near coord/.append style={font=\scriptsize, anchor=south, yshift=3pt, /pgf/number format/1000 sep={\,}}
-            ] coordinates {
-                (50, 165)
-                (200, 615)
-                (300, 915)
-                (500, 1515)
-                (1000, 3015)
-            };
-            \addplot[very thick, black, mark=*, mark size=2pt] coordinates {
-                (50, 4)
-                (200, 4)
-                (300, 4)
-                (500, 4)
-                (1000, 4)
-            };
-            \node[font=\scriptsize, anchor=south] at (axis cs:750, 70) {$C_{\text{ЗМЯ}} = 4$ (const)};
-            \legend{Обход \textit{/proc} ($3N + 15$), Модуль ядра ($O(1)$)}
-        \end{axis}
-    \end{tikzpicture}
-    \caption{Зависимость количества системных вызовов сбора показателей от числа процессов в ОС}
-    \label{fig:plot-syscalls}
+    \includegraphics[width=\textwidth]{inc/img/03_usb_series.pdf}
+    \caption{Зависимость длительности USB-операций от номера замера ($n = 90$)}
+    \label{fig:usb-series}
 \end{figure}
+
+Среднее время выгрузки кадра \textit{AJAZZ\_CMD\_FRAME\_RAW} ($30\,728$~Б) составляет $1\,313{,}96 \pm 2{,}44$~мс ($p_{95} = 1\,317{,}93$~мс, коэффициент вариации $CV = 0{,}19\,\%$), а синхронизации ЧРВ \textit{AJAZZ\_CMD\_SET\_TIME} ($16$~Б)~---~$262{,}09 \pm 2{,}48$~мс ($p_{95} = 264{,}19$~мс, $CV = 0{,}95\,\%$).
+Основная часть длительности определяется протокольными паузами \textit{msleep()} и пропускной способностью контроллера дисплея на шине USB Full-Speed; дрейф задержки на протяжении серий замеров отсутствует.
 
 \clearpage
 \section{Выводы}
 
-По результатам проведённого исследования установлено следующее:
+По результатам экспериментального исследования установлено следующее:
 \begin{itemize}
-    \item среднее время синтеза, квантования и упаковки кадра $160 \times 96$~точек в \textit{ajazz-utility} составляет $53{,}52 \ldots 79{,}90$~мкс ($p_{95} \le 102{,}46$~мкс), что при периоде обновления $2$~с даёт нагрузку $0{,}0040\,\%$ одного ядра ЦП;
-    \item расчётная длительность канальной USB-транзакции равна около $706$~мс ($180$~мс неактивного ожидания \textit{msleep} и около $526$~мс передачи данных по шине USB Full-Speed);
-    \item сбор показателей в модуле ядра требует константного числа системных вызовов ($C_{\text{ЗМЯ}} = 4$) и при $300$~процессах сокращает их количество в $228{,}8$~раза по сравнению с обходом \textit{/proc}.
+    \item сбор $20$~системных метрик через загружаемый модуль ядра \textit{ajazz\_display} выполняется за $8{,}01 \pm 2{,}97$~мкс ($p_{95} = 12{,}11$~мкс) против $6\,010{,}87 \pm 135{,}23$~мкс ($p_{95} = 6\,304{,}73$~мкс) при чтении из \textit{/proc} ($N \approx 359$ процессов), что обеспечивает ускорение в $750{,}4$~раза по среднему и в $804{,}4$~раза по медиане;
+    \item полная выгрузка кадра $160 \times 96$~точек ($30\,728$~Б) на дисплей клавиатуры занимает $1\,313{,}96 \pm 2{,}44$~мс ($CV = 0{,}19\,\%$), что подтверждает обоснованность периода обновления по умолчанию $\Delta t = 2$~с;
+    \item синхронизация встроенных часов выполняется за $262{,}09 \pm 2{,}48$~мс ($CV = 0{,}95\,\%$), а отсутствие дрейфа задержки на сериях из $90$~замеров подтверждает стабильность работы драйвера и отсутствие утечек ресурсов.
 \end{itemize}

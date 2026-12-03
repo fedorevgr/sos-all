@@ -317,6 +317,98 @@ int device_attach(struct device *dev);
     \end{tabular}
 \end{table}
 
+Сведения о задачах и переключениях контекста хранятся в дескрипторе задачи \textit{struct task\_struct} (\textit{<linux/sched.h>}), фрагмент которого с используемыми полями приведён в листинге~\ref{lst:task-struct}.
+
+\begin{lstlisting}[
+    language=C,
+    caption={Фрагмент структуры дескриптора задачи \textit{struct task\_struct} (\textit{<linux/sched.h>})},
+    label={lst:task-struct}
+]
+struct task_struct {
+    ...
+    unsigned int        __state;
+    ...
+    struct list_head    tasks;
+    ...
+    int                 exit_state;
+    ...
+    pid_t               pid;
+    pid_t               tgid;
+    ...
+    struct task_struct  *group_leader;
+    ...
+    struct list_head    thread_node;
+    ...
+    unsigned long       nvcsw;
+    unsigned long       nivcsw;
+    ...
+};
+\end{lstlisting}
+
+На уровне ядра ОС Linux процесс и поток (LWP) не различаются: обе сущности описываются одной структурой \textit{struct task\_struct}~\cite{love_kernel}.
+Потоки одного процесса объединяются в группу потоков с общим идентификатором \textit{tgid} и указателем на лидера группы \textit{group\_leader} (у лидера выполняется $\textit{pid} = \textit{tgid}$).
+Обход лидеров процессов выполняется макросом \textit{for\_each\_process(p)} по списку \textit{tasks}, а перебор всех потоков группы~--- вложенным макросом \textit{for\_each\_thread(p, t)} по списку \textit{thread\_node} под защитой \textit{rcu\_read\_lock()}~\cite{linux_rcu_api}.
+Текущее состояние задачи кодируется битовыми масками в полях \textit{\_\_state} и \textit{exit\_state} (листинг~\ref{lst:task-states}).
+
+\begin{lstlisting}[
+    language=C,
+    caption={Константы состояний полей \textit{\_\_state} и \textit{exit\_state} (\textit{<linux/sched.h>})},
+    label={lst:task-states}
+]
+#define TASK_RUNNING            0x00000000
+#define TASK_INTERRUPTIBLE      0x00000001
+#define TASK_UNINTERRUPTIBLE    0x00000002
+#define __TASK_STOPPED          0x00000004
+#define __TASK_TRACED           0x00000008
+#define EXIT_DEAD               0x00000010
+#define EXIT_ZOMBIE             0x00000020
+#define EXIT_TRACE              (EXIT_ZOMBIE | EXIT_DEAD)
+\end{lstlisting}
+
+Переключение контекста происходит при смене выполняемой на процессоре задачи планировщиком ядра с сохранением контекста текущей структуры \textit{task\_struct} и загрузкой следующей~\cite{bovet_cesati}.
+Ядро учитывает два вида переключений контекста в полях каждой \textit{task\_struct}:
+\begin{itemize}
+    \item добровольные (\textit{nvcsw})~--- задача самостоятельно освобождает процессор при ожидании операции ввода-вывода, таймера или объекта синхронизации;
+    \item вытесняющие (\textit{nivcsw})~--- планировщик принудительно снимает готовую к выполнению задачу с процессора по исчерпанию кванта времени или при появлении более приоритетной задачи.
+\end{itemize}
+Поскольку счётчики \textit{nvcsw} и \textit{nivcsw} ведутся отдельно для каждого потока, системные значения получаются их суммированием по всем \textit{task\_struct} в обходе \textit{for\_each\_thread(p, t)}.
+
+Объявления макросов обхода задач, функций и попроцессорных структур ядра из заголовочных файлов \textit{<linux/sched/signal.h>}, \textit{<linux/timekeeping.h>}, \textit{<linux/kernel\_stat.h>}, \textit{<linux/mm.h>} и \textit{<linux/vmstat.h>} приведены в листинге~\ref{lst:kernel-metrics-api}.
+
+\begin{lstlisting}[
+    language=C,
+    caption={Объявления макросов, функций и структур ядра для получения системных метрик},
+    label={lst:kernel-metrics-api}
+]
+#define next_task(p) \
+    list_entry_rcu((p)->tasks.next, struct task_struct, tasks)
+
+#define for_each_process(p) \
+    for (p = &init_task; (p = next_task(p)) != &init_task; )
+
+#define for_each_thread(p, t) \
+    list_for_each_entry_rcu(t, &(p)->signal->thread_head, thread_node)
+
+time64_t ktime_get_boottime_seconds(void);
+
+struct kernel_cpustat {
+    u64 cpustat[NR_STATS];
+};
+DECLARE_PER_CPU(struct kernel_cpustat, kernel_cpustat);
+#define kcpustat_cpu(cpu) per_cpu(kernel_cpustat, cpu)
+
+void si_meminfo(struct sysinfo *val);
+long si_mem_available(void);
+unsigned long global_node_page_state(enum node_stat_item item);
+
+struct vm_event_state {
+    unsigned long event[NR_VM_EVENT_ITEMS];
+};
+DECLARE_PER_CPU(struct vm_event_state, vm_event_states);
+\end{lstlisting}
+
+Функция \textit{ktime\_get\_boottime\_seconds()} возвращает время с момента загрузки ядра в секундах; макрос \textit{kcpustat\_cpu(cpu)} даёт доступ к попроцессорному массиву \textit{cpustat} (элементы \textit{CPUTIME\_USER}, \textit{CPUTIME\_NICE}, \textit{CPUTIME\_SYSTEM}, \textit{CPUTIME\_IRQ}, \textit{CPUTIME\_SOFTIRQ}, \textit{CPUTIME\_IDLE}, \textit{CPUTIME\_IOWAIT}); функции \textit{si\_meminfo()}, \textit{si\_mem\_available()} и \textit{global\_node\_page\_state(NR\_FILE\_PAGES)} заполняют показатели оперативной памяти и страничного кэша; попроцессорный массив \textit{vm\_event\_states} содержит счётчики событий виртуальной памяти \textit{PGFAULT} и \textit{PGMAJFAULT}.
+
 Мягкий отказ страницы (\textit{minor}) разрешается ядром без обращения к диску, когда страница уже находится в ОЗУ, а жёсткий (\textit{major}) требует подгрузки страницы с накопителя или из области подкачки~\cite{bovet_cesati}.
 В \textit{vm\_event\_states} счётчик \textit{PGFAULT} учитывает все отказы, а \textit{PGMAJFAULT}~--- жёсткие, поэтому число мягких отказов равно разности \textit{PGFAULT} и \textit{PGMAJFAULT}.
 
