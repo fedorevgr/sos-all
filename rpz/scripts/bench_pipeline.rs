@@ -1,8 +1,8 @@
-use ajazz_daemon::config::DisplayConfig;
-use ajazz_daemon::device::{HeadlessWriter, KeyboardDevice, ProcfsTelemetryClient};
-use ajazz_daemon::protocol::{PutFrameCommand, Rgb565Frame, SyncTimeCommand};
-use ajazz_daemon::render::{Canvas, PageManager};
-use ajazz_daemon::telemetry::Telemetry;
+use ajazz_utility::config::DisplayConfig;
+use ajazz_utility::device::{HeadlessWriter, KeyboardDevice, ProcfsTelemetryClient};
+use ajazz_utility::protocol::{PutFrameCommand, Rgb565Frame, SyncTimeCommand};
+use ajazz_utility::render::{Canvas, PageManager};
+use ajazz_utility::telemetry::Telemetry;
 use chrono::Local;
 use std::hint::black_box;
 use std::path::Path;

@@ -1,7 +1,7 @@
-use ajazz_daemon::app::DaemonApp;
-use ajazz_daemon::config::Config;
-use ajazz_daemon::device::{DeviceError, KeyboardDevice, ProcfsTelemetryClient, Writer};
-use ajazz_daemon::protocol::abi::{
+use ajazz_utility::app::UtilityApp;
+use ajazz_utility::config::Config;
+use ajazz_utility::device::{DeviceError, KeyboardDevice, ProcfsTelemetryClient, Writer};
+use ajazz_utility::protocol::abi::{
     AJAZZ_USER_PACKET_MAGIC, DISPLAY_FRAME_SIZE, DISPLAY_HEIGHT, DISPLAY_WIDTH,
 };
 use std::path::PathBuf;
@@ -58,8 +58,8 @@ enabled = true
 
     let keyboard = KeyboardDevice::new(Box::new(ProcfsTelemetryClient), Box::new(writer));
 
-    let mut app = DaemonApp::with_device(config, PathBuf::from("nonexistent.toml"), keyboard)
-        .expect("DaemonApp initialization");
+    let mut app = UtilityApp::with_device(config, PathBuf::from("nonexistent.toml"), keyboard)
+        .expect("UtilityApp initialization");
 
     app.dispatch_tick().expect("dispatch tick succeeds");
 

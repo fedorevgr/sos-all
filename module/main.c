@@ -394,7 +394,7 @@ static const struct file_operations ajazz_fops = {
 };
 
 static struct miscdevice ajazz_misc = {
-	.minor = MISC_DYNAMIC_MINOR,
+	.minor = MISC_DYNAMIC_MINOR, /* = 255 */
 	.name = "ajazz_display",
 	.fops = &ajazz_fops,
 	.mode = 0600,

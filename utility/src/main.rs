@@ -1,5 +1,5 @@
-use ajazz_daemon::app::DaemonApp;
-use ajazz_daemon::config::Config;
+use ajazz_utility::app::UtilityApp;
+use ajazz_utility::config::Config;
 use clap::Parser;
 use log::{info, warn};
 use std::path::PathBuf;
@@ -7,7 +7,7 @@ use std::path::PathBuf;
 const DEFAULT_CONFIG_PATH: &str = "/etc/ajazz/config.toml";
 
 #[derive(Debug, Parser)]
-#[command(name = "ajazz-daemon", version, about)]
+#[command(name = "ajazz-utility", version, about)]
 struct Args {
     #[arg(
         value_name = "CONFIG",
@@ -43,11 +43,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     info!(
-        "Ajazz Daemon starting with config {}",
+        "Ajazz Utility starting with config {}",
         config_path.display()
     );
 
-    let mut app = DaemonApp::new(config, config_path)?;
+    let mut app = UtilityApp::new(config, config_path)?;
 
     if args.once {
         info!("Running in single-tick mode (--once)");

@@ -19,7 +19,7 @@ pub enum AppError {
     Font(#[from] FontError),
 }
 
-pub struct DaemonApp {
+pub struct UtilityApp {
     watcher: ConfigWatcher,
     time_sync: TimeSyncPolicy,
     keyboard: KeyboardDevice,
@@ -27,7 +27,7 @@ pub struct DaemonApp {
     update_interval: Duration,
 }
 
-impl DaemonApp {
+impl UtilityApp {
     pub fn new(config: Config, config_path: PathBuf) -> Result<Self, AppError> {
         let keyboard = crate::device::open(&config.device)?;
         Self::with_device(config, config_path, keyboard)
@@ -73,7 +73,7 @@ impl DaemonApp {
     }
 
     pub async fn run(mut self) -> Result<(), AppError> {
-        info!("Starting ajazz-daemon core orchestrator...");
+        info!("Starting ajazz-utility core orchestrator...");
 
         let mut current_interval = self.update_interval;
         let mut tick_timer = interval(current_interval);
@@ -87,7 +87,7 @@ impl DaemonApp {
             tokio::select! {
                 _ = tick_timer.tick() => {
                     if let Err(e) = self.dispatch_tick() {
-                        error!("Error during daemon tick: {e}");
+                        error!("Error during utility tick: {e}");
                     }
                 }
                 _ = watch_timer.tick() => {
@@ -157,11 +157,11 @@ mod tests {
     use super::*;
     use crate::device::{HeadlessWriter, ProcfsTelemetryClient};
 
-    fn test_app() -> DaemonApp {
+    fn test_app() -> UtilityApp {
         let mut cfg = Config::default();
         cfg.device.headless = true;
         cfg.device.output_image = None;
-        DaemonApp::new(cfg, PathBuf::from("config.toml")).unwrap()
+        UtilityApp::new(cfg, PathBuf::from("config.toml")).unwrap()
     }
 
     #[test]
@@ -176,7 +176,7 @@ mod tests {
         cfg.time_sync.on_startup = false;
         let writer = HeadlessWriter::default();
         let keyboard = KeyboardDevice::new(Box::new(ProcfsTelemetryClient), Box::new(writer));
-        let app = DaemonApp::with_device(cfg, PathBuf::from("config.toml"), keyboard).unwrap();
+        let app = UtilityApp::with_device(cfg, PathBuf::from("config.toml"), keyboard).unwrap();
         assert!(app.time_sync().last_sync().is_some());
     }
 
@@ -186,7 +186,7 @@ mod tests {
         cfg.time_sync.on_startup = true;
         let writer = HeadlessWriter::default();
         let keyboard = KeyboardDevice::new(Box::new(ProcfsTelemetryClient), Box::new(writer));
-        let mut app = DaemonApp::with_device(cfg, PathBuf::from("config.toml"), keyboard).unwrap();
+        let mut app = UtilityApp::with_device(cfg, PathBuf::from("config.toml"), keyboard).unwrap();
         assert!(app.time_sync().last_sync().is_none());
         assert!(app.dispatch_tick().is_ok());
         assert!(app.time_sync().last_sync().is_some());
@@ -207,7 +207,7 @@ mod tests {
         let cfg = Config::load_from_file(&config_file).unwrap();
         let writer = HeadlessWriter::default();
         let keyboard = KeyboardDevice::new(Box::new(ProcfsTelemetryClient), Box::new(writer));
-        let mut app = DaemonApp::with_device(cfg, config_file.clone(), keyboard).unwrap();
+        let mut app = UtilityApp::with_device(cfg, config_file.clone(), keyboard).unwrap();
 
         assert_eq!(app.page_manager().current().unwrap().id, "dashboard");
         app.dispatch_tick().unwrap();

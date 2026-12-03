@@ -34,7 +34,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ajazz-daemon"
+name = "ajazz-utility"
 version = "0.1.0"
 dependencies = [
  "ab_glyph",
