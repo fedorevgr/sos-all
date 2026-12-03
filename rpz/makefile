@@ -14,9 +14,12 @@ endif
 PDF_LATEX_OPTS:="pdflatex -shell-escape -file-line-error -interaction=nonstopmode -synctex=1"
 LATEXMK_OPTS:=-pdf -pdflatex=$(PDF_LATEX_OPTS) -outdir=$(REPORT_DIR) -auxdir=$(REPORT_DIR) $(MAIN)
 
-.PHONY: all report open fmt clean
+.PHONY: all report listings open fmt clean
 
 all: report
+
+listings:
+	python3 scripts/strip_listings.py
 
 $(REPORT_DIR):
 	mkdir -p $(REPORT_DIR)
@@ -28,7 +31,7 @@ $(REPORT_DIR):
 $(RELEASE_DIR):
 	mkdir -p $(RELEASE_DIR)
 
-report: $(REPORT_DIR) $(RELEASE_DIR) *.tex content/*.tex etc/*.tex etc/*.bib inc/schemas/*.tex inc/diagrams/*.tex
+report: listings $(REPORT_DIR) $(RELEASE_DIR) *.tex content/*.tex etc/*.tex etc/*.bib inc/schemas/*.tex inc/diagrams/*.tex
 	latexmk $(LATEXMK_OPTS)
 	-bibtex $(REPORT_DIR)/$(MAIN)
 	latexmk $(LATEXMK_OPTS)

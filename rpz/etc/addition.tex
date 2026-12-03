@@ -7,23 +7,43 @@
     language=C,
     caption={Заголовочный файл протокола и двоичного интерфейса ВФС (\textit{module/protocol.h})},
     label={lst:app-protocol-h}
-]{../module/protocol.h}
+]{inc/listings/protocol.h}
 
 \lstinputlisting[
     language=C,
-    firstline=185,
-    lastline=532,
-    caption={Обработчики символьного устройства ВФС и точки входа модуля ядра (\textit{module/main.c})},
+    caption={Загружаемый модуль ядра и обработчики символьного устройства ВФС (\textit{module/main.c})},
     label={lst:app-main-c}
-]{../module/main.c}
+]{inc/listings/main.c}
+
+\lstinputlisting[
+    language=C,
+    caption={Функции ПДП-совместимого обмена USB и выгрузки кадров (\textit{module/display.c})},
+    label={lst:app-display-c}
+]{inc/listings/display.c}
+
+\lstinputlisting[
+    language=C,
+    caption={Неблокирующий сбор системных показателей в пространстве ядра (\textit{module/telemetry.c})},
+    label={lst:app-telemetry-c}
+]{inc/listings/telemetry.c}
 
 \lstinputlisting[
     language=Rust,
-    firstline=1,
-    lastline=76,
-    caption={Структура квантования кадра RGB565 в процессе-демоне (\textit{daemon/src/protocol/frame.rs})},
+    caption={Структура квантования кадра RGB565 в пользовательской утилите (\textit{utility/src/protocol/frame.rs})},
     label={lst:app-frame-rs}
-]{../daemon/src/protocol/frame.rs}
+]{inc/listings/frame.rs}
+
+\lstinputlisting[
+    language=Rust,
+    caption={Клиент символьного устройства на базе дублирования дескриптора \textit{dup()} (\textit{utility/src/device/chardev.rs})},
+    label={lst:app-chardev-rs}
+]{inc/listings/chardev.rs}
+
+\lstinputlisting[
+    language=Rust,
+    caption={Асинхронный цикл диспетчеризации пользовательской утилиты (\textit{utility/src/app/core.rs})},
+    label={lst:app-core-rs}
+]{inc/listings/core.rs}
 
 \clearpage
 \ssr{ПРИЛОЖЕНИЕ Б}
@@ -31,6 +51,6 @@
 К расчетно-пояснительной записке курсовой работы прилагаются следующие материалы:
 \begin{itemize}
     \item исходные коды загружаемого модуля ядра \textit{ajazz\_display} (\textit{module/}) и сценариев функционального тестирования (\textit{module/tests/});
-    \item исходные коды фонового процесса-демона \textit{ajazz-daemon} (\textit{daemon/}) и программы инструментального измерения производительности конвейера (\textit{rpz/scripts/bench\_pipeline.rs});
+    \item исходные коды пользовательской утилиты \textit{ajazz-utility} (\textit{utility/}) и программы инструментального измерения производительности конвейера (\textit{rpz/scripts/bench\_pipeline.rs});
     \item электронная версия расчетно-пояснительной записки в формате PDF.
 \end{itemize}

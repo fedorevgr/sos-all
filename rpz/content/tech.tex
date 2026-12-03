@@ -1,144 +1,85 @@
 \chapter{Технологический раздел}
 
-В разделе описаны средства реализации, модульная структура и ключевые фрагменты кода модуля ядра \textit{ajazz\_display} и процесса-демона \textit{ajazz-daemon}, а также результаты тестирования.
+В разделе обоснован выбор средств реализации, приведены структура исходного кода и ключевые структуры данных загружаемого модуля ядра \textit{ajazz\_display}, описана методика тестирования по классам эквивалентности и представлены примеры работы программы.
 
-\section{Выбор средств реализации и структура программного комплекса}
+\section{Выбор средств реализации}
 
-Загружаемый модуль ядра \textit{ajazz\_display} написан на языке Си (стандарт \textit{gnu11}) и собирается системой сборки ядра \textit{Kbuild}~\cite{tsiliuric}.
-Модуль использует заголовочные файлы \textit{<linux/usb.h>} (драйверы и синхронные запросы USB), \textit{<linux/miscdevice.h>} (символьное устройство ВФС), \textit{<linux/rcupdate.h>} и \textit{<linux/sched/signal.h>} (обход \textit{task\_struct}), \textit{<linux/kernel\_stat.h>} (счётчики ЦП), \textit{<linux/mm.h>} и \textit{<linux/vmstat.h>} (учёт страниц памяти), \textit{<linux/kref.h>} и \textit{<linux/mutex.h>} (синхронизация и время жизни контекста).
+В качестве языка реализации загружаемого модуля ядра \textit{ajazz\_display} был выбран язык C~\cite{tsiliuric}, поскольку загружаемые модули ядра Linux, подсистема USB и виртуальная файловая система предоставляют программные интерфейсы на языке C.
 
-Фоновый процесс-демон \textit{ajazz-daemon} написан на языке Rust (редакция 2024, компилятор \textit{rustc 1.96.0})~\cite{klabnik_rust}, что исключает ошибки обращения к освобождённой памяти и выхода за границы буферов на этапе компиляции без сборщика мусора.
-Для асинхронных таймеров применён каркас \textit{tokio}~\cite{tokio_docs}, для растеризации шрифта TrueType используется библиотека \textit{ab\_glyph}~\cite{ab_glyph_docs}, для разбора конфигурации TOML задействованы \textit{serde} и \textit{toml}.
+В качестве языка реализации пользовательской утилиты \textit{ajazz-utility} был выбран язык Rust~\cite{klabnik_rust}, поскольку он позволяет формировать графические кадры в пространстве пользователя и напрямую работать с упакованными структурами языка C через атрибут \textit{\#[repr(C, packed)]}.
 
-Назначение файлов исходного кода сведено в таблицу~\ref{tab:source-structure}.
+\section{Реализация и тестирование}
+
+В листинге~\ref{lst:usb-driver-structs} приведено заполнение таблицы идентификаторов USB-устройства \textit{ajazz\_id\_table} и дескриптора драйвера \textit{ajazz\_driver} (\textit{module/main.c}).
+
+\begin{lstlisting}[
+    language=C,
+    caption={Заполнение структур регистрации USB-драйвера (\textit{module/main.c})},
+    label={lst:usb-driver-structs}
+]
+static const struct usb_device_id ajazz_id_table[] = {
+    { USB_DEVICE(USB_VENDOR_ID_AJAZZ, USB_PRODUCT_ID_AJAZZ) },
+    { }
+};
+MODULE_DEVICE_TABLE(usb, ajazz_id_table);
+
+static struct usb_driver ajazz_driver = {
+    .name = "ajazz_display",
+    .id_table = ajazz_id_table,
+    .probe = ajazz_probe,
+    .disconnect = ajazz_disconnect,
+};
+\end{lstlisting}
+
+\newpage
+В листинге~\ref{lst:vfs-structs} приведено заполнение таблицы файловых операций \textit{ajazz\_fops} и структуры регистрации символьного устройства \textit{ajazz\_misc} (\textit{module/main.c}).
+
+\lstinputlisting[
+    language=C,
+    firstline=388,
+    lastline=401,
+    caption={Заполнение структур файловых операций и символьного устройства ВФС (\textit{module/main.c})},
+    label={lst:vfs-structs}
+]{../module/main.c}
+
+Назначение файлов исходного кода программы сведено в таблицу~\ref{tab:source-structure}.
+Полные тексты ключевых модулей на языках C и Rust приведены в приложении~А.
 
 \begin{table}[H]
     \centering
-    \caption{Модульная структура исходного кода программного комплекса}
+    \caption{Модульная структура исходного кода программы}
     \label{tab:source-structure}
     \footnotesize
     \begin{tabular}{|l|p{9.8cm}|}
         \hline
         \textbf{Файл исходного кода} & \textbf{Назначение модуля} \\
         \hline
-        \textit{module/protocol.h} & Константы USB, упакованные структуры канального протокола и двоичного интерфейса ВФС, статические проверки размеров \textit{static\_assert} \\
+        \textit{module/protocol.h} & Константы USB, упакованные структуры канального протокола и двоичного интерфейса ВФС \\
         \hline
-        \textit{module/main.c} & Точки входа ЗМЯ, привязка интерфейса~$3$, динамический захват и возврат интерфейса~$2$, обработчики ВФС \textit{open}, \textit{release}, \textit{read}, \textit{write} \\
+        \textit{module/main.c} & Точки входа ЗМЯ, захват и возврат интерфейсов, обработчики ВФС \\
         \hline
-        \textit{module/display.c} & ПДП-совместимая отправка отчётов \textit{HID Feature}, фрагментированная передача кадра ($8 \times 4096$~Б) с чтением подтверждений и установка ЧРВ \\
+        \textit{module/display.c} & Передача кадра и установка ЧРВ \\
         \hline
-        \textit{module/telemetry.c} & Сбор времени работы ОС, состояний задач и числа потоков, переключений контекста (\textit{nvcsw}, \textit{nivcsw}), счётчиков ЦП, памяти и отказов страниц \\
+        \textit{module/telemetry.c} & Сбор метрик ядра \\
         \hline
-        \textit{daemon/src/protocol/} & Зеркальные упакованные структуры АБИ ВФС, квантование RGB565 и объекты команд \textit{PutFrameCommand}, \textit{SyncTimeCommand} \\
+        \textit{utility/src/protocol/} & Зеркальные упакованные структуры АБИ ВФС \\
         \hline
-        \textit{daemon/src/device/} & Абстракция устройства, клиент \textit{open\_chardev} на основе \textit{dup()}, чтение подкачки из \textit{/proc/meminfo} и отладочный режим сохранения в файл \\
+        \textit{utility/src/device/} & Клиент символьного устройства \\
         \hline
-        \textit{daemon/src/render/} & Холст $160 \times 96$, растеризатор шрифта \textit{ab\_glyph}, модели четырёх информационных экранов и диспетчер режимов \textit{PageManager} \\
-        \hline
-        \textit{daemon/src/app/} & Главный цикл \textit{DaemonApp}, наблюдатель модификации файла \textit{ConfigWatcher} и политика синхронизации времени \textit{TimeSyncPolicy} \\
+        \textit{utility/src/render/} & Растеризатор шрифта~\cite{ab_glyph_docs} \\
         \hline
     \end{tabular}
 \end{table}
+%
+% Тестирование модуля проведено со следующими классами эквивалентности:
+% \begin{itemize}
+%     \item загрузка изображения
+% \end{itemize}
 
-\section{Реализация загружаемого модуля ядра \textit{ajazz\_display}}
+\section{Примеры работы}
 
-Полные тексты \textit{module/protocol.h} и обработчиков ВФС в \textit{module/main.c} приведены в приложении~А.
-
-В листинге~\ref{lst:user-packet-struct} приведены заголовок пакета \textit{struct ajazz\_user\_packet} с атрибутом упаковки \textit{\_\_packed} и коды команд обмена через \textit{/dev/ajazz\_display} (\textit{module/protocol.h}).
-
-\begin{lstlisting}[
-    language=C,
-    caption={Заголовок пакета и коды команд протокола ВФС (\textit{module/protocol.h})},
-    label={lst:user-packet-struct}
-]
-#define AJAZZ_USER_PACKET_MAGIC 0x414A5A50
-
-enum ajazz_cmd_type {
-    AJAZZ_CMD_FRAME_RAW = 0x01,
-    AJAZZ_CMD_SET_TIME  = 0x03,
-};
-
-struct ajazz_user_packet {
-    __u32 magic;
-    __u16 cmd;
-    __u16 payload_len;
-} __packed;
-\end{lstlisting}
-
-В листинге~\ref{lst:usb-claim} показаны функции захвата интерфейса данных~$2$ у драйвера \textit{usbhid} при открытии устройства и возврата интерфейса при закрытии (\textit{module/main.c}).
-Вызов \textit{device\_release\_driver()} отсоединяет \textit{usbhid} перед вызовом \textit{usb\_driver\_claim\_interface()}, а при закрытии дескриптора вызов \textit{device\_attach()} повторно связывает интерфейс со штатным драйвером.
-
-\lstinputlisting[
-    language=C,
-    firstline=114,
-    lastline=183,
-    caption={Функции захвата и возврата интерфейса данных \textit{2} драйверу \textit{usbhid} (\textit{module/main.c})},
-    label={lst:usb-claim}
-]{../module/main.c}
-
-В листинге~\ref{lst:kernel-telemetry} приведена функция сбора системных показателей в ядре (\textit{module/telemetry.c}).
-Внутри секции \textit{rcu\_read\_lock()} / \textit{rcu\_read\_unlock()} обход \textit{for\_each\_process(p)} учитывает состояния процессов (\textit{TASK\_RUNNING}, \textit{TASK\_INTERRUPTIBLE}, \textit{TASK\_UNINTERRUPTIBLE}, \textit{EXIT\_ZOMBIE}), а вложенный \textit{for\_each\_thread(p, t)} подсчитывает общее число потоков и суммирует \textit{nvcsw} и \textit{nivcsw}.
-Счётчики отказов страниц \textit{PGFAULT} и \textit{PGMAJFAULT} считываются по всем процессорам из \textit{per\_cpu(vm\_event\_states, cpu)}, а для страничного кэша \textit{mem\_cached\_kb} из \textit{NR\_FILE\_PAGES} вычитается \textit{mem\_buffers\_kb}.
-
-\lstinputlisting[
-    language=C,
-    firstline=28,
-    lastline=125,
-    caption={Неблокирующий сбор системных показателей в пространстве ядра (\textit{module/telemetry.c})},
-    label={lst:kernel-telemetry}
-]{../module/telemetry.c}
-
-В листинге~\ref{lst:send-feature} приведена функция отправки управляющих отчётов \textit{send\_feature\_cmd()} (\textit{module/display.c}).
-Буферы \textit{cmd} и \textit{rsp} размером по $64$~байта выделяются вызовом \textit{kmalloc(..., GFP\_KERNEL)}, что позволяет контроллеру ПДП отобразить их в \textit{usb\_hcd\_map\_urb\_for\_dma()} и исключает ошибку \textit{-EAGAIN} на стековых указателях.
-
-\lstinputlisting[
-    language=C,
-    firstline=44,
-    lastline=95,
-    caption={Отправка управляющего отчёта \textit{HID Feature} с буферами ПДП (\textit{module/display.c})},
-    label={lst:send-feature}
-]{../module/display.c}
-
-Функция передачи $32\,768$-байтового буфера изображения \textit{ajazz\_display\_upload()} приведена в листинге~\ref{lst:display-upload}.
-После команд \textit{AJAZZ\_OP\_START} и \textit{AJAZZ\_OP\_IMAGE\_CFG} цикл отправляет восемь блоков по $4096$~байт в точку \textit{EP 0x03 OUT} с проверкой $\textit{actual\_len} = 4096$, считывает $64$-байтовое подтверждение из \textit{EP 0x84 IN} и завершает запись командой \textit{AJAZZ\_OP\_SAVE}.
-
-\lstinputlisting[
-    language=C,
-    firstline=169,
-    lastline=201,
-    caption={Функция фрагментированной выгрузки кадра на дисплей (\textit{module/display.c})},
-    label={lst:display-upload}
-]{../module/display.c}
-
-\section{Реализация фонового процесса-демона \textit{ajazz-daemon}}
-
-Взаимодействие процесса-демона с символьным устройством реализовано в \textit{daemon/src/device/chardev.rs} (листинг~\ref{lst:chardev-rust}).
-Функция \textit{open\_chardev()} один раз вызывает \textit{open()} в режиме чтения и записи и клонирует дескриптор через \textit{file.try\_clone()} (системный вызов \textit{dup()}).
-В методе \textit{ChardevWriter::write()} применяется один вызов \textit{write()} вместо \textit{write\_all()}, так как модуль ядра обрабатывает каждый вызов \textit{write()} как отдельный пакет с заголовком \textit{\textquotedbl{}AJZP\textquotedbl{}}.
-
-\lstinputlisting[
-    language=Rust,
-    firstline=13,
-    lastline=51,
-    caption={Клиент символьного устройства на базе дублирования дескриптора \textit{dup()} (\textit{chardev.rs})},
-    label={lst:chardev-rust}
-]{../daemon/src/device/chardev.rs}
-
-Главный цикл процесса-демона реализован в структуре \textit{DaemonApp} (\textit{daemon/src/app/core.rs}, листинг~\ref{lst:daemon-loop}).
-Макрос \textit{tokio::select!} мультиплексирует таймер обновления кадра \textit{tick\_timer} и ежесекундный таймер проверки файла настроек \textit{watch\_timer} с режимом \textit{MissedTickBehavior::Delay}.
-При изменении времени модификации \textit{config.toml} новые параметры применяются к \textit{PageManager}, выполняется внеочередной такт обновления экрана и пересоздаётся \textit{tick\_timer} без закрытия \textit{/dev/ajazz\_display}.
-При синтаксической ошибке в конфигурации \textit{ConfigWatcher} сохраняет предыдущую отметку времени и продолжает работу с последними рабочими настройками.
-
-\lstinputlisting[
-    language=Rust,
-    firstline=75,
-    lastline=146,
-    caption={Асинхронный цикл диспетчеризации процесса-демона (\textit{daemon/src/app/core.rs})},
-    label={lst:daemon-loop}
-]{../daemon/src/app/core.rs}
-
-Подсистема визуализации формирует четыре экрана разрешением $160 \times 96$~точек с палитрой из четырёх ролей: \textit{Primary} (основной светло-серый текст), \textit{Accent} (зелёный заголовок), \textit{Warning} (жёлтый цвет при умеренной нагрузке ЦП свыше $60\,\%$, использовании подкачки, жёстких отказах страниц или наличии заблокированных задач) и \textit{Critical} (красный цвет при загрузке ЦП свыше $85\,\%$, использовании памяти свыше $90\,\%$ или наличии процессов-зомби).
-Изображения всех четырёх экранов, декодированные из выходного потока RGB565, приведены на рисунке~\ref{fig:rendered-screens}.
+Утилита \textit{ajazz-utility} формирует четыре информационных экрана.
+Изображения всех четырёх экранов приведены на рисунке~\ref{fig:rendered-screens}.
 
 \begin{figure}[H]
     \centering
@@ -172,82 +113,51 @@ struct ajazz_user_packet {
 
         {\footnotesize г\symbol{41} «ЦП и планировщик» (\textit{sched})}
     \end{minipage}
-    \caption{Графические кадры информационных страниц разрешением $160 \times 96$~точек (RGB565), формируемые процессом-демоном}
+    \caption{Графические кадры информационных страниц разрешением $160 \times 96$~точек (RGB565), формируемые утилитой \textit{ajazz-utility}}
     \label{fig:rendered-screens}
 \end{figure}
 
-\section{Методика и результаты тестирования}
+На рисунке~\ref{fig:keyboard-photo} предусмотрено место для фотографии экрана клавиатуры Ajazz AK832 Pro во время работы программы.
 
-Проверка программного комплекса включает автоматизированные тесты процесса-демона на Rust, функциональные тесты модуля ядра на Python и негативное тестирование обработчиков ВФС.
-
-Тестовый набор процесса-демона (\textit{cargo test --release}) содержит $27$~модульных тестов и $1$~интеграционный тест (\textit{solid\_green\_frame\_test}).
-Результаты прохождения всех $28$~тестов приведены в таблице~\ref{tab:rust-tests}.
-
-\begin{table}[H]
+\begin{figure}[H]
     \centering
-    \caption{Результаты автоматизированного тестирования процесса-демона \textit{ajazz-daemon}}
-    \label{tab:rust-tests}
-    \footnotesize
-    \begin{tabular}{|p{3.9cm}|c|p{6.5cm}|c|}
-        \hline
-        \textbf{Проверяемая подсистема} & \textbf{Число тестов} & \textbf{Проверяемые инварианты} & \textbf{Статус} \\
-        \hline
-        Двоичный протокол и квантование (\textit{protocol::*}) & $7$ & Размер и порядок байтов заголовка ($8$~Б) и снимка ($136$~Б), обратимость $\text{RGB888} \leftrightarrow \text{RGB565}$, сериализация пакетов $30\,728$~Б и $16$~Б & Пройдено \\
-        \hline
-        Расчёт скоростей и долей ЦП (\textit{telemetry}) & $2$ & Расчёт долей \textit{user}/\textit{sys} и скоростей \textit{/s}, насыщающее вычитание при завершении потоков & Пройдено \\
-        \hline
-        Конфигурация и наблюдение (\textit{config}, \textit{config\_watch}) & $4$ & Значения по умолчанию для пустого и частичного TOML, отсутствие файла, повторное чтение после ошибки разбора & Пройдено \\
-        \hline
-        Политика синхронизации времени (\textit{time\_sync}) & $2$ & Немедленная синхронизация при старте и отложенный запуск по заданному интервалу & Пройдено \\
-        \hline
-        Синтез страниц и управление режимами (\textit{render::*}) & $8$ & Форматирование скоростей, поиск четырёх представлений, переключение страниц и возврат в режим часов \textit{default} & Пройдено \\
-        \hline
-        Ядро диспетчеризации (\textit{app::core}) & $4$ & Выполнение тактов, инициализация таймера синхронизации, смена активной страницы при перезаписи \textit{config.toml} & Пройдено \\
-        \hline
-        Интеграционный тест (\textit{solid\_green\_frame\_test}) & $1$ & Сквозное формирование кадра $160 \times 96$ в буфер \textit{CapturingWriter}, проверка заголовка \textit{AJZP} ($30\,728$~Б) и попиксельных значений \textit{0x07E0} & Пройдено \\
-        \hline
-    \end{tabular}
-\end{table}
+    % Заменить рамку ниже на \includegraphics[width=0.75\textwidth]{inc/img/keyboard_photo.jpg}
+    \fbox{\parbox[c][5.2cm][c]{0.78\textwidth}{\centering\footnotesize\textit{[Место для фотографии встроенного дисплея клавиатуры Ajazz AK832 Pro]}}}
+    \caption{Отображение системных показателей на встроенном дисплее клавиатуры Ajazz AK832 Pro}
+    \label{fig:keyboard-photo}
+\end{figure}
 
-Функциональные тесты модуля ядра на языке Python (\textit{module/tests/}):
+В листинге~\ref{lst:runtime-logs} приведены диагностические журналы ядра (\textit{dmesg}) при загрузке, привязке, открытии, обработке ошибочного пакета, закрытии и выгрузке модуля \textit{ajazz\_display}, а также журнал запуска и перечитывания конфигурации утилиты \textit{ajazz-utility}.
+
+\begin{lstlisting}[
+    breaklines=true,
+    caption={Журналы работы модуля ядра (\textit{dmesg}) и пользовательской утилиты \textit{ajazz-utility}},
+    label={lst:runtime-logs}
+]
+$ dmesg | grep ajazz_display
+[  142.310412] ajazz_display 1-4:1.3: ajazz_display: control interface 3 bound;
+               write 30720 bytes to /dev/ajazz_display for a frame
+[  142.310590] ajazz_display: /dev/ajazz_display ready
+[  148.004120] ajazz_display: opened, interface 2 claimed, ready for frames
+[  153.218904] ajazz_display: already open by another process
+[  161.402711] ajazz_display: invalid packet magic 0xdeadbeef
+[  195.884201] ajazz_display 1-4:1.3: ajazz_display: control interface unbound
+[  195.884512] ajazz_display: unloaded
+
+$ ajazz-utility /etc/ajazz/config.toml
+[INFO  ajazz_utility] Ajazz Utility starting with config /etc/ajazz/config.toml
+[INFO  ajazz_utility::device] Opening display device: /dev/ajazz_display
+[INFO  ajazz_utility::app::core] Starting ajazz-utility core orchestrator...
+[INFO  ajazz_utility::app::config_watch] Config file reload detected from /etc/ajazz/config.toml
+[INFO  ajazz_utility::app::core] Applied reloaded config: update_interval=2s, page=memory
+\end{lstlisting}
+
+\section{Выводы}
+
+В результате данного раздела были выполнены следующие задачи:
 \begin{itemize}
-    \item \textit{test\_telemetry.py}: открывает \textit{/dev/ajazz\_display}, читает $136$~байт, распаковывает $20$~полей по формату \textit{<Q6I13Q} и сверяет время работы с \textit{/proc/uptime}, общий объём памяти с \textit{/proc/meminfo}, наличие активных и спящих задач, условие $\textit{threads\_total} \ge \textit{procs\_total}$, положительность \textit{ctx\_voluntary} и \textit{pgfault\_minor};
-    \item \textit{test\_put\_frame.py}: отправляет $30\,728$-байтовый пакет \textit{AJAZZ\_CMD\_FRAME\_RAW} с тестовым шаблоном $160 \times 96$ в формате RGB565 и проверяет вывод изображения на дисплее;
-    \item \textit{test\_sync\_time.py}: формирует $16$-байтовый пакет \textit{AJAZZ\_CMD\_SET\_TIME} с текущим локальным временем ОС и проверяет обновление часов на дисплее.
+    \item реализован драйвер устройства в виде загружаемого модуля ядра на языке C;
+    \item реализована утилита для пересчета метрик и рендеринга кадров --- утилита и драйвер связаны через символьное устройство и обмениваются командами и данными через установленный протокол;
+    \item проведено тестирование модуля ядра;
+    \item представлены примеры формируемых экранов и диагностические журналы работы модуля ядра и утилиты.
 \end{itemize}
-
-Результаты негативного тестирования модуля ядра приведены в таблице~\ref{tab:negative-tests}.
-
-\begin{table}[H]
-    \centering
-    \caption{Результаты тестирования обработки нештатных ситуаций модулем ядра \textit{ajazz\_display}}
-    \label{tab:negative-tests}
-    \footnotesize
-    \begin{tabular}{|p{5.6cm}|c|p{5.6cm}|}
-        \hline
-        \textbf{Тестовое воздействие} & \textbf{Код возврата} & \textbf{Наблюдаемое поведение модуля ядра} \\
-        \hline
-        Вызов \textit{open()} при отключённой клавиатуре & \textit{-ENODEV} & Отказ открытия без захвата ресурсов \\
-        \hline
-        Повторный вызов \textit{open()} вторым процессом & \textit{-EBUSY} & Сохранение монопольного сеанса первого процесса \\
-        \hline
-        Чтение \textit{read()} с буфером менее $136$~байт & \textit{-EINVAL} & Предотвращение частичного чтения структуры \\
-        \hline
-        Запись \textit{write()} с неверной сигнатурой \textit{magic} & \textit{-EINVAL} & Отклонение пакета до обращения к шине USB \\
-        \hline
-        Несовпадение размера буфера с $8 + \textit{payload\_len}$ & \textit{-EINVAL} & Отклонение пакета с нарушенной длиной \\
-        \hline
-        Передача неизвестного кода команды & \textit{-EOPNOTSUPP} & Отказ с записью предупреждения в журнал ядра \\
-        \hline
-        Передача недоступного пользовательского указателя & \textit{-EFAULT} & Перехват в \textit{copy\_from\_user} / \textit{copy\_to\_user} и освобождение буфера \textit{kfree} \\
-        \hline
-        Закрытие дескриптора процесса-демона & \textit{0} & Вызов \textit{device\_attach()}, возврат привязки \textit{usbhid} к интерфейсу~$2$ \\
-        \hline
-    \end{tabular}
-\end{table}
-
-\section{Вывод}
-
-Реализованы загружаемый модуль ядра \textit{ajazz\_display} на языке Си и процесс-демон \textit{ajazz-daemon} на языке Rust.
-Реализация охватывает переключение интерфейса~$2$ с драйвером \textit{usbhid}, сбор расширенного снимка системных показателей под защитой RCU, ПДП-совместимый обмен USB и разделение дескриптора устройства через \textit{dup()}.
-Пройдены $28$~автоматизированных тестов процесса-демона, функциональные и негативные тесты модуля ядра.
