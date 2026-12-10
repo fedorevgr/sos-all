@@ -1,0 +1,52 @@
+\begin{tikzpicture}[
+        every node/.style={font=\scriptsize, align=center},
+        func/.style={draw=black, very thick, fill=white, rectangle, minimum width=4.0cm, minimum height=1.65cm},
+        arr/.style={thick, -{Latex[length=2.0mm, width=1.4mm]}}
+    ]
+    % Блоки IDEF0 (ступенчатая диагональ A1 -> A2 -> A3)
+    \node[func, font=\scriptsize\bfseries] (a1) at (-4.8, 2.2) {Сбор системных\\показателей\\[3pt]\normalfont\tiny A1};
+    \node[func, font=\scriptsize\bfseries] (a2) at (0.0, 0.0) {Формирование кадра\\и команд управления\\[3pt]\normalfont\tiny A2};
+    \node[func, font=\scriptsize\bfseries] (a3) at (4.8, -2.2) {Обмен с контроллером\\клавиатуры по USB\\[3pt]\normalfont\tiny A3};
+
+    % Входы (слева)
+    \draw[arr] (-9.0, 2.2) -- (a1.west);
+    \node[anchor=south] at (-7.95, 2.26) {Системные\\показатели ОС};
+
+    \draw[arr] (-9.0, 0.0) -- (a2.west);
+    \node[anchor=south] at (-7.95, 0.06) {Параметры\\отображения};
+
+    \draw[arr] (-9.0, -0.5) -- ([yshift=-0.5cm]a2.west);
+    \node[anchor=north] at (-7.95, -0.56) {Локальное\\время ОС};
+
+    % Внутренние потоки между блоками (выход -> вход)
+    \draw[arr] (a1.east) -- (-2.4, 2.2) -- (-2.4, 0.5) -- ([yshift=0.5cm]a2.west);
+    \node[anchor=west] at (-2.25, 1.65) {Снимок метрик};
+
+    \draw[arr] (a2.east) -- (2.4, 0.0) -- (2.4, -2.2) -- (a3.west);
+    \node[anchor=west] at (2.55, -0.45) {Данные};
+
+    % Управление (сверху)
+    \draw[arr] (-4.8, 4.5) -- (a1.north);
+    \node[anchor=east] at (-4.95, 4.05) {Ограничения\\режима ядра};
+    \draw[arr] (-4.8, 3.6) -| (a3.north);
+
+    \draw[arr] (6.0, 4.5) -- ([xshift=1.2cm]a3.north);
+    \node[anchor=west] at (6.15, 4.05) {Протокол\\дисплея};
+
+    % Выходы (справа)
+    \draw[arr] ([yshift=0.55cm]a3.east) -- (9.4, -1.65);
+    \node[anchor=south] at (8.15, -1.6) {Изображение\\на дисплее};
+
+    \draw[arr] (a3.east) -- (9.4, -2.2);
+    \node[anchor=south] at (8.15, -2.18) {Время ЧРВ};
+
+    \draw[arr] ([yshift=-0.55cm]a3.east) -- (9.4, -2.75);
+    \node[anchor=north] at (8.15, -2.82) {Диагностические\\сообщения};
+
+    % Механизмы (снизу)
+    \draw[arr] (-4.8, -3.95) -- (a1.south);
+    \node[anchor=north] at (-4.8, -4.02) {Подсистема ВФС};
+
+    \draw[arr] (4.8, -3.95) -- (a3.south);
+    \node[anchor=north] at (4.8, -4.02) {Подсистема USB};
+\end{tikzpicture}

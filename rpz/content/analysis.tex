@@ -1,6 +1,12 @@
 \chapter{Аналитический раздел}
 
-В данном разделе рассматриваются архитектура универсальной последовательной шины USB и средства взаимодействия с USB-устройствами в операционной системе Linux~\cite{usb_20_spec}, проводится анализ аппаратной конфигурации целевой клавиатуры и канального протокола управления встроенным дисплеем, исследуются разграничение режимов выполнения, способы обмена данными между пространствами ядра и пользователя~\cite{krishtchenko_ryazanova}, а также собираемые системные метрики и механизмы их получения.
+В разделе сформулирована постановка задачи, рассмотрены архитектура шины USB и конфигурация клавиатуры Ajazz AK832 Pro~\cite{usb_20_spec}, ограничения режима ядра~\cite{krishtchenko_ryazanova} и механизмы получения системных метрик.
+
+\section{Постановка задачи}
+
+Требуется разработать драйвер для ОС Linux для вывода системных показателей и синхронизации встроенных часов реального времени на дисплее проводной USB-клавиатуры Ajazz AK832 Pro.
+
+Входные данные~--- системные счётчики ядра Linux; выходные~--- кадры на встроенном дисплее, время на встроенных часах.
 
 \section{Организация шины USB и инструменты взаимодействия с USB в ОС Linux}
 
@@ -373,11 +379,11 @@ struct task_struct {
 \end{itemize}
 Поскольку счётчики \textit{nvcsw} и \textit{nivcsw} ведутся отдельно для каждого потока, системные значения получаются их суммированием по всем \textit{task\_struct} в обходе \textit{for\_each\_thread(p, t)}.
 
-Объявления макросов обхода задач, функций и попроцессорных структур ядра из заголовочных файлов \textit{<linux/sched/signal.h>}, \textit{<linux/timekeeping.h>}, \textit{<linux/kernel\_stat.h>}, \textit{<linux/mm.h>} и \textit{<linux/vmstat.h>} приведены в листинге~\ref{lst:kernel-metrics-api}.
+Объявления макросов обхода задач, функции времени работы и структур учёта процессорного времени из заголовочных файлов \textit{<linux/sched/signal.h>}, \textit{<linux/timekeeping.h>} и \textit{<linux/kernel\_stat.h>} приведены в листинге~\ref{lst:kernel-metrics-api}.
 
 \begin{lstlisting}[
     language=C,
-    caption={Объявления макросов, функций и структур ядра для получения системных метрик},
+    caption={Объявления макросов обхода задач, времени работы и счётчиков ЦП},
     label={lst:kernel-metrics-api}
 ]
 #define next_task(p) \
@@ -391,23 +397,66 @@ struct task_struct {
 
 time64_t ktime_get_boottime_seconds(void);
 
+enum cpu_usage_stat {
+    CPUTIME_USER,
+    CPUTIME_NICE,
+    CPUTIME_SYSTEM,
+    CPUTIME_SOFTIRQ,
+    CPUTIME_IRQ,
+    CPUTIME_IDLE,
+    CPUTIME_IOWAIT,
+    ...
+    NR_STATS,
+};
+
 struct kernel_cpustat {
     u64 cpustat[NR_STATS];
 };
 DECLARE_PER_CPU(struct kernel_cpustat, kernel_cpustat);
 #define kcpustat_cpu(cpu) per_cpu(kernel_cpustat, cpu)
+\end{lstlisting}
+
+Объявления структур и функций получения показателей оперативной памяти, страничного кэша и отказов страниц из заголовочных файлов \textit{<uapi/linux/sysinfo.h>}, \textit{<linux/mm.h>}, \textit{<linux/mmzone.h>}, \textit{<linux/vmstat.h>} и \textit{<linux/vm\_event\_item.h>} приведены в листинге~\ref{lst:kernel-mem-vm}.
+
+\begin{lstlisting}[
+    language=C,
+    caption={Объявления структур и функций учёта памяти и отказов страниц},
+    label={lst:kernel-mem-vm}
+]
+struct sysinfo {
+    ...
+    __kernel_ulong_t totalram;
+    __kernel_ulong_t freeram;
+    ...
+    __kernel_ulong_t bufferram;
+    ...
+    __u32 mem_unit;
+    ...
+};
+
+enum node_stat_item {
+    ...
+    NR_FILE_PAGES,
+    ...
+};
 
 void si_meminfo(struct sysinfo *val);
 long si_mem_available(void);
 unsigned long global_node_page_state(enum node_stat_item item);
+
+enum vm_event_item {
+    ...
+    PGFAULT,
+    PGMAJFAULT,
+    ...
+    NR_VM_EVENT_ITEMS
+};
 
 struct vm_event_state {
     unsigned long event[NR_VM_EVENT_ITEMS];
 };
 DECLARE_PER_CPU(struct vm_event_state, vm_event_states);
 \end{lstlisting}
-
-Функция \textit{ktime\_get\_boottime\_seconds()} возвращает время с момента загрузки ядра в секундах; макрос \textit{kcpustat\_cpu(cpu)} даёт доступ к попроцессорному массиву \textit{cpustat} (элементы \textit{CPUTIME\_USER}, \textit{CPUTIME\_NICE}, \textit{CPUTIME\_SYSTEM}, \textit{CPUTIME\_IRQ}, \textit{CPUTIME\_SOFTIRQ}, \textit{CPUTIME\_IDLE}, \textit{CPUTIME\_IOWAIT}); функции \textit{si\_meminfo()}, \textit{si\_mem\_available()} и \textit{global\_node\_page\_state(NR\_FILE\_PAGES)} заполняют показатели оперативной памяти и страничного кэша; попроцессорный массив \textit{vm\_event\_states} содержит счётчики событий виртуальной памяти \textit{PGFAULT} и \textit{PGMAJFAULT}.
 
 Мягкий отказ страницы (\textit{minor}) разрешается ядром без обращения к диску, когда страница уже находится в ОЗУ, а жёсткий (\textit{major}) требует подгрузки страницы с накопителя или из области подкачки~\cite{bovet_cesati}.
 В \textit{vm\_event\_states} счётчик \textit{PGFAULT} учитывает все отказы, а \textit{PGMAJFAULT}~--- жёсткие, поэтому число мягких отказов равно разности \textit{PGFAULT} и \textit{PGMAJFAULT}.

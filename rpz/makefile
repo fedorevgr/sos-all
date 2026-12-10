@@ -14,7 +14,7 @@ endif
 PDF_LATEX_OPTS:="pdflatex -shell-escape -file-line-error -interaction=nonstopmode -synctex=1"
 LATEXMK_OPTS:=-pdf -pdflatex=$(PDF_LATEX_OPTS) -outdir=$(REPORT_DIR) -auxdir=$(REPORT_DIR) $(MAIN)
 
-.PHONY: all report listings open fmt clean
+.PHONY: all report task listings open fmt clean
 
 all: report
 
@@ -40,6 +40,10 @@ report: listings $(REPORT_DIR) $(RELEASE_DIR) *.tex content/*.tex etc/*.tex etc/
 	@if command -v gs >/dev/null 2>&1 && [ -x $(COMPRESS_SH) ]; then \
 		$(COMPRESS_SH) $(RELEASE_DIR)/$(MAIN).pdf; \
 	fi
+
+task: $(REPORT_DIR) $(RELEASE_DIR) etc/task.tex
+	pdflatex -file-line-error -interaction=nonstopmode -output-directory=$(REPORT_DIR) etc/task.tex
+	cp $(REPORT_DIR)/task.pdf $(RELEASE_DIR)/task.pdf
 
 open:
 	$(MAKE) report

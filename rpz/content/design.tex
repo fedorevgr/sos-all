@@ -22,15 +22,23 @@
 
 \subsection{Функциональная схема}
 
-Контекстная функциональная диаграмма программы в нотации IDEF0 приведена на рисунке~\ref{fig:idef0}.
+Контекстная функциональная диаграмма программы в нотации IDEF0 (уровень A0) приведена на рисунке~\ref{fig:idef0}, а её декомпозиция первого уровня (блоки A1--A3)~--- на рисунке~\ref{fig:idef0-l1}.
 
 \begin{figure}[H]
     \centering
-    \resizebox{0.98\textwidth}{!}{\input{inc/diagrams/idef0}}
+    \resizebox{0.92\textwidth}{!}{\input{inc/diagrams/idef0}}
     \caption{Контекстная функциональная диаграмма программы}
     \label{fig:idef0}
 \end{figure}
 
+\begin{figure}[H]
+    \centering
+    \resizebox{0.98\textwidth}{!}{\input{inc/diagrams/idef0_l1}}
+    \caption{Декомпозиция контекстной функциональной диаграммы программы (IDEF0, уровень A0)}
+    \label{fig:idef0-l1}
+\end{figure}
+
+\clearpage
 \section{Архитектура программы}
 
 В силу ограничений режима ядра программа разделяется на два модуля: загружаемый модуль ядра и пользовательскую программу.
@@ -68,6 +76,8 @@
 % Поскольку модуль ядра ограничивает доступ к \textit{/dev/ajazz\_display} одним открытым файловым дескриптором (повторный \textit{open()} отклоняется кодом \textit{-EBUSY}), пользовательский процесс открывает устройство однократно с флагом \textit{O\_RDWR} и дублирует дескриптор системным вызовом \textit{dup()}.
 % Оба дескриптора ссылаются на один объект \textit{struct file} в ядре, сохраняя инвариант $\textit{open\_count} = 1$.
 
+\clearpage
+
 \section{Протокол обмена}
 
 Пользовательский процесс и модуль ядра обмениваются пакетами через \textit{/dev/ajazz\_display}.
@@ -89,6 +99,7 @@
     \label{fig:seq-vfs-protocol}
 \end{figure}
 
+\clearpage
 По вызову \textit{read()} модуль копирует в буфер процесса $136$-байтовую структуру \textit{struct ajazz\_telemetry} (таблица~\ref{tab:telemetry-abi}).
 
 \begin{table}[H]

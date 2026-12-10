@@ -1,0 +1,141 @@
+\documentclass[a4paper,12pt]{article}
+
+\usepackage[T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[russian]{babel}
+\usepackage{tempora}
+\usepackage[left=25mm,right=15mm,top=13mm,bottom=13mm]{geometry}
+\usepackage{array}
+\usepackage{setspace}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+\newcommand{\sigline}[2]{%
+    \begin{tabular}[t]{@{}c@{}}
+        \rule{#1}{0.4pt}\\[-3pt]
+        {\scriptsize #2}
+    \end{tabular}%
+}
+
+\newcommand{\nameline}[2]{%
+    \begin{tabular}[t]{@{}l@{}}
+        #1\\[-3pt]
+        \multicolumn{1}{@{}c@{}}{\scriptsize #2}
+    \end{tabular}%
+}
+
+\begin{document}
+
+% Шапка
+{\centering
+    \bfseries\fontsize{12}{14}\selectfont
+    Министерство науки и высшего образования Российской Федерации\\
+    Федеральное государственное автономное образовательное учреждение\\
+    высшего образования\\
+    <<Московский государственный технический университет имени Н.~Э.~Баумана\\
+    (национальный исследовательский университет)>>\\
+(МГТУ им. Н.~Э.~Баумана)\par}
+
+\vspace{2pt}
+\noindent\rule{\textwidth}{2.2pt}
+
+\vspace{6pt}
+
+% Блок УТВЕРЖДАЮ
+\hfill
+\begin{minipage}{0.42\textwidth}
+    \raggedright
+    УТВЕРЖДАЮ\\[4pt]
+    Заведующий кафедрой~
+    \begin{tabular}[t]{@{}c@{}}
+        ИУ7\\[-4pt]
+        {\scriptsize (Индекс)}
+    \end{tabular}\\[2pt]
+    \rule{3.0cm}{0.4pt}\;\nameline{И.~В.~Рудаков}{(И.О.Фамилия)}\\[2pt]
+    <<\,\rule{1.2cm}{0.4pt}\,>> сентября 2026~г.
+\end{minipage}
+
+\vspace{10pt}
+
+% Заголовок задания
+{\centering
+    \bfseries
+    {\fontsize{16}{19}\selectfont З\,А\,Д\,А\,Н\,И\,Е}\\[3pt]
+{\fontsize{14}{17}\selectfont на выполнение курсовой работы}\par}
+
+\vspace{8pt}
+
+по теме
+
+\vspace{3pt}
+
+{\centering
+    \itshape\fontsize{12}{15}\selectfont
+    <<Разработка драйвера для вывода системных показателей\\
+на дисплей USB-клавиатуры в ОС Linux>>\par}
+
+\vspace{8pt}
+
+Студент группы \textbf{\textit{ИТ7-75Б}}
+
+\vspace{3pt}
+
+{\centering
+\itshape Евграфов Фёдор Дмитриевич\par}
+
+\vspace{10pt}
+
+\setstretch{1.15}
+Направленность КР (учебная, исследовательская, практическая, др.): \hspace{1.0em} \textbf{\textit{учебная.}}
+
+\vspace{3pt}
+
+Источник тематики (кафедра, предприятие, НИР): \hspace{1.6em} \textbf{\textit{кафедра.}}
+
+\vspace{3pt}
+
+График выполнения КР: \hspace{0.5em} 25\% к 4~нед., 50\% к 8~нед., 75\% к 12~нед., 100\% к 15~нед.
+
+\vspace{10pt}
+
+\textbf{\textit{Техническое задание}}
+
+\vspace{4pt}
+
+{\itshape\setstretch{1.22}
+    Разработать драйвер для ОС Linux, обеспечивающий вывод системных показателей и синхронизацию встроенных часов реального времени на дисплее проводной USB-клавиатуры Ajazz AK832 Pro.
+    Реализовать вывод следующих метрик: время работы общее, в режимах пользователя и ядра, число процессов общее, выполняющиеся, в состоянии прерываемый сон, непрерываемый сон, процессы-зомби, общее число потоков, число добровольных и вытесняющих переключений контекста, показатели оперативной памяти: общий, свободный объёмы, сваппинг, число мягких и жёстких отказов страниц.
+    Проанализировать организацию USB-устройства, протокол обмена с контроллером.
+    Реализовать драйвер, провести исследование временных характеристик.\par}
+
+\vspace{10pt}
+
+\textbf{\textit{Оформление курсовой работы:}}
+
+\vspace{4pt}
+
+Расчетно-пояснительная записка на 40--60 листах формата А4.
+
+\vspace{3pt}
+
+Перечень графического (иллюстративного) материала (чертежи, плакаты, слайды и т.~п.):
+
+
+\vspace{10pt}
+
+Дата выдачи задания <<\,\rule{1.0cm}{0.4pt}\,>> сентября 2026~г.
+
+\vspace{12pt}
+
+\noindent
+\begin{tabular}{@{}p{0.44\textwidth}@{\hspace{8pt}}p{0.26\textwidth}@{\hspace{8pt}}p{0.25\textwidth}@{}}
+    \textbf{Руководитель курсовой работы} &
+    \sigline{3.8cm}{(Подпись, дата)} &
+    \nameline{\textbf{Н.~Ю.~Рязанова}}{(И.О.Фамилия)} \\[12pt]
+    \textbf{Студент} &
+    \sigline{3.8cm}{(Подпись, дата)} &
+    \nameline{\textbf{Ф.~Д.~Евграфов}}{(И.О.Фамилия)} \\
+\end{tabular}
+
+\end{document}
