@@ -28,7 +28,7 @@
 
     % === Правая часть: ajazz_probe ===
     \node[gost_term] (p_start) at (6.0, 0) {Начало \texttt{ajazz\_probe}};
-    \node[gost_dec, below=0.55cm of p_start] (p_if) {ИФ $= 3$ и\\число ИФ $= 4$?};
+    \node[gost_dec, below=0.55cm of p_start] (p_if) {IF $= 3$ и\\число IF $= 4$?};
     \node[gost_proc, anchor=north] (p_err_if) at ($(p_if.east)+(2.3, -0.4)$) {$\texttt{ret} := \texttt{-ENODEV}$};
 
     \node[gost_sub, below=0.85cm of p_if] (p_alloc) {Выделение \texttt{kzalloc},\\\texttt{kref\_init}, \texttt{usb\_get\_dev}};

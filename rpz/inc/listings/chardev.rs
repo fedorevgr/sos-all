@@ -24,6 +24,7 @@ impl TelemetryClient for ChardevTelemetry {
         }
         let mut tel: Telemetry = raw.into();
         super::debug::overlay_swap(&mut tel);
+        super::keyboard_metrics::overlay_keyboard_metrics(&mut tel);
         Ok(tel)
     }
 }

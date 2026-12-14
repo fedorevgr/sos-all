@@ -43,7 +43,7 @@
     \node[gost_dec, below=0.55cm of r_get] (r_null) {$\texttt{d} = \texttt{NULL}$?};
 
     \node[gost_dec, below=0.75cm of r_null] (r_intf) {$\texttt{d->data} \neq \texttt{NULL}$ и\\не \texttt{disconnected}?};
-    \node[gost_sub, below=0.75cm of r_intf] (r_rel) {Освобождение ИФ~2\\и \texttt{device\_attach} (\texttt{usbhid})};
+    \node[gost_sub, below=0.75cm of r_intf] (r_rel) {Освобождение IF~2\\и \texttt{device\_attach} (\texttt{usbhid})};
 
     \node[gost_proc, below=0.95cm of r_rel] (r_dec) {Захват \texttt{ajazz\_lock}\\$\texttt{d->open\_count} := 0$\\\texttt{kref\_put}, снятие замка};
     \coordinate (r_m_dec) at ($(r_dec.north)+(0, 0.35)$);

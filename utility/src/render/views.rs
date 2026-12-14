@@ -6,6 +6,7 @@ const CPU_CRIT_PCT: u64 = 85;
 const SYS_WARN_PCT: u64 = 30;
 const MEM_CRIT_PCT: u64 = 90;
 const INVOLUNTARY_CSW_WARN_PER_SEC: u64 = 1000;
+const KBD_WAITERS_WARN: u32 = 4;
 const RATE_KILO: u64 = 1000;
 const RATE_MEGA: u64 = 1_000_000;
 
@@ -49,6 +50,7 @@ const REGISTRY: &[(&str, ViewFactory)] = &[
     ("tasks", || Box::new(TasksView)),
     ("memory", || Box::new(MemoryView)),
     ("sched", || Box::new(SchedView)),
+    ("keyboard", || Box::new(KeyboardView)),
 ];
 
 /// Finds and instantiates the layout for the given page ID.
@@ -171,6 +173,42 @@ impl View for SchedView {
     }
 }
 
+pub struct KeyboardView;
+
+impl View for KeyboardView {
+    fn draw(&self, p: &mut Painter<'_>, tel: &Telemetry, rates: &TelemetryRates) {
+        let pid_label = if tel.kbd_waiter_pid > 0 {
+            format!("PID: {}", tel.kbd_waiter_pid)
+        } else {
+            "PID: -".to_string()
+        };
+        let caps_state = if tel.kbd_caps_lock { "ON" } else { "OFF" };
+        let num_state = if tel.kbd_num_lock { "ON" } else { "OFF" };
+
+        p.cell(
+            0,
+            0,
+            &format!("Wait: {}", tel.kbd_waiters),
+            Tone::Warning.when(tel.kbd_waiters >= KBD_WAITERS_WARN),
+        );
+        p.cell(1, 0, &pid_label, Tone::Primary);
+        p.cell(0, 1, &format!("EvRd: {}", tel.kbd_evdev_readers), Tone::Primary);
+        p.cell(
+            1,
+            1,
+            &format!("IRQ: {}", format_rate(rates.usb_irq_per_sec)),
+            Tone::Primary,
+        );
+        p.cell(
+            0,
+            2,
+            &format!("Caps: {caps_state}"),
+            Tone::Warning.when(tel.kbd_caps_lock),
+        );
+        p.cell(1, 2, &format!("Num: {num_state}"), Tone::Primary);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -181,6 +219,7 @@ mod tests {
         assert!(view_for("tasks").is_some());
         assert!(view_for("memory").is_some());
         assert!(view_for("sched").is_some());
+        assert!(view_for("keyboard").is_some());
         assert!(view_for("unknown_widget").is_none());
     }
 

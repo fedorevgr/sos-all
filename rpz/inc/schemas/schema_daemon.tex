@@ -15,7 +15,7 @@
     \coordinate (d_m_le) at ($(d_tick.south)+(0, -0.45)$);
 
     \node[gost_loop_end] (d_le) at ($(d_m_le)+(0, -0.55)$) {Цикл А};
-    \node[gost_sub, below=0.55cm of d_le] (d_close) {Закрытие дескрипторов\\(возврат ИФ~2 драйверу \texttt{usbhid})};
+    \node[gost_sub, below=0.55cm of d_le] (d_close) {Закрытие дескрипторов\\(возврат IF~2 драйверу \texttt{usbhid})};
     \node[gost_term, below=0.55cm of d_close] (d_end) {Конец работы\\процесса};
 
     \draw[gost_arrow] (d_start.south) -- (d_cfg.north);
@@ -38,7 +38,7 @@
 
     % === Правая часть: алгоритм формирования кадра ===
     \node[gost_term] (r_start) at (5.0, 0) {Начало\\формирования кадра};
-    \node[gost_io, below=0.55cm of r_start] (r_read) {Чтение 136~Б \texttt{read(fd)}\\и подкачки из \texttt{/proc/meminfo}};
+    \node[gost_io, below=0.55cm of r_start] (r_read) {Чтение 136~Б \texttt{read(fd)}\\и сваппинга из \texttt{/proc/meminfo}};
     \node[gost_proc, below=0.55cm of r_read] (r_cpu) {Расчёт долей ЦП (\texttt{user}, \texttt{sys})\\и скоростей \texttt{ctx/s}, \texttt{pgfault/s}};
     \node[gost_sub, below=0.55cm of r_cpu] (r_view) {Построение макета страницы\\(заголовок + сетка $2 \times 3$)};
     \node[gost_sub, below=0.55cm of r_view] (r_draw) {Растеризация шрифта\\на холсте RGB888 ($160 \times 96$)};

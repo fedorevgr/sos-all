@@ -1,7 +1,7 @@
 \begin{tikzpicture}
     \node[gost_term] (f_start) at (0, 0) {Начало};
     \node[gost_proc, below=0.55cm of f_start] (f_fill) {Заполнение пакета (\texttt{prefix},\\\texttt{opcode}, \texttt{sub}, \texttt{count})};
-    \node[gost_io, below=0.55cm of f_fill] (f_set) {\texttt{usb\_control\_msg}\\\texttt{SET\_REPORT} (ИФ~3, \texttt{EP 0})};
+    \node[gost_io, below=0.55cm of f_fill] (f_set) {\texttt{usb\_control\_msg}\\\texttt{SET\_REPORT} (IF~3, \texttt{EP 0})};
     \node[gost_dec, below=0.55cm of f_set] (f_chk) {Ошибка передачи\\по USB?};
 
     \node[gost_sub, below=0.7cm of f_chk] (f_wait1) {Пауза 30~мс, чтение\\\texttt{GET\_REPORT} (300~мс)};

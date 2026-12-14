@@ -24,7 +24,7 @@
     % Внешние системы и аппаратура
     \node[c4ext, text width=4.4cm, minimum height=1.85cm] (kstats) at (-5.6, 2.55) {
         \textbf{Подсистемы учёта ядра ОС Linux}\\[2pt]
-        {\tiny Сведения о задачах, потоках,\\ЦП, памяти и подкачке}
+        {\tiny Сведения о процессах, потоках,\\ЦП, памяти и сваппинге}
     };
 
     \node[c4ext, text width=5.6cm, minimum height=1.05cm] (usbstack) at (1.9, -0.85) {
@@ -38,11 +38,11 @@
     % Связи
     \draw[c4rel] (userapp.south) -- node[rellbl, right=4pt] {Метрики, кадры и время\\(\textit{/dev/ajazz\_display})} (lkm.north);
 
-    \draw[c4rel] (userapp.west) -| node[rellbl, pos=0.35, above=2pt] {Сведения о подкачке\\(\textit{/proc/meminfo})} (kstats.north);
+    \draw[c4rel] (userapp.west) -| node[rellbl, pos=0.35, above=2pt] {Сведения о сваппинге\\(\textit{/proc/meminfo})} (kstats.north);
 
     \draw[c4rel] (lkm.west) -- node[rellbl, pos=0.68, above=2pt] {Сбор метрик} (kstats.east);
 
-    \draw[c4rel] (lkm.south) -- node[rellbl, right=4pt] {Захват ИФ~2, команды и кадры} (usbstack.north);
+    \draw[c4rel] (lkm.south) -- node[rellbl, right=4pt] {Захват \textit{IF}~2, команды и кадры} (usbstack.north);
 
     \draw[c4rel] (usbstack.south) -- node[rellbl, right=4pt] {Обмен отчётами USB HID} (kbd.north);
 \end{tikzpicture}

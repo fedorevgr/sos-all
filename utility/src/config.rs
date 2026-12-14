@@ -109,6 +109,11 @@ impl Default for DisplayConfig {
                     name: "CPU & Sched".to_string(),
                     enabled: true,
                 },
+                PageConfig {
+                    id: "keyboard".to_string(),
+                    name: "Keyboard I/O".to_string(),
+                    enabled: true,
+                },
             ],
         }
     }
@@ -178,6 +183,6 @@ mod tests {
         assert_eq!(parsed.display.current_page, "tasks");
         assert_eq!(parsed.display.theme.background_rgb, [0, 255, 0]);
         assert_eq!(parsed.display.theme.accent_rgb, DEFAULT_ACCENT_RGB);
-        assert_eq!(parsed.display.pages.len(), 4);
+        assert_eq!(parsed.display.pages.len(), 5);
     }
 }

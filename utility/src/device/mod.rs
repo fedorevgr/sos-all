@@ -6,6 +6,7 @@
 mod chardev;
 mod debug;
 mod keyboard;
+mod keyboard_metrics;
 
 pub use chardev::open_chardev;
 pub use debug::{HeadlessWriter, ProcfsTelemetryClient};

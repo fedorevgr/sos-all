@@ -321,6 +321,6 @@ mod tests {
             enabled: true,
         });
         let pm = PageManager::from_config(&cfg).unwrap();
-        assert_eq!(pm.pages.len(), 4);
+        assert_eq!(pm.pages.len(), 5);
     }
 }

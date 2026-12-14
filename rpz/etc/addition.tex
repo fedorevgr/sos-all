@@ -17,7 +17,7 @@
 
 \lstinputlisting[
     language=C,
-    caption={Функции ПДП-совместимого обмена USB и выгрузки кадров (\textit{module/display.c})},
+    caption={Функции DMA-совместимого обмена USB и выгрузки кадров (\textit{module/display.c})},
     label={lst:app-display-c}
 ]{inc/listings/display.c}
 
@@ -26,24 +26,6 @@
     caption={Неблокирующий сбор системных показателей в пространстве ядра (\textit{module/telemetry.c})},
     label={lst:app-telemetry-c}
 ]{inc/listings/telemetry.c}
-
-\lstinputlisting[
-    language=Rust,
-    caption={Структура квантования кадра RGB565 в пользовательской утилите (\textit{utility/src/protocol/frame.rs})},
-    label={lst:app-frame-rs}
-]{inc/listings/frame.rs}
-
-\lstinputlisting[
-    language=Rust,
-    caption={Клиент символьного устройства на базе дублирования дескриптора \textit{dup()} (\textit{utility/src/device/chardev.rs})},
-    label={lst:app-chardev-rs}
-]{inc/listings/chardev.rs}
-
-\lstinputlisting[
-    language=Rust,
-    caption={Асинхронный цикл диспетчеризации пользовательской утилиты (\textit{utility/src/app/core.rs})},
-    label={lst:app-core-rs}
-]{inc/listings/core.rs}
 
 \clearpage
 \ssr{ПРИЛОЖЕНИЕ Б}

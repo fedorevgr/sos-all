@@ -4,7 +4,7 @@
 
 \section{Выбор языка и среды программирования}
 
-В качестве языка реализации загружаемого модуля ядра был выбран язык C~\cite{tsiliuric}, поскольку загружаемые модули ядра Linux, подсистема USB и виртуальная файловая система предоставляют программные интерфейсы на языке C.
+В качестве языка реализации загружаемого модуля ядра был выбран язык C, поскольку загружаемые модули ядра Linux, подсистема USB и виртуальная файловая система предоставляют программные интерфейсы на языке C.
 
 В качестве языка реализации пользовательской утилиты был выбран язык Rust~\cite{klabnik_rust}, поскольку он позволяет формировать графические кадры в пространстве пользователя и напрямую работать с упакованными структурами языка C.
 
@@ -45,7 +45,7 @@ static struct usb_driver ajazz_driver = {
 ]{../module/main.c}
 
 Назначение файлов исходного кода программы сведено в таблицу~\ref{tab:source-structure}.
-Полные тексты ключевых модулей на языках C и Rust приведены в приложении~А.
+Полные тексты загружаемого модуля ядра на языке C приведены в приложении~А.
 
 \begin{table}[H]
     \centering
@@ -58,15 +58,15 @@ static struct usb_driver ajazz_driver = {
         \hline
         \textit{module/protocol.h} & Константы USB, упакованные структуры канального протокола и двоичного интерфейса ВФС \\
         \hline
-        \textit{module/main.c} & Точки входа ЗМЯ, захват и возврат интерфейсов, обработчики ВФС \\
+        \textit{module/main.c} & Точки входа загружаемого модуля, захват и возврат интерфейсов, обработчики ВФС \\
         \hline
         \textit{module/display.c} & Передача кадра и установка ЧРВ \\
         \hline
         \textit{module/telemetry.c} & Сбор метрик ядра \\
         \hline
-        \textit{utility/src/protocol/} & Зеркальные упакованные структуры АБИ ВФС \\
+        \textit{utility/src/protocol/} & Зеркальные упакованные структуры ABI ВФС \\
         \hline
-        \textit{utility/src/device/} & Клиент символьного устройства \\
+        \textit{utility/src/device/} & Клиент символьного устройства и сбор метрик клавиатуры \\
         \hline
         \textit{utility/src/render/} & Растеризатор шрифта~\cite{ab_glyph_docs} \\
         \hline
@@ -80,8 +80,7 @@ static struct usb_driver ajazz_driver = {
 
 \section{Примеры работы}
 
-Утилита \textit{ajazz-utility} формирует четыре информационных экрана.
-Изображения всех четырёх экранов приведены на рисунке~\ref{fig:rendered-screens}.
+Утилита \textit{ajazz-utility} формирует четыре информационных экрана системных показателей (рисунок~\ref{fig:rendered-screens}) и отдельный экран показателей клавиатуры и подсистемы ввода (рисунок~\ref{fig:rendered-screen-keyboard}).
 
 \begin{figure}[H]
     \centering
@@ -115,11 +114,35 @@ static struct usb_driver ajazz_driver = {
 
         {\footnotesize г\symbol{41} «ЦП и планировщик» (\textit{sched})}
     \end{minipage}
-    \caption{Графические кадры информационных страниц разрешением $160 \times 96$~точек (RGB565), формируемые утилитой \textit{ajazz-utility}}
+    \caption{Сформированные кадры}
     \label{fig:rendered-screens}
 \end{figure}
 
-На рисунке~\ref{fig:keyboard-idle} приведены фотографии встроенного дисплея клавиатуры Ajazz AK832 Pro при работе системы без нагрузки вместе со снимком утилиты \textit{btop} для сверки объёма памяти ($4\,218$~МБ на дисплее соответствует $4{,}13$~ГиБ в \textit{btop}, подкачка не используется).
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{inc/img/screen_keyboard.png}
+    \caption{Сформированный кадр страницы «Клавиатура и ввод» (\textit{keyboard})}
+    \label{fig:rendered-screen-keyboard}
+\end{figure}
+
+На сформированных кадрах (рисунки~\ref{fig:rendered-screens} и~\ref{fig:rendered-screen-keyboard}) используются следующие обозначения:
+\begin{itemize}
+    \item \textit{U}, \textit{Usr}~--- доля процессорного времени в режиме пользователя (\%);
+    \item \textit{K}, \textit{Sys}~--- доля процессорного времени в режиме ядра (\%);
+    \item \textit{Mem}~--- занятый и общий объём оперативной памяти (МиБ);
+    \item \textit{Up}~--- время непрерывной работы ОС (часы и минуты);
+    \item \textit{Run}, \textit{Slp}, \textit{Blk}, \textit{Zmb}~--- число процессов в состояниях выполнения, прерываемого сна, непрерываемого сна и процессов-зомби;
+    \item \textit{Prc}, \textit{Thr}~--- общее число процессов и потоков;
+    \item \textit{Swp}~--- занятый и общий объём сваппинга (МиБ);
+    \item \textit{Min}, \textit{Maj}~--- интенсивность мягких и жёстких отказов страниц ($\text{с}^{-1}$);
+    \item \textit{Vcw}, \textit{Icw}~--- интенсивность добровольных и вытесняющих переключений контекста ($\text{с}^{-1}$);
+    \item \textit{Wait}, \textit{PID}~--- число процессов, ожидающих ввод с клавиатуры, и идентификатор первого ожидающего процесса;
+    \item \textit{EvRd}~--- число процессов с открытым устройством ввода (\textit{evdev}) клавиатуры;
+    \item \textit{IRQ}~--- частота аппаратных прерываний хост-контроллера USB ($\text{с}^{-1}$);
+    \item \textit{Caps}, \textit{Num}~--- состояние индикаторов \textit{Caps Lock} и \textit{Num Lock}.
+\end{itemize}
+
+На рисунке~\ref{fig:keyboard-idle} приведены фотографии встроенного дисплея клавиатуры Ajazz AK832 Pro при работе системы без нагрузки вместе со снимком утилиты \textit{btop} для сверки объёма памяти ($4\,218$~МБ на дисплее соответствует $4{,}13$~ГиБ в \textit{btop}, сваппинг не используется).
 
 \begin{figure}[H]
     \centering

@@ -33,6 +33,12 @@ pub struct Telemetry {
     pub pgfault_major: u64,
     pub swap_total_kb: u64,
     pub swap_free_kb: u64,
+    pub kbd_waiters: u32,
+    pub kbd_waiter_pid: u32,
+    pub kbd_evdev_readers: u32,
+    pub usb_irq_total: u64,
+    pub kbd_caps_lock: bool,
+    pub kbd_num_lock: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -44,6 +50,7 @@ pub struct TelemetryRates {
     pub ctx_involuntary_per_sec: u64,
     pub pgfault_minor_per_sec: u64,
     pub pgfault_major_per_sec: u64,
+    pub usb_irq_per_sec: u64,
 }
 
 impl TelemetryRates {
@@ -57,21 +64,15 @@ impl TelemetryRates {
             .saturating_add(d_idle)
             .saturating_add(d_iowait);
 
-        let (cpu_user_pct, cpu_sys_pct, cpu_busy_pct) = if d_total > 0 {
-            let usr = d_user.saturating_mul(PERCENT_SCALE) / d_total;
-            let sys = d_sys.saturating_mul(PERCENT_SCALE) / d_total;
-            let busy = d_user
-                .saturating_add(d_sys)
-                .saturating_mul(PERCENT_SCALE)
-                / d_total;
-            (
-                usr.min(PERCENT_SCALE),
-                sys.min(PERCENT_SCALE),
-                busy.min(PERCENT_SCALE),
-            )
-        } else {
-            (0, 0, 0)
+        let pct = |num: u64| {
+            num.saturating_mul(PERCENT_SCALE)
+                .checked_div(d_total)
+                .unwrap_or(0)
+                .min(PERCENT_SCALE)
         };
+        let cpu_user_pct = pct(d_user);
+        let cpu_sys_pct = pct(d_sys);
+        let cpu_busy_pct = pct(d_user.saturating_add(d_sys));
 
         let elapsed_ms = u64::try_from(elapsed.as_millis())
             .unwrap_or(u64::MAX)
@@ -89,6 +90,7 @@ impl TelemetryRates {
             ),
             pgfault_minor_per_sec: per_sec(curr.pgfault_minor.saturating_sub(prev.pgfault_minor)),
             pgfault_major_per_sec: per_sec(curr.pgfault_major.saturating_sub(prev.pgfault_major)),
+            usb_irq_per_sec: per_sec(curr.usb_irq_total.saturating_sub(prev.usb_irq_total)),
         }
     }
 }
@@ -146,6 +148,12 @@ impl From<AjazzTelemetry> for Telemetry {
             pgfault_major: t.pgfault_major,
             swap_total_kb: 0,
             swap_free_kb: 0,
+            kbd_waiters: 0,
+            kbd_waiter_pid: 0,
+            kbd_evdev_readers: 0,
+            usb_irq_total: 0,
+            kbd_caps_lock: false,
+            kbd_num_lock: false,
         }
     }
 }
@@ -165,6 +173,7 @@ mod tests {
             ctx_involuntary: 1_000,
             pgfault_minor: 50_000,
             pgfault_major: 10,
+            usb_irq_total: 40_000,
             ..Default::default()
         };
         let curr = Telemetry {
@@ -176,6 +185,7 @@ mod tests {
             ctx_involuntary: 1_240,
             pgfault_minor: 54_800,
             pgfault_major: 14,
+            usb_irq_total: 40_300,
             ..Default::default()
         };
 
@@ -187,6 +197,7 @@ mod tests {
         assert_eq!(rates.ctx_involuntary_per_sec, 120);
         assert_eq!(rates.pgfault_minor_per_sec, 2400);
         assert_eq!(rates.pgfault_major_per_sec, 2);
+        assert_eq!(rates.usb_irq_per_sec, 150);
     }
 
     #[test]

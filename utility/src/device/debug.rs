@@ -19,10 +19,12 @@ impl TelemetryClient for ProcfsTelemetryClient {
             .and_then(|s| s.parse::<f64>().ok())
             .map_or(0, |s| s as u64);
         let meminfo = std::fs::read_to_string("/proc/meminfo")?;
-        Ok(Telemetry {
+        let mut tel = Telemetry {
             uptime_secs,
             ..parse_meminfo(&meminfo)
-        })
+        };
+        super::keyboard_metrics::overlay_keyboard_metrics(&mut tel);
+        Ok(tel)
     }
 
     #[cfg(not(target_os = "linux"))]
@@ -50,6 +52,12 @@ impl TelemetryClient for ProcfsTelemetryClient {
             pgfault_major: 12,
             swap_total_kb: 8 * 1024 * 1024,
             swap_free_kb: 6 * 1024 * 1024,
+            kbd_waiters: 3,
+            kbd_waiter_pid: 1420,
+            kbd_evdev_readers: 2,
+            usb_irq_total: 48_200,
+            kbd_caps_lock: true,
+            kbd_num_lock: false,
         })
     }
 }
