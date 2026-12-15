@@ -177,7 +177,8 @@
 
 Схемы алгоритмов инициализации и выгрузки модуля ядра приведены на рисунке~\ref{fig:schema-init-exit}.
 Схема алгоритма приёма и диспетчеризации команд записи приведена на рисунке~\ref{fig:schema-write}.
-Схемы алгоритмов пакетной выгрузки кадра и синхронизации встроенных часов приведены на рисунке~\ref{fig:schema-upload}.
+Схема алгоритма пакетной выгрузки кадра приведена на рисунке~\ref{fig:schema-upload}.
+Схема алгоритма синхронизации встроенных часов приведена на рисунке~\ref{fig:schema-set-time}.
 Схема алгоритма отправки управляющей команды приведена на рисунке~\ref{fig:schema-feature-cmd}.
 
 \begin{figure}[H]
@@ -189,21 +190,28 @@
 
 \begin{figure}[H]
     \centering
-    \resizebox{0.8\textwidth}{!}{\input{inc/schemas/schema_write}}
+    \resizebox{0.98\textwidth}{!}{\input{inc/schemas/schema_write}}
     \caption{Схема алгоритма приёма и диспетчеризации команд записи}
     \label{fig:schema-write}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \resizebox{0.97\textwidth}{!}{\input{inc/schemas/schema_upload}}
-    \caption{Схемы алгоритмов пакетной выгрузки кадра и синхронизации встроенных часов}
+    \resizebox{0.96\textwidth}{!}{\input{inc/schemas/schema_upload}}
+    \caption{Схема алгоритма пакетной выгрузки кадра}
     \label{fig:schema-upload}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \resizebox{!}{0.46\textheight}{\input{inc/schemas/schema_feature_cmd}}
+    \resizebox{0.96\textwidth}{!}{\input{inc/schemas/schema_set_time}}
+    \caption{Схема алгоритма синхронизации встроенных часов}
+    \label{fig:schema-set-time}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \resizebox{0.62\textwidth}{!}{\input{inc/schemas/schema_feature_cmd}}
     \caption{Схема алгоритма отправки управляющей команды}
     \label{fig:schema-feature-cmd}
 \end{figure}

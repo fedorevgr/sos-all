@@ -1,78 +1,126 @@
-\begin{tikzpicture}
-    \node[gost_term] (w_start) at (0, 0) {Начало};
-    \node[gost_comment, right=0.9cm of w_start] (w_start_c) {Вход: контекст устройства,\\буфер данных, размер (Б)};
+\begin{tikzpicture}[
+        w_term/.style={gost_term, minimum width=4.0cm, text width=3.2cm, minimum height=0.80cm},
+        w_err/.style={gost_proc, minimum width=4.0cm, text width=3.5cm, minimum height=0.82cm},
+        w_io/.style={gost_io, minimum width=3.78cm, text width=3.15cm, minimum height=0.82cm},
+        w_sub/.style={gost_sub, minimum width=4.0cm, text width=3.25cm, minimum height=0.82cm},
+        w_dec/.style={gost_dec, minimum width=4.0cm, text width=2.25cm, aspect=1.9, inner sep=1pt, minimum height=1.22cm}
+    ]
+    % Вход и проверки верхнего уровня (единая ширина всех блоков 4.0 см)
+    \node[w_term] (w_start) at (19.6, 0.0) {Начало};
+    \node[gost_comment, right=0.55cm of w_start] (w_start_c) {Вход: контекст\\устройства, буфер\\данных, размер (Б)};
     \draw[gost_comment_line] (w_start.east) -- (w_start_c.west);
 
-    \node[gost_dec, below=0.55cm of w_start] (w_dev) {Устройство\\подключено?};
-    \node[gost_proc, anchor=north] (w_err_dev) at ($(w_dev.east)+(2.7, -0.35)$) {Ошибка \texttt{ENODEV}};
+    \node[w_dec, below=0.42cm of w_start] (w_dev) {Устройство\\подключено?};
+    \path let \p1 = (w_dev.south) in
+    node[w_err, anchor=north] (w_err_dev) at (24.0, \y1 - 0.35cm) {Ошибка \texttt{ENODEV}};
 
-    \node[gost_dec, below=0.75cm of w_dev] (w_len) {Размер данных\\$\ge 8$~Б?};
-    \node[gost_proc, anchor=north] (w_err_len) at ($(w_len.east)+(2.7, -0.35)$) {Ошибка \texttt{EINVAL}};
+    \path let \p1 = (w_dev.south) in
+    node[w_io, anchor=north] (w_cp_hdr) at (15.2, \y1 - 0.35cm) {Чтение заголовка (8~Б)\\\texttt{copy\_from\_user()}};
+    \node[w_dec, text width=2.35cm, aspect=1.4, below=0.42cm of w_cp_hdr] (w_hdr_ok) {Сигнатура \texttt{\textquotedbl{}AJZP\textquotedbl{}}\\и длина пакета\\верна?};
+    \path let \p1 = (w_hdr_ok.south) in
+    node[w_err, anchor=north] (w_err_hdr) at (21.2, \y1 - 0.35cm) {Ошибка \texttt{EINVAL}};
 
-    \node[gost_io, below=0.75cm of w_len] (w_cp_hdr) {Чтение заголовка (8~Б)\\\texttt{copy\_from\_user()}};
-    \node[gost_dec, below=0.55cm of w_cp_hdr] (w_hdr_ok) {Сигнатура \texttt{\textquotedbl{}AJZP\textquotedbl{}}\\и длина пакета верна?};
-    \node[gost_proc, anchor=north] (w_err_hdr) at ($(w_hdr_ok.east)+(2.7, -0.35)$) {Ошибка \texttt{EINVAL}};
+    % Диспетчеризация команд (ось x = 9.2)
+    \path let \p1 = (w_hdr_ok.south) in
+    node[w_dec, anchor=north] (w_is_raw) at (9.2, \y1 - 0.35cm) {Команда записи\\кадра?};
 
-    \node[gost_dec, below=0.8cm of w_hdr_ok] (w_is_raw) {Команда записи\\кадра?};
+    % Левая ветвь: FRAME_RAW (ось x = 2.8)
+    \path let \p1 = (w_is_raw.south) in
+    node[w_dec, anchor=north] (w_raw_chk) at (2.8, \y1 - 0.35cm) {Длина данных\\$= 30\,720$~Б?};
+    \path let \p1 = (w_raw_chk.south) in
+    node[w_io, anchor=north] (w_raw_buf) at (0.0, \y1 - 0.35cm) {Чтение буфера\\пользователя};
+    \node[w_sub, below=0.42cm of w_raw_buf] (w_raw_up) {Отправка кадра\\на устройство};
+    \path let \p1 = (w_raw_chk.south) in
+    node[w_err, anchor=north] (w_raw_err) at (5.6, \y1 - 0.35cm) {Ошибка \texttt{EINVAL}};
 
-    % Левая ветвь: передача кадра
-    \node[gost_dec, anchor=north] (w_raw_chk) at ($(w_is_raw.west)+(-3.1, -0.45)$) {Длина данных\\$= 30\,720$~Б?};
-    \node[gost_io, below=0.75cm of w_raw_chk] (w_raw_buf) {Чтение буфера\\пользователя};
-    \node[gost_sub, below=0.55cm of w_raw_buf] (w_raw_up) {Отправка кадра\\на устройство};
-    \node[gost_proc, anchor=north] (w_raw_err) at ($(w_raw_chk.east)+(2.5, -0.4)$) {Ошибка \texttt{EINVAL}};
+    % Правая ветвь: SET_TIME и неподдерживаемая команда (ось x = 15.6)
+    \path let \p1 = (w_is_raw.south) in
+    node[w_dec, anchor=north] (w_is_time) at (15.6, \y1 - 0.35cm) {Команда установки\\времени?};
+    \path let \p1 = (w_is_time.south) in
+    node[w_err, anchor=north] (w_err_unsup) at (18.4, \y1 - 0.35cm) {Ошибка \texttt{EOPNOTSUPP}};
 
-    % Правая ветвь: установка ЧРВ
-    \node[gost_dec, anchor=north] (w_is_time) at ($(w_is_raw.east)+(2.8, -0.45)$) {Команда установки\\времени?};
-    \node[gost_dec, below=0.75cm of w_is_time] (w_time_chk) {Длина данных\\$= 8$~Б?};
-    \node[gost_io, below=0.75cm of w_time_chk] (w_time_read) {Чтение буфера\\пользователя};
-    \node[gost_sub, below=0.55cm of w_time_read] (w_time_do) {Отправка времени\\на устройство};
+    % Вложенная проверка SET_TIME (ось x = 12.8)
+    \path let \p1 = (w_is_time.south) in
+    node[w_dec, anchor=north] (w_time_chk) at (12.8, \y1 - 0.35cm) {Длина данных\\$= 8$~Б?};
+    \path let \p1 = (w_time_chk.south) in
+    node[w_io, anchor=north] (w_time_read) at (10.0, \y1 - 0.35cm) {Чтение буфера\\пользователя};
+    \node[w_sub, below=0.42cm of w_time_read] (w_time_do) {Отправка времени\\на устройство};
+    \path let \p1 = (w_time_chk.south) in
+    node[w_err, anchor=north] (w_time_err) at (15.6, \y1 - 0.35cm) {Ошибка \texttt{EINVAL}};
 
-    \node[gost_proc, anchor=north] (w_err_unsup) at ($(w_is_time.east)+(2.5, -0.4)$) {Ошибка \texttt{EOPNOTSUPP}};
-    \node[gost_proc, anchor=north] (w_time_err) at ($(w_time_chk.east)+(2.5, -0.4)$) {Ошибка \texttt{EINVAL}};
+    % Попарные слияния всех 6 условий изнутри наружу с видимым зазором (0.65 см)
+    \path let \p1 = (w_raw_up.south) in
+    coordinate (w_m_raw) at (2.8, \y1 - 0.50cm);
+    \path let \p1 = (w_time_do.south) in
+    coordinate (w_m_time) at (12.8, \y1 - 0.50cm);
+    \path let \p1 = (w_m_time) in
+    coordinate (w_m_istime) at (15.6, \y1 - 0.65cm);
+    \path let \p1 = (w_m_istime) in
+    coordinate (w_m_israw) at (9.2, \y1 - 0.65cm);
+    \path let \p1 = (w_m_israw) in
+    coordinate (w_m_hdr) at (15.2, \y1 - 0.65cm);
+    \path let \p1 = (w_m_hdr) in
+    coordinate (w_m_dev) at (19.6, \y1 - 0.65cm);
 
-    % Терминатор Конец строго ниже всех ветвей
-    \path let \p1 = (w_raw_up.south), \p2 = (w_time_do.south) in
-    node[gost_term, anchor=north] (w_end) at (0, {min(\y1,\y2)-0.95cm}) {Конец};
+    \node[w_term, anchor=north] (w_end) at ($(w_m_dev)+(0, -0.55cm)$) {Конец};
 
-    \coordinate (w_m_end) at ($(w_end.north)+(0, 0.45)$);
-    \coordinate (w_rtrunk) at ($(w_err_unsup.east)+(0.4, 0)$);
-
-    % Связи верхнего уровня
+    % Связи проверок верхнего уровня (Да — слева, Нет — справа)
     \draw[gost_arrow] (w_start.south) -- (w_dev.north);
-    \draw[gost_arrow] (w_dev.south) -- node[right, pos=0.35, font=\scriptsize] {Да} (w_len.north);
+    \draw[gost_arrow] (w_dev.west) -| (w_cp_hdr.north);
+    \node[above left=1pt and 4pt, font=\scriptsize] at (w_dev.west) {Да};
     \draw[gost_arrow] (w_dev.east) -| (w_err_dev.north);
-
-    \draw[gost_arrow] (w_len.south) -- node[right, pos=0.35, font=\scriptsize] {Да} (w_cp_hdr.north);
-    \draw[gost_arrow] (w_len.east) -| (w_err_len.north);
+    \node[above right=1pt and 4pt, font=\scriptsize] at (w_dev.east) {Нет};
 
     \draw[gost_arrow] (w_cp_hdr.south) -- (w_hdr_ok.north);
-    \draw[gost_arrow] (w_hdr_ok.south) -- node[right, pos=0.35, font=\scriptsize] {Да} (w_is_raw.north);
+    \draw[gost_arrow] (w_hdr_ok.west) -| (w_is_raw.north);
+    \node[above left=1pt and 4pt, font=\scriptsize] at (w_hdr_ok.west) {Да};
     \draw[gost_arrow] (w_hdr_ok.east) -| (w_err_hdr.north);
+    \node[above right=1pt and 4pt, font=\scriptsize] at (w_hdr_ok.east) {Нет};
 
-    % Диспетчеризация команд
-    \draw[gost_arrow] (w_is_raw.west) -| node[above, pos=0.25, font=\scriptsize] {Да} (w_raw_chk.north);
+    % Связи диспетчеризации команд
+    \draw[gost_arrow] (w_is_raw.west) -| (w_raw_chk.north);
+    \node[above left=1pt and 4pt, font=\scriptsize] at (w_is_raw.west) {Да};
     \draw[gost_arrow] (w_is_raw.east) -| (w_is_time.north);
+    \node[above right=1pt and 4pt, font=\scriptsize] at (w_is_raw.east) {Нет};
 
-    % Левая ветвь FRAME_RAW
-    \draw[gost_arrow] (w_raw_chk.south) -- node[left, pos=0.35, font=\scriptsize] {Да} (w_raw_buf.north);
+    % Левая ветвь FRAME_RAW и слияние на оси w_raw_chk
+    \draw[gost_arrow] (w_raw_chk.west) -| (w_raw_buf.north);
+    \node[above left=1pt and 4pt, font=\scriptsize] at (w_raw_chk.west) {Да};
     \draw[gost_arrow] (w_raw_chk.east) -| (w_raw_err.north);
+    \node[above right=1pt and 4pt, font=\scriptsize] at (w_raw_chk.east) {Нет};
     \draw[gost_arrow] (w_raw_buf.south) -- (w_raw_up.north);
 
-    % Правая ветвь SET_TIME
-    \draw[gost_arrow] (w_is_time.south) -- node[left, pos=0.35, font=\scriptsize] {Да} (w_time_chk.north);
+    \draw[gost_line] (w_raw_up.south) |- (w_m_raw);
+    \draw[gost_line] (w_raw_err.south) |- (w_m_raw);
+
+    % Правая ветвь SET_TIME и слияния на осях w_time_chk и w_is_time
+    \draw[gost_arrow] (w_is_time.west) -| (w_time_chk.north);
+    \node[above left=1pt and 4pt, font=\scriptsize] at (w_is_time.west) {Да};
     \draw[gost_arrow] (w_is_time.east) -| (w_err_unsup.north);
-    \draw[gost_arrow] (w_time_chk.south) -- node[left, pos=0.35, font=\scriptsize] {Да} (w_time_read.north);
+    \node[above right=1pt and 4pt, font=\scriptsize] at (w_is_time.east) {Нет};
+
+    \draw[gost_arrow] (w_time_chk.west) -| (w_time_read.north);
+    \node[above left=1pt and 4pt, font=\scriptsize] at (w_time_chk.west) {Да};
     \draw[gost_arrow] (w_time_chk.east) -| (w_time_err.north);
+    \node[above right=1pt and 4pt, font=\scriptsize] at (w_time_chk.east) {Нет};
     \draw[gost_arrow] (w_time_read.south) -- (w_time_do.north);
 
-    % Слияние всех ветвей в w_m_end -> Конец
-    \draw[gost_line] (w_raw_up.south) |- (w_m_end);
-    \draw[gost_line] (w_raw_err.south) |- (w_m_end);
-    \draw[gost_line] (w_time_do.south) |- (w_m_end);
-    \draw[gost_line] (w_err_dev.south) -- ++(0,-0.25) -| (w_rtrunk |- w_m_end) -- (w_m_end);
-    \draw[gost_line] (w_err_len.south) -- ++(0,-0.25) -| (w_rtrunk |- w_m_end);
-    \draw[gost_line] (w_err_hdr.south) -- ++(0,-0.25) -| (w_rtrunk |- w_m_end);
-    \draw[gost_line] (w_err_unsup.south) -- ++(0,-0.25) -| (w_rtrunk |- w_m_end);
-    \draw[gost_line] (w_time_err.south) |- (w_m_end);
-    \draw[gost_arrow] (w_m_end) -- (w_end.north);
+    \draw[gost_line] (w_time_do.south) |- (w_m_time);
+    \draw[gost_line] (w_time_err.south) |- (w_m_time);
+
+    \draw[gost_line] (w_m_time) |- (w_m_istime);
+    \draw[gost_line] (w_err_unsup.south) |- (w_m_istime);
+
+    % Слияние на оси w_is_raw
+    \draw[gost_line] (w_m_raw) |- (w_m_israw);
+    \draw[gost_line] (w_m_istime) |- (w_m_israw);
+
+    % Слияние на оси w_hdr_ok
+    \draw[gost_line] (w_m_israw) |- (w_m_hdr);
+    \draw[gost_line] (w_err_hdr.south) |- (w_m_hdr);
+
+    % Слияние на оси w_dev и единая стрелка в Конец
+    \draw[gost_line] (w_m_hdr) |- (w_m_dev);
+    \draw[gost_line] (w_err_dev.south) |- (w_m_dev);
+    \draw[gost_arrow] (w_m_dev) -- (w_end.north);
 \end{tikzpicture}
