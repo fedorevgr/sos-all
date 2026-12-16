@@ -9,6 +9,7 @@ const TITLE_X: i32 = 8;
 const TITLE_Y: i32 = 6;
 const TITLE_PX: f32 = 15.0;
 const BODY_PX: f32 = 13.0;
+const COMPACT_PX: f32 = 11.0;
 
 const GRID_COL_OFFSET: i32 = 8;
 const GRID_COL_WIDTH: i32 = 76;
@@ -83,6 +84,10 @@ impl<'a> Painter<'a> {
 
     pub fn text(&mut self, x: i32, y: i32, text: &str, tone: Tone) {
         self.draw(x, y, text, BODY_PX, tone);
+    }
+
+    pub fn compact_text(&mut self, x: i32, y: i32, text: &str, tone: Tone) {
+        self.draw(x, y, text, COMPACT_PX, tone);
     }
 
     fn draw(&mut self, x: i32, y: i32, text: &str, px: f32, tone: Tone) {

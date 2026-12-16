@@ -155,7 +155,7 @@ impl UtilityApp {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::device::{HeadlessWriter, ProcfsTelemetryClient};
+    use crate::device::{HeadlessWriter, SyntheticDiagClient};
 
     fn test_app() -> UtilityApp {
         let mut cfg = Config::default();
@@ -175,7 +175,7 @@ mod tests {
         let mut cfg = Config::default();
         cfg.time_sync.on_startup = false;
         let writer = HeadlessWriter::default();
-        let keyboard = KeyboardDevice::new(Box::new(ProcfsTelemetryClient), Box::new(writer));
+        let keyboard = KeyboardDevice::new(Box::new(SyntheticDiagClient), Box::new(writer));
         let app = UtilityApp::with_device(cfg, PathBuf::from("config.toml"), keyboard).unwrap();
         assert!(app.time_sync().last_sync().is_some());
     }
@@ -185,7 +185,7 @@ mod tests {
         let mut cfg = Config::default();
         cfg.time_sync.on_startup = true;
         let writer = HeadlessWriter::default();
-        let keyboard = KeyboardDevice::new(Box::new(ProcfsTelemetryClient), Box::new(writer));
+        let keyboard = KeyboardDevice::new(Box::new(SyntheticDiagClient), Box::new(writer));
         let mut app = UtilityApp::with_device(cfg, PathBuf::from("config.toml"), keyboard).unwrap();
         assert!(app.time_sync().last_sync().is_none());
         assert!(app.dispatch_tick().is_ok());
@@ -202,21 +202,21 @@ mod tests {
                 .as_nanos()
         );
         let config_file = std::env::temp_dir().join(unique_name);
-        std::fs::write(&config_file, "[display]\ncurrent_page = \"dashboard\"\n").unwrap();
+        std::fs::write(&config_file, "[display]\ncurrent_page = \"waiters\"\n").unwrap();
 
         let cfg = Config::load_from_file(&config_file).unwrap();
         let writer = HeadlessWriter::default();
-        let keyboard = KeyboardDevice::new(Box::new(ProcfsTelemetryClient), Box::new(writer));
+        let keyboard = KeyboardDevice::new(Box::new(SyntheticDiagClient), Box::new(writer));
         let mut app = UtilityApp::with_device(cfg, config_file.clone(), keyboard).unwrap();
 
-        assert_eq!(app.page_manager().current().unwrap().id, "dashboard");
+        assert_eq!(app.page_manager().current().unwrap().id, "waiters");
         app.dispatch_tick().unwrap();
 
         std::thread::sleep(Duration::from_millis(15));
-        std::fs::write(&config_file, "[display]\ncurrent_page = \"tasks\"\n").unwrap();
+        std::fs::write(&config_file, "[display]\ncurrent_page = \"keyboard\"\n").unwrap();
 
         app.dispatch_tick().unwrap();
-        assert_eq!(app.page_manager().current().unwrap().id, "tasks");
+        assert_eq!(app.page_manager().current().unwrap().id, "keyboard");
 
         std::thread::sleep(Duration::from_millis(15));
         std::fs::write(&config_file, "[display]\ncurrent_page = \"default\"\n").unwrap();

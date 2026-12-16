@@ -1,15 +1,20 @@
 use ajazz_utility::config::DisplayConfig;
-use ajazz_utility::device::{HeadlessWriter, KeyboardDevice, ProcfsTelemetryClient};
+use ajazz_utility::device::{HeadlessWriter, KeyboardDevice, SyntheticDiagClient};
+use ajazz_utility::diag::InputDiag;
+use ajazz_utility::protocol::abi::AJAZZ_MAX_WAITER_PIDS;
 use ajazz_utility::protocol::{PutFrameCommand, Rgb565Frame, SyncTimeCommand};
 use ajazz_utility::render::{Canvas, PageManager};
-use ajazz_utility::telemetry::Telemetry;
 use chrono::Local;
 use std::hint::black_box;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+const WARMUP_ITERS: usize = 50;
+const BENCH_ITERS: usize = 2000;
+const PNG_UPSCALE_FACTOR: u32 = 4;
+
 fn bench<F: FnMut()>(name: &str, iters: usize, mut f: F) {
-    for _ in 0..50 {
+    for _ in 0..WARMUP_ITERS {
         f();
     }
     let mut samples = Vec::with_capacity(iters);
@@ -49,90 +54,78 @@ fn export_upscaled_png(frame: &Rgb565Frame, out_path: &Path, scale: u32) {
 }
 
 fn main() {
-    let tel = Telemetry {
-        uptime_secs: 18425,
-        procs_total: 312,
-        procs_running: 3,
-        procs_sleeping: 308,
-        procs_blocked: 1,
-        procs_zombie: 0,
-        threads_total: 940,
-        cpu_user: 45210,
-        cpu_system: 14890,
-        cpu_idle: 320500,
-        cpu_iowait: 410,
-        mem_total_kb: 16 * 1024 * 1024,
-        mem_free_kb: 3 * 1024 * 1024,
-        mem_available_kb: 9 * 1024 * 1024,
-        mem_buffers_kb: 512 * 1024,
-        mem_cached_kb: 5 * 1024 * 1024,
-        ctx_voluntary: 1_240_000,
-        ctx_involuntary: 84_000,
-        pgfault_minor: 4_850_000,
-        pgfault_major: 142,
-        swap_total_kb: 8 * 1024 * 1024,
-        swap_free_kb: 7 * 1024 * 1024,
+    let mut pids = [0u32; AJAZZ_MAX_WAITER_PIDS];
+    for (idx, &pid) in [1420, 1425, 1890, 2104, 2110, 2115].iter().enumerate() {
+        pids[idx] = pid;
+    }
+
+    let diag1 = InputDiag {
+        waiters_count: 6,
+        evdev_waiters: 2,
+        tty_waiters: 4,
+        probe_missed: 0,
+        waiter_pids: pids,
+        wake_lat_last_us: 52,
+        wake_lat_avg_us: 48,
+        wake_lat_max_us: 182,
+        wake_samples: 64,
+        evdev_readers: 2,
+        usb_irq_total: 48_200,
+        caps_lock: true,
+        num_lock: false,
     };
 
-    let mut tel2 = tel;
-    tel2.cpu_user += 180;
-    tel2.cpu_system += 60;
-    tel2.cpu_idle += 760;
-    tel2.ctx_voluntary += 2_840;
-    tel2.ctx_involuntary += 240;
-    tel2.pgfault_minor += 2_460;
-    tel2.pgfault_major += 2;
+    let mut diag2 = diag1;
+    diag2.usb_irq_total += 320;
 
     let img_dir = Path::new("../rpz/inc/img");
     if img_dir.exists() {
-        for page_id in ["dashboard", "tasks", "memory", "sched"] {
+        for page_id in ["waiters", "keyboard"] {
             let cfg = DisplayConfig {
                 current_page: page_id.to_string(),
                 ..Default::default()
             };
             let mut pm = PageManager::from_config(&cfg).unwrap();
-            let _ = pm.render(&tel);
+            let _ = pm.render(&diag1);
             let frame = pm
-                .render_with_elapsed(&tel2, Duration::from_secs(2))
+                .render_with_elapsed(&diag2, Duration::from_secs(2))
                 .unwrap();
             let out_file = img_dir.join(format!("screen_{page_id}.png"));
-            export_upscaled_png(&frame, &out_file, 4);
+            export_upscaled_png(&frame, &out_file, PNG_UPSCALE_FACTOR);
             println!("Exported {}", out_file.display());
         }
     }
 
-    let iters = 2000;
-
-    for page_id in ["dashboard", "tasks", "memory", "sched"] {
+    for page_id in ["waiters", "keyboard"] {
         let cfg = DisplayConfig {
             current_page: page_id.to_string(),
             ..Default::default()
         };
         let mut pm = PageManager::from_config(&cfg).unwrap();
-        let _ = pm.render(&tel);
-        bench(&format!("render_full_{page_id}"), iters, || {
+        let _ = pm.render(&diag1);
+        bench(&format!("render_full_{page_id}"), BENCH_ITERS, || {
             let frame = pm
-                .render_with_elapsed(black_box(&tel2), Duration::from_secs(2))
+                .render_with_elapsed(black_box(&diag2), Duration::from_secs(2))
                 .unwrap();
             black_box(frame);
         });
     }
 
     let canvas = Canvas::new();
-    bench("quantise_rgb888_to_rgb565_160x96", iters, || {
+    bench("quantise_rgb888_to_rgb565_160x96", BENCH_ITERS, || {
         let frame = black_box(&canvas).to_frame();
         black_box(frame);
     });
 
     let sample_frame = Rgb565Frame::from_pixels(std::iter::repeat([16, 18, 26]));
-    bench("encode_put_frame_packet_30728B", iters, || {
+    bench("encode_put_frame_packet_30728B", BENCH_ITERS, || {
         let cmd = PutFrameCommand::new(black_box(&sample_frame));
         let pkt = cmd.encode();
         black_box(pkt);
     });
 
     let now = Local::now();
-    bench("encode_sync_time_packet_16B", iters, || {
+    bench("encode_sync_time_packet_16B", BENCH_ITERS, || {
         let cmd = SyncTimeCommand::new(black_box(now));
         let pkt = cmd.encode();
         black_box(pkt);
@@ -141,10 +134,10 @@ fn main() {
     let cfg = DisplayConfig::default();
     let mut pm = PageManager::from_config(&cfg).unwrap();
     let mut dev = KeyboardDevice::new(
-        Box::new(ProcfsTelemetryClient),
+        Box::new(SyntheticDiagClient),
         Box::new(HeadlessWriter::new(None)),
     );
-    bench("full_tick_render_and_dispatch", iters, || {
+    bench("full_tick_render_and_dispatch", BENCH_ITERS, || {
         if let Some(mut cmd) = pm.tick_command() {
             dev.execute(cmd.as_mut()).unwrap();
         }

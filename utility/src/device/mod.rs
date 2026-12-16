@@ -1,7 +1,7 @@
 //! Ring-3 adapters for the fixed `/dev/ajazz_display` interface.
 //!
 //! The two ports mirror the kernel's `file_operations` one to one:
-//! [`TelemetryClient`] is `ajazz_read()`, [`Writer`] is `ajazz_write()`.
+//! [`DiagClient`] is `ajazz_read()`, [`Writer`] is `ajazz_write()`.
 
 mod chardev;
 mod debug;
@@ -9,11 +9,11 @@ mod keyboard;
 mod keyboard_metrics;
 
 pub use chardev::open_chardev;
-pub use debug::{HeadlessWriter, ProcfsTelemetryClient};
+pub use debug::{HeadlessWriter, SyntheticDiagClient};
 pub use keyboard::KeyboardDevice;
 
 use crate::config::DeviceConfig;
-use crate::telemetry::Telemetry;
+use crate::diag::InputDiag;
 use std::io;
 use thiserror::Error;
 
@@ -27,27 +27,23 @@ pub enum DeviceError {
     ShortWrite { expected: usize, got: usize },
 }
 
-/// Opens the keyboard device according to configuration.
-///
-/// If `headless` is set, constructs mock procfs/headless adapters.
-/// Otherwise, opens the character device directly with fail-fast semantics.
 pub fn open(cfg: &DeviceConfig) -> Result<KeyboardDevice, DeviceError> {
     if cfg.headless {
         log::info!("Opening headless keyboard device");
         Ok(KeyboardDevice::new(
-            Box::new(ProcfsTelemetryClient),
+            Box::new(SyntheticDiagClient),
             Box::new(HeadlessWriter::new(cfg.output_image.clone())),
         ))
     } else {
         log::info!("Opening display device: {}", cfg.path.display());
-        let (tel, writer) = open_chardev(&cfg.path)?;
-        Ok(KeyboardDevice::new(Box::new(tel), Box::new(writer)))
+        let (diag, writer) = open_chardev(&cfg.path)?;
+        Ok(KeyboardDevice::new(Box::new(diag), Box::new(writer)))
     }
 }
 
-/// `ajazz_read()`: one `struct ajazz_telemetry` per call.
-pub trait TelemetryClient: Send {
-    fn read(&mut self) -> Result<Telemetry, DeviceError>;
+/// `ajazz_read()`: one `struct ajazz_input_diag` per call.
+pub trait DiagClient: Send {
+    fn read(&mut self) -> Result<InputDiag, DeviceError>;
 }
 
 /// `ajazz_write()`: one already-encoded packet per call, in one syscall.

@@ -3,13 +3,14 @@
 \usepackage{siunitx}
 \usepackage{array}
 \usepackage{longtable}
+\usepackage[section]{placeins}
 
 \sisetup{
     round-mode      = places,
     round-precision = 2,
 }
 
-% Настройка листингов (снятие принудительного плавающего режима для многостраничных листингов
+% Настройка листингов (запрет разрыва коротких листингов в основном тексте
 % и определение синтаксиса языка Rust)
 \lstdefinelanguage{Rust}{
     keywords={
@@ -29,7 +30,8 @@
 }
 
 \lstset{
-    float=false,
+    floatplacement=htbp,
+    float=true,
     showtabs=false,
     tabsize=4,
     captionpos=t,

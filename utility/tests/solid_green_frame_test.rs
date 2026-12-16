@@ -1,6 +1,6 @@
 use ajazz_utility::app::UtilityApp;
 use ajazz_utility::config::Config;
-use ajazz_utility::device::{DeviceError, KeyboardDevice, ProcfsTelemetryClient, Writer};
+use ajazz_utility::device::{DeviceError, KeyboardDevice, SyntheticDiagClient, Writer};
 use ajazz_utility::protocol::abi::{
     AJAZZ_USER_PACKET_MAGIC, DISPLAY_FRAME_SIZE, DISPLAY_HEIGHT, DISPLAY_WIDTH,
 };
@@ -33,7 +33,7 @@ interval_hours = 24
 
 [display]
 update_interval_sec = 1
-current_page = "dashboard"
+current_page = "waiters"
 
 [display.theme]
 background_rgb = [0, 255, 0]
@@ -43,8 +43,8 @@ warning_rgb = [0, 255, 0]
 critical_rgb = [0, 255, 0]
 
 [[display.pages]]
-id = "dashboard"
-name = "System Dashboard"
+id = "waiters"
+name = "Input Wait"
 enabled = true
 "#;
 
@@ -56,7 +56,7 @@ enabled = true
         buffer: captured_stream.clone(),
     };
 
-    let keyboard = KeyboardDevice::new(Box::new(ProcfsTelemetryClient), Box::new(writer));
+    let keyboard = KeyboardDevice::new(Box::new(SyntheticDiagClient), Box::new(writer));
 
     let mut app = UtilityApp::with_device(config, PathBuf::from("nonexistent.toml"), keyboard)
         .expect("UtilityApp initialization");

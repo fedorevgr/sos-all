@@ -1,0 +1,55 @@
+\begin{tikzpicture}[
+        every node/.style={font=\scriptsize, align=center},
+        cell/.style={draw=black, thick, fill=white, rectangle, minimum height=0.68cm, inner sep=2pt},
+        hdr/.style={font=\scriptsize\bfseries}
+    ]
+    % а) Управляющая команда (64 Б)
+    \node[hdr, anchor=west] at (-7.4, 2.75) {а\symbol{41} Отчёт управляющей команды (\textit{HID Feature Report}, \textit{IF}~3, \textit{EP 0x00}, 64~байта):};
+
+    \node[cell, minimum width=2.4cm] (c1) at (-6.2, 1.95) {\texttt{0x04} (prefix)};
+    \node[cell, minimum width=1.9cm, right=0pt of c1] (c2) {\texttt{opcode}};
+    \node[cell, minimum width=1.7cm, right=0pt of c2] (c3) {\texttt{sub}};
+    \node[cell, minimum width=2.4cm, right=0pt of c3] (c4) {Резерв (\texttt{0x00})};
+    \node[cell, minimum width=2.4cm, right=0pt of c4] (c5) {\texttt{count} (LE)};
+    \node[cell, minimum width=4.0cm, right=0pt of c5] (c6) {Заполнение (\texttt{0x00})};
+
+    \node[anchor=north west, font=\tiny] at (c1.south west) {0};
+    \node[anchor=north west, font=\tiny] at (c2.south west) {1};
+    \node[anchor=north west, font=\tiny] at (c3.south west) {2};
+    \node[anchor=north west, font=\tiny] at (c4.south west) {3};
+    \node[anchor=north west, font=\tiny] at (c5.south west) {8};
+    \node[anchor=north west, font=\tiny] at (c6.south west) {10};
+    \node[anchor=north east, font=\tiny] at (c6.south east) {64};
+
+    % б) Отчёт синхронизации времени (64 Б)
+    \node[hdr, anchor=west] at (-7.4, 0.85) {б\symbol{41} Отчёт данных времени (\textit{HID Feature Report}, \textit{IF}~3, \textit{EP 0x00}, 64~байта):};
+
+    \node[cell, minimum width=1.35cm] (t1) at (-6.725, 0.05) {\texttt{0x00}};
+    \node[cell, minimum width=1.35cm, right=0pt of t1] (t2) {\texttt{0x01}};
+    \node[cell, minimum width=1.55cm, right=0pt of t2] (t3) {\texttt{0x5A}};
+    \node[cell, minimum width=3.25cm, right=0pt of t3] (t4) {Дата (Г, М, Д)};
+    \node[cell, minimum width=3.25cm, right=0pt of t4] (t5) {Время (Ч, М, С)};
+    \node[cell, minimum width=1.45cm, right=0pt of t5] (t6) {\texttt{dow}};
+    \node[cell, minimum width=2.60cm, right=0pt of t6] (t7) {Резерв (\texttt{0x00})};
+
+    \node[anchor=north west, font=\tiny] at (t1.south west) {0};
+    \node[anchor=north west, font=\tiny] at (t2.south west) {1};
+    \node[anchor=north west, font=\tiny] at (t3.south west) {2};
+    \node[anchor=north west, font=\tiny] at (t4.south west) {3};
+    \node[anchor=north west, font=\tiny] at (t5.south west) {6};
+    \node[anchor=north west, font=\tiny] at (t6.south west) {9};
+    \node[anchor=north west, font=\tiny] at (t7.south west) {10};
+    \node[anchor=north east, font=\tiny] at (t7.south east) {64};
+
+    % в) Поток данных кадра (32 768 Б = 8 x 4096 Б)
+    \node[hdr, anchor=west] at (-7.4, -1.05) {в\symbol{41} Данные кадра (\textit{Interrupt OUT}, \textit{IF}~2, \textit{EP 0x03}, $8 \times 4096 = 32\,768$~байт):};
+
+    \node[cell, minimum width=3.8cm] (f1) at (-5.5, -1.85) {Заголовок ($1$~кадр, \texttt{delay})};
+    \node[cell, minimum width=7.6cm, right=0pt of f1] (f2) {Буфер пикселей $160 \times 96$ (RGB565 LE)};
+    \node[cell, minimum width=3.4cm, right=0pt of f2] (f3) {Хвост (\texttt{0xFF})};
+
+    \node[anchor=north west, font=\tiny] at (f1.south west) {0};
+    \node[anchor=north west, font=\tiny] at (f2.south west) {256};
+    \node[anchor=north west, font=\tiny] at (f3.south west) {30\,976};
+    \node[anchor=north east, font=\tiny] at (f3.south east) {32\,768};
+\end{tikzpicture}

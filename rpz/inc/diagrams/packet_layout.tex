@@ -17,21 +17,17 @@
     \node[anchor=north west, font=\tiny] at (m4.south west) {8};
     \node[anchor=north east, font=\tiny] at (m4.south east) {30\,728 / 16};
 
-    % 2. Снимок телеметрии
-    \node[hdr, anchor=west] at (-7.3, 0.85) {б\symbol{41} Снимок системных показателей при чтении (\texttt{struct ajazz\_telemetry}, 136~байт):};
+    % 2. Диагностический пакет подсистемы ввода
+    \node[hdr, anchor=west] at (-7.3, 0.85) {б\symbol{41} Диагностический пакет ввода при чтении (\texttt{struct ajazz\_input\_diag}, 112~байт):};
 
-    \node[cell, minimum width=1.9cm] (t1) at (-6.35, 0.05) {\texttt{uptime}};
-    \node[cell, minimum width=3.1cm, right=0pt of t1] (t2) {Задачи и потоки};
-    \node[cell, minimum width=3.0cm, right=0pt of t2] (t3) {Счётчики ЦП};
-    \node[cell, minimum width=3.1cm, right=0pt of t3] (t4) {Память \texttt{mem\_*}};
-    \node[cell, minimum width=3.4cm, right=0pt of t4] (t5) {\texttt{ctx\_*}, \texttt{pgfault\_*}};
+    \node[cell, minimum width=3.4cm] (t1) at (-5.60, 0.05) {Счётчики \texttt{waiters}, \texttt{missed}};
+    \node[cell, minimum width=5.6cm, right=0pt of t1] (t2) {Массив \texttt{waiter\_pids[16]}};
+    \node[cell, minimum width=5.5cm, right=0pt of t2] (t3) {Задержки \texttt{wake\_lat\_*} и \texttt{samples}};
 
     \node[anchor=north west, font=\tiny] at (t1.south west) {0};
-    \node[anchor=north west, font=\tiny] at (t2.south west) {8};
-    \node[anchor=north west, font=\tiny] at (t3.south west) {32};
-    \node[anchor=north west, font=\tiny] at (t4.south west) {64};
-    \node[anchor=north west, font=\tiny] at (t5.south west) {104};
-    \node[anchor=north east, font=\tiny] at (t5.south east) {136};
+    \node[anchor=north west, font=\tiny] at (t2.south west) {16};
+    \node[anchor=north west, font=\tiny] at (t3.south west) {80};
+    \node[anchor=north east, font=\tiny] at (t3.south east) {112};
 
     % 3. Канальный буфер USB
     \node[hdr, anchor=west] at (-7.3, -1.05) {в\symbol{41} Канальный буфер кадра для шины USB (\texttt{struct ajazz\_image\_payload}):};

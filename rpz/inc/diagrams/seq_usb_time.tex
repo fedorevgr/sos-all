@@ -4,36 +4,52 @@
         act/.style={draw=black, thick, fill=white, rectangle, minimum width=0.22cm, inner sep=0pt},
         msg/.style={thick, -{Latex[length=2.2mm, width=1.5mm]}},
         retmsg/.style={thick, dashed, -{Latex[length=2.2mm, width=1.5mm]}},
-        msglbl/.style={font=\scriptsize, align=center, above=2pt}
+        msglbl/.style={font=\scriptsize, align=center, above=2pt},
+        durline/.style={thin, black!80},
+        durarr/.style={thin, black!85, {Latex[length=1.5mm, width=1.0mm]}-{Latex[length=1.5mm, width=1.0mm]}},
+        durlbl/.style={font=\scriptsize, anchor=east}
     ]
     % Заголовки линий жизни
     \node[lifeline] (drv) at (0, 0) {\textbf{Драйвер}};
     \node[lifeline] (kbd) at (12.6, 0) {\textbf{Контроллер клавиатуры}};
 
     % Вертикальные линии жизни
-    \draw[dashed, thick, black!75] (drv.south) -- (0, -7.85);
-    \draw[dashed, thick, black!75] (kbd.south) -- (12.6, -7.85);
+    \draw[dashed, thick, black!75] (drv.south) -- (0, -8.50);
+    \draw[dashed, thick, black!75] (kbd.south) -- (12.6, -8.50);
 
     % Прямоугольники активности
-    \draw[act] (-0.11, -0.75) rectangle (0.11, -7.45);
+    \draw[act] (-0.11, -0.75) rectangle (0.11, -8.05);
     \draw[act] (12.49, -1.05) rectangle (12.71, -1.95);
-    \draw[act] (12.49, -2.65) rectangle (12.71, -3.55);
-    \draw[act] (12.49, -4.25) rectangle (12.71, -5.15);
-    \draw[act] (12.49, -5.85) rectangle (12.71, -6.75);
+    \draw[act] (12.49, -2.80) rectangle (12.71, -3.70);
+    \draw[act] (12.49, -4.55) rectangle (12.71, -5.45);
+    \draw[act] (12.49, -6.30) rectangle (12.71, -7.20);
 
     % 1. START (0x18)
     \draw[msg] (0.11, -1.05) -- node[msglbl] {\textit{SET\_REPORT} (\textit{IF}~3, \textit{EP 0x00}): \textit{START} (\textit{0x18}), $64$~Б} (12.49, -1.05);
-    \draw[retmsg] (12.49, -1.95) -- node[msglbl] {\textit{GET\_REPORT} (\textit{IF}~3, \textit{EP 0x00}): подтверждение ($64$~Б), пауза $30$~мс} (0.11, -1.95);
+    \draw[retmsg] (12.49, -1.95) -- node[msglbl] {\textit{GET\_REPORT} (\textit{IF}~3, \textit{EP 0x00}): подтверждение ($64$~Б)} (0.11, -1.95);
 
     % 2. TIME_CFG (0x28)
-    \draw[msg] (0.11, -2.65) -- node[msglbl] {\textit{SET\_REPORT} (\textit{IF}~3, \textit{EP 0x00}): \textit{TIME\_CFG} (\textit{0x28}, \textit{sub = 0x00}, \textit{count = 1}), $64$~Б} (12.49, -2.65);
-    \draw[retmsg] (12.49, -3.55) -- node[msglbl] {\textit{GET\_REPORT} (\textit{IF}~3, \textit{EP 0x00}): подтверждение ($64$~Б), пауза $30$~мс} (0.11, -3.55);
+    \draw[msg] (0.11, -2.80) -- node[msglbl] {\textit{SET\_REPORT} (\textit{IF}~3, \textit{EP 0x00}): \textit{TIME\_CFG} (\textit{0x28}, \textit{sub = 0x00}, \textit{count = 1}), $64$~Б} (12.49, -2.80);
+    \draw[retmsg] (12.49, -3.70) -- node[msglbl] {\textit{GET\_REPORT} (\textit{IF}~3, \textit{EP 0x00}): подтверждение ($64$~Б)} (0.11, -3.70);
 
     % 3. Отчёт времени (disc = 0x5A)
-    \draw[msg] (0.11, -4.25) -- node[msglbl] {\textit{SET\_REPORT} (\textit{IF}~3, \textit{EP 0x00}): отчёт времени (\textit{slot = 1}, \textit{disc = 0x5A}, дата и время), $64$~Б} (12.49, -4.25);
-    \draw[retmsg] (12.49, -5.15) -- node[msglbl] {\textit{GET\_REPORT} (\textit{IF}~3, \textit{EP 0x00}): подтверждение ($64$~Б), пауза $30$~мс} (0.11, -5.15);
+    \draw[msg] (0.11, -4.55) -- node[msglbl] {\textit{SET\_REPORT} (\textit{IF}~3, \textit{EP 0x00}): отчёт времени (\textit{slot = 1}, \textit{disc = 0x5A}, дата и время), $64$~Б} (12.49, -4.55);
+    \draw[retmsg] (12.49, -5.45) -- node[msglbl] {\textit{GET\_REPORT} (\textit{IF}~3, \textit{EP 0x00}): подтверждение ($64$~Б)} (0.11, -5.45);
 
     % 4. SAVE (0x02)
-    \draw[msg] (0.11, -5.85) -- node[msglbl] {\textit{SET\_REPORT} (\textit{IF}~3, \textit{EP 0x00}): \textit{SAVE} (\textit{0x02}), $64$~Б} (12.49, -5.85);
-    \draw[retmsg] (12.49, -6.75) -- node[msglbl] {\textit{GET\_REPORT} (\textit{IF}~3, \textit{EP 0x00}): подтверждение записи ЧРВ ($64$~Б), пауза $30$~мс} (0.11, -6.75);
+    \draw[msg] (0.11, -6.30) -- node[msglbl] {\textit{SET\_REPORT} (\textit{IF}~3, \textit{EP 0x00}): \textit{SAVE} (\textit{0x02}), $64$~Б} (12.49, -6.30);
+    \draw[retmsg] (12.49, -7.20) -- node[msglbl] {\textit{GET\_REPORT} (\textit{IF}~3, \textit{EP 0x00}): подтверждение записи ЧРВ ($64$~Б)} (0.11, -7.20);
+
+    % DurationConstraint {30 мс} слева от Драйвера
+    \foreach \y in {-1.05, -1.95, -2.80, -3.70, -4.55, -5.45, -6.30, -7.20, -8.05} {
+        \draw[durline] (-0.11, \y) -- (-1.05, \y);
+    }
+    \draw[durarr] (-0.85, -1.05) -- node[durlbl, xshift=-3pt] {\{$30$~мс\}} (-0.85, -1.95);
+    \draw[durarr] (-0.85, -1.95) -- node[durlbl, xshift=-3pt] {\{$30$~мс\}} (-0.85, -2.80);
+    \draw[durarr] (-0.85, -2.80) -- node[durlbl, xshift=-3pt] {\{$30$~мс\}} (-0.85, -3.70);
+    \draw[durarr] (-0.85, -3.70) -- node[durlbl, xshift=-3pt] {\{$30$~мс\}} (-0.85, -4.55);
+    \draw[durarr] (-0.85, -4.55) -- node[durlbl, xshift=-3pt] {\{$30$~мс\}} (-0.85, -5.45);
+    \draw[durarr] (-0.85, -5.45) -- node[durlbl, xshift=-3pt] {\{$30$~мс\}} (-0.85, -6.30);
+    \draw[durarr] (-0.85, -6.30) -- node[durlbl, xshift=-3pt] {\{$30$~мс\}} (-0.85, -7.20);
+    \draw[durarr] (-0.85, -7.20) -- node[durlbl, xshift=-3pt] {\{$30$~мс\}} (-0.85, -8.05);
 \end{tikzpicture}

@@ -7,8 +7,8 @@
 Функциональные требования к программе:
 \begin{enumerate}
     \item обнаружение клавиатуры Ajazz AK832 Pro, подключённой к USB-порту, и управление её встроенным дисплеем и часами реального времени;
-    \item сбор системных показателей ОС Linux (времени работы, числа процессов по состояниям и потоков, добровольных и вытесняющих переключений контекста, процессорного времени в режимах пользователя и ядра, использования оперативной памяти, сваппинга и отказов страниц);
-    \item формирование информационных экранов с системными показателями, их вывод на дисплей клавиатуры и возврат к штатному экрану часов;
+    \item сбор диагностических сведений подсистемы ввода (числа и нумерованного списка идентификаторов процессов, ожидающих ввод с клавиатуры, а также задержки пробуждения операций чтения);
+    \item формирование информационных экранов с диагностическими сведениями подсистемы ввода, их вывод на дисплей клавиатуры и возврат к штатному экрану часов;
     \item синхронизация встроенных часов реального времени клавиатуры с локальным временем ОС.
 \end{enumerate}
 
@@ -49,15 +49,15 @@
     \item привязка только к управляющему интерфейсу~$3$ клавиатуры Ajazz AK832 Pro при подключении к USB-порту ($\textit{VID:PID = 05ac:024f}$, $\textit{bNumInterfaces} = 4$);
     \item регистрация монопольного символьного устройства \textit{/dev/ajazz\_display} с правами \textit{0600} ($\textit{open\_count} \le 1$);
     \item отсоединение драйвера \textit{usbhid} от интерфейса данных~$2$ при открытии \textit{/dev/ajazz\_display} и возврат интерфейса драйверу \textit{usbhid} с восстановлением \textit{hidraw} при закрытии;
-    \item сбор системных показателей в ядре и передача их по вызову \textit{read()};
+    \item перехват операций чтения подсистемы ввода (\textit{n\_tty\_read}, \textit{evdev\_read}) через \textit{kretprobe}, учёт задержки пробуждения через точку трассировки \textit{sched\_wakeup} и передача диагностического пакета по вызову \textit{read()};
     \item приём пакетов записи статического кадра и синхронизации часов реального времени по вызову \textit{write()}.
 \end{enumerate}
 
 Требования к пользовательской программе:
 \begin{enumerate}
-    \item чтение снимка системных показателей через \textit{/dev/ajazz\_display} и сведений о сваппинге из \textit{/proc/meminfo};
-    \item расчёт долей процессорного времени в режимах пользователя и ядра, а также интенсивностей переключений контекста и отказов страниц;
-    \item формирование и квантование кадров информационных экранов, их отправка модулю ядра и синхронизация встроенных часов.
+    \item чтение диагностического пакета подсистемы ввода через \textit{/dev/ajazz\_display} и дополнительных сведений об индикаторах и прерываниях USB из \textit{procfs}/\textit{sysfs};
+    \item формирование нумерованного списка идентификаторов ожидающих процессов, отображение средней и максимальной задержки пробуждения и квантование кадров в формат RGB565;
+    \item отправка сформированных кадров модулю ядра и синхронизация встроенных часов.
 \end{enumerate}
 
 Диаграмма архитектуры программы в нотации C4 приведена на рисунке~\ref{fig:arch-modes}.
@@ -100,56 +100,34 @@
 \end{figure}
 
 \clearpage
-По вызову \textit{read()} модуль копирует в буфер процесса $136$-байтовую структуру \textit{struct ajazz\_telemetry} (таблица~\ref{tab:telemetry-abi}).
+По вызову \textit{read()} модуль копирует в буфер процесса $112$-байтовый диагностический пакет подсистемы ввода \textit{struct ajazz\_input\_diag} (таблица~\ref{tab:telemetry-abi}).
 
 \begin{table}[H]
     \centering
-    \caption{Спецификация полей структуры системных показателей \textit{struct ajazz\_telemetry}}
+    \caption{Спецификация полей диагностического пакета подсистемы ввода \textit{struct ajazz\_input\_diag}}
     \label{tab:telemetry-abi}
     \footnotesize
-    \begin{tabular}{|l|c|c|p{8.6cm}|}
+    \begin{tabular}{|l|c|c|p{8.2cm}|}
         \hline
         \textbf{Поле} & \textbf{Тип} & \textbf{Смещение} & \textbf{Описание} \\
         \hline
-        \textit{uptime\_secs} & \textit{\_\_u64} & $0$ & \textit{ktime\_get\_boottime\_seconds()}, с \\
+        \textit{waiters\_count} & \textit{\_\_u32} & $0$ & Общее число активных процессов, блокирующихся на чтении ввода \\
         \hline
-        \textit{procs\_total} & \textit{\_\_u32} & $8$ & Общее число процессов в \textit{for\_each\_process} \\
+        \textit{evdev\_waiters} & \textit{\_\_u32} & $4$ & Число процессов, ожидающих ввод в \textit{evdev\_read()} \\
         \hline
-        \textit{procs\_running} & \textit{\_\_u32} & $12$ & Число процессов с $\textit{\_\_state} = \textit{TASK\_RUNNING}$ \\
+        \textit{tty\_waiters} & \textit{\_\_u32} & $8$ & Число процессов, ожидающих ввод в \textit{n\_tty\_read()} \\
         \hline
-        \textit{procs\_sleeping} & \textit{\_\_u32} & $16$ & Число процессов с битом \textit{TASK\_INTERRUPTIBLE} \\
+        \textit{probe\_missed} & \textit{\_\_u32} & $12$ & Число пропущенных срабатываний проб (\textit{nmissed}) \\
         \hline
-        \textit{procs\_blocked} & \textit{\_\_u32} & $20$ & Число задач с битом \textit{TASK\_UNINTERRUPTIBLE} \\
+        \textit{waiter\_pids[16]} & \textit{\_\_u32[16]} & $16$ & Отсортированный массив уникальных \textit{PID} (\textit{tgid}) ожидающих процессов \\
         \hline
-        \textit{procs\_zombie} & \textit{\_\_u32} & $24$ & Число процессов с $\textit{exit\_state} = \textit{EXIT\_ZOMBIE}$ \\
+        \textit{wake\_lat\_last\_us} & \textit{\_\_u64} & $80$ & Последняя задержка пробуждения чтения, мкс \\
         \hline
-        \textit{threads\_total} & \textit{\_\_u32} & $28$ & Общее число потоков (LWP) в \textit{for\_each\_thread} \\
+        \textit{wake\_lat\_avg\_us} & \textit{\_\_u64} & $88$ & Средняя задержка пробуждения по скользящему окну ($32$ замера), мкс \\
         \hline
-        \textit{cpu\_user} & \textit{\_\_u64} & $32$ & Сумма \textit{CPUTIME\_USER} и \textit{CPUTIME\_NICE} по всем ЦП \\
+        \textit{wake\_lat\_max\_us} & \textit{\_\_u64} & $96$ & Максимальная задержка пробуждения по скользящему окну, мкс \\
         \hline
-        \textit{cpu\_system} & \textit{\_\_u64} & $40$ & Сумма \textit{SYSTEM}, \textit{IRQ} и \textit{SOFTIRQ} по всем ЦП \\
-        \hline
-        \textit{cpu\_idle} & \textit{\_\_u64} & $48$ & \textit{CPUTIME\_IDLE} (служебный знаменатель для расчёта долей) \\
-        \hline
-        \textit{cpu\_iowait} & \textit{\_\_u64} & $56$ & \textit{CPUTIME\_IOWAIT} (служебный знаменатель для расчёта долей) \\
-        \hline
-        \textit{mem\_total\_kb} & \textit{\_\_u64} & $64$ & Полный объём ОЗУ \textit{si.totalram} в КиБ \\
-        \hline
-        \textit{mem\_free\_kb} & \textit{\_\_u64} & $72$ & Свободная память \textit{si.freeram} в КиБ \\
-        \hline
-        \textit{mem\_available\_kb} & \textit{\_\_u64} & $80$ & Оценка доступной памяти \textit{si\_mem\_available()} в КиБ \\
-        \hline
-        \textit{mem\_buffers\_kb} & \textit{\_\_u64} & $88$ & Буферы блочных устройств \textit{si.bufferram} в КиБ \\
-        \hline
-        \textit{mem\_cached\_kb} & \textit{\_\_u64} & $96$ & Страничный кэш \textit{NR\_FILE\_PAGES} за вычетом буферов, КиБ \\
-        \hline
-        \textit{ctx\_voluntary} & \textit{\_\_u64} & $104$ & Сумма добровольных переключений \textit{t->nvcsw} \\
-        \hline
-        \textit{ctx\_involuntary} & \textit{\_\_u64} & $112$ & Сумма вытесняющих переключений \textit{t->nivcsw} \\
-        \hline
-        \textit{pgfault\_minor} & \textit{\_\_u64} & $120$ & Мягкие отказы страниц (\textit{PGFAULT} $-$ \textit{PGMAJFAULT}) \\
-        \hline
-        \textit{pgfault\_major} & \textit{\_\_u64} & $128$ & Жёсткие отказы страниц (\textit{PGMAJFAULT}) \\
+        \textit{wake\_samples} & \textit{\_\_u64} & $104$ & Общее число завершённых замеров задержки пробуждения \\
         \hline
     \end{tabular}
 \end{table}

@@ -2,13 +2,11 @@ use super::views::{View, view_for};
 use super::{FontError, Renderer, load_font};
 use crate::config::{DisplayConfig, PageConfig};
 use crate::device::{DeviceError, KeyboardDevice};
+use crate::diag::InputDiag;
 use crate::protocol::{DeviceCommand, PutFrameCommand, Rgb565Frame, SyncTimeCommand};
-use crate::telemetry::Telemetry;
 use chrono::Local;
 use log::warn;
 
-/// Reserved page identifier that returns the keyboard display to its built-in
-/// no-image RTC clock state.
 pub const DEFAULT_CLOCK_PAGE_ID: &str = "default";
 
 pub struct Page {
@@ -32,8 +30,6 @@ impl Page {
     }
 }
 
-/// Command that grabs both the device's read role (`TelemetryClient`) and
-/// write role (`Writer`) to render a [`Page`] onto the keyboard screen.
 pub struct RenderPageCommand<'a> {
     renderer: &'a mut Renderer,
     page: &'a Page,
@@ -51,8 +47,8 @@ impl DeviceCommand for RenderPageCommand<'_> {
     }
 
     fn execute(&mut self, device: &mut KeyboardDevice) -> Result<(), DeviceError> {
-        let tel = device.telemetry_mut().read()?;
-        let frame = self.renderer.render(self.page, &tel);
+        let diag = device.diag_mut().read()?;
+        let frame = self.renderer.render(self.page, &diag);
         PutFrameCommand::new(&frame).execute(device)
     }
 }
@@ -63,7 +59,6 @@ enum ActiveMode {
     Page(usize),
 }
 
-/// The enabled pages in config order, plus the active mode on screen.
 pub struct PageManager {
     pages: Vec<Page>,
     mode: ActiveMode,
@@ -95,12 +90,10 @@ impl PageManager {
         Ok(manager)
     }
 
-    /// Returns `true` when the active mode is the built-in `"default"` clock screen.
     pub fn is_default_clock(&self) -> bool {
         matches!(self.mode, ActiveMode::DefaultClock { .. })
     }
 
-    /// Returns the currently active telemetry page, or `None` when in `"default"` clock mode.
     pub fn current(&self) -> Option<&Page> {
         match self.mode {
             ActiveMode::Page(idx) => self.pages.get(idx),
@@ -157,13 +150,6 @@ impl PageManager {
         }
     }
 
-    /// Produces the [`DeviceCommand`] for the current tick, if any.
-    ///
-    /// - In `"default"` clock mode, emits a single [`SyncTimeCommand`] when entering
-    ///   the mode (returning the keyboard to its built-in RTC screen), and `None` on
-    ///   subsequent ticks so no frames overwrite the clock.
-    /// - In a telemetry page mode, emits a [`RenderPageCommand`] that reads telemetry
-    ///   and writes the rendered RGB565 frame.
     pub fn tick_command(&mut self) -> Option<Box<dyn DeviceCommand + '_>> {
         match &mut self.mode {
             ActiveMode::DefaultClock { sync_pending } => {
@@ -181,18 +167,18 @@ impl PageManager {
         }
     }
 
-    pub fn render(&mut self, tel: &Telemetry) -> Option<Rgb565Frame> {
+    pub fn render(&mut self, diag: &InputDiag) -> Option<Rgb565Frame> {
         let idx = match self.mode {
             ActiveMode::Page(idx) => idx,
             ActiveMode::DefaultClock { .. } => return None,
         };
         let page = self.pages.get(idx)?;
-        Some(self.renderer.render(page, tel))
+        Some(self.renderer.render(page, diag))
     }
 
     pub fn render_with_elapsed(
         &mut self,
-        tel: &Telemetry,
+        diag: &InputDiag,
         elapsed: std::time::Duration,
     ) -> Option<Rgb565Frame> {
         let idx = match self.mode {
@@ -200,7 +186,7 @@ impl PageManager {
             ActiveMode::DefaultClock { .. } => return None,
         };
         let page = self.pages.get(idx)?;
-        Some(self.renderer.render_with_elapsed(page, tel, elapsed))
+        Some(self.renderer.render_with_elapsed(page, diag, elapsed))
     }
 
     fn load_pages(configs: &[PageConfig]) -> Vec<Page> {
@@ -226,15 +212,15 @@ mod tests {
     #[test]
     fn honours_current_page_and_switch_to() {
         let cfg = DisplayConfig {
-            current_page: "tasks".to_string(),
+            current_page: "keyboard".to_string(),
             ..Default::default()
         };
         let mut pm = PageManager::from_config(&cfg).unwrap();
-        assert_eq!(pm.current().unwrap().id, "tasks");
-        assert!(pm.switch_to("dashboard"));
-        assert_eq!(pm.current().unwrap().id, "dashboard");
+        assert_eq!(pm.current().unwrap().id, "keyboard");
+        assert!(pm.switch_to("waiters"));
+        assert_eq!(pm.current().unwrap().id, "waiters");
         assert!(!pm.switch_to("nonexistent"));
-        assert_eq!(pm.current().unwrap().id, "dashboard");
+        assert_eq!(pm.current().unwrap().id, "waiters");
     }
 
     #[test]
@@ -250,18 +236,17 @@ mod tests {
         let first_cmd = pm.tick_command();
         assert!(first_cmd.is_some());
         assert_eq!(first_cmd.unwrap().name(), "SyncTime");
-
         assert!(pm.tick_command().is_none());
     }
 
     #[test]
     fn hot_reload_switches_between_page_and_default_clock() {
         let mut cfg = DisplayConfig {
-            current_page: "dashboard".to_string(),
+            current_page: "waiters".to_string(),
             ..Default::default()
         };
         let mut pm = PageManager::from_config(&cfg).unwrap();
-        assert_eq!(pm.current().unwrap().id, "dashboard");
+        assert_eq!(pm.current().unwrap().id, "waiters");
         assert_eq!(pm.tick_command().unwrap().name(), "RenderPage");
 
         cfg.current_page = "default".to_string();
@@ -270,46 +255,48 @@ mod tests {
         assert_eq!(pm.tick_command().unwrap().name(), "SyncTime");
         assert!(pm.tick_command().is_none());
 
-        cfg.current_page = "tasks".to_string();
+        cfg.current_page = "keyboard".to_string();
         pm.update_config(&cfg);
         assert!(!pm.is_default_clock());
-        assert_eq!(pm.current().unwrap().id, "tasks");
+        assert_eq!(pm.current().unwrap().id, "keyboard");
         assert_eq!(pm.tick_command().unwrap().name(), "RenderPage");
     }
 
     #[test]
-    fn renders_current_page_and_updates_config() {
-        let mut cfg = DisplayConfig {
-            current_page: "dashboard".to_string(),
+    fn renders_waiters_and_overflow_cleanly() {
+        let cfg = DisplayConfig {
+            current_page: "waiters".to_string(),
             ..Default::default()
         };
         let mut pm = PageManager::from_config(&cfg).unwrap();
-        assert_eq!(pm.current().unwrap().id, "dashboard");
-        let frame = pm.render(&Telemetry::default());
-        assert!(frame.is_some());
+        assert!(pm.render(&InputDiag::default()).is_some());
 
-        cfg.current_page = "tasks".to_string();
-        cfg.theme.background_rgb = [0, 255, 0];
-        pm.update_config(&cfg);
-        assert_eq!(pm.current().unwrap().id, "tasks");
+        let mut diag = InputDiag {
+            waiters_count: 12,
+            wake_lat_avg_us: 210,
+            wake_lat_max_us: 640,
+            ..Default::default()
+        };
+        for i in 0..12 {
+            diag.waiter_pids[i] = 1000 + i as u32;
+        }
+        assert!(pm.render(&diag).is_some());
     }
 
     #[test]
     fn test_page_manager_shrinking_pages_fallback() {
         let mut cfg = DisplayConfig {
-            current_page: "tasks".to_string(),
+            current_page: "keyboard".to_string(),
             ..Default::default()
         };
         let mut pm = PageManager::from_config(&cfg).unwrap();
-        assert_eq!(pm.current().unwrap().id, "tasks");
+        assert_eq!(pm.current().unwrap().id, "keyboard");
 
-        // Shrink pages to only "dashboard" and set current_page to a non-existent page
-        cfg.pages.retain(|p| p.id == "dashboard");
+        cfg.pages.retain(|p| p.id == "waiters");
         cfg.current_page = "non_existent".to_string();
         pm.update_config(&cfg);
 
-        // Fallback should select index 0 ("dashboard") without panic
-        assert_eq!(pm.current().unwrap().id, "dashboard");
+        assert_eq!(pm.current().unwrap().id, "waiters");
     }
 
     #[test]
@@ -321,6 +308,6 @@ mod tests {
             enabled: true,
         });
         let pm = PageManager::from_config(&cfg).unwrap();
-        assert_eq!(pm.pages.len(), 5);
+        assert_eq!(pm.pages.len(), 2);
     }
 }

@@ -1,10 +1,10 @@
 \chapter{Технологический раздел}
 
-В разделе обоснован выбор средств реализации, приведены структура исходного кода и ключевые структуры данных загружаемого модуля ядра \textit{ajazz\_display}, описана методика тестирования по классам эквивалентности и представлены примеры работы программы.
+В разделе обоснован выбор средств реализации, приведены структура исходного кода и ключевые структуры данных загружаемого модуля ядра \textit{ajazz\_display}, описаны примеры работы программы и диагностические журналы.
 
 \section{Выбор языка и среды программирования}
 
-В качестве языка реализации загружаемого модуля ядра был выбран язык C, поскольку загружаемые модули ядра Linux, подсистема USB и виртуальная файловая система предоставляют программные интерфейсы на языке C.
+В качестве языка реализации загружаемого модуля ядра был выбран язык C, поскольку загружаемые модули ядра Linux, подсистема USB, виртуальная файловая система и механизмы трассировки (\textit{kretprobe}, \textit{tracepoint}) предоставляют программные интерфейсы на языке C.
 
 В качестве языка реализации пользовательской утилиты был выбран язык Rust~\cite{klabnik_rust}, поскольку он позволяет формировать графические кадры в пространстве пользователя и напрямую работать с упакованными структурами языка C.
 
@@ -56,153 +56,59 @@ static struct usb_driver ajazz_driver = {
         \hline
         \textbf{Файл исходного кода} & \textbf{Назначение модуля} \\
         \hline
-        \textit{module/protocol.h} & Константы USB, упакованные структуры канального протокола и двоичного интерфейса ВФС \\
+        \textit{module/protocol.h} & Константы USB, упакованные структуры канального протокола и диагностического пакета \textit{struct ajazz\_input\_diag} \\
         \hline
         \textit{module/main.c} & Точки входа загружаемого модуля, захват и возврат интерфейсов, обработчики ВФС \\
         \hline
         \textit{module/display.c} & Передача кадра и установка ЧРВ \\
         \hline
-        \textit{module/telemetry.c} & Сбор метрик ядра \\
+        \textit{module/input\_diag.c} & Перехват \textit{n\_tty\_read}/\textit{evdev\_read} через \textit{kretprobe}, точка трассировки \textit{sched\_wakeup} и формирование диагностического пакета \\
         \hline
         \textit{utility/src/protocol/} & Зеркальные упакованные структуры ABI ВФС \\
         \hline
-        \textit{utility/src/device/} & Клиент символьного устройства и сбор метрик клавиатуры \\
+        \textit{utility/src/device/} & Клиент символьного устройства и чтение индикаторов клавиатуры \\
         \hline
-        \textit{utility/src/render/} & Растеризатор шрифта~\cite{ab_glyph_docs} \\
+        \textit{utility/src/render/} & Растеризатор шрифта~\cite{ab_glyph_docs} и компоновка экранов \\
         \hline
     \end{tabular}
 \end{table}
-%
-% Тестирование модуля проведено со следующими классами эквивалентности:
-% \begin{itemize}
-%     \item загрузка изображения
-% \end{itemize}
 
 \section{Примеры работы}
 
-Утилита \textit{ajazz-utility} формирует четыре информационных экрана системных показателей (рисунок~\ref{fig:rendered-screens}) и отдельный экран показателей клавиатуры и подсистемы ввода (рисунок~\ref{fig:rendered-screen-keyboard}).
+Утилита \textit{ajazz-utility} формирует два диагностических экрана подсистемы ввода разрешением $160 \times 96$~точек (рисунок~\ref{fig:rendered-screens}): основной экран «Ожидание ввода» (\textit{waiters}) с нумерованным списком идентификаторов ожидающих процессов и задержкой пробуждения, а также сводный экран «Клавиатура и ввод» (\textit{keyboard}).
 
 \begin{figure}[H]
     \centering
-    \begin{minipage}[b]{0.44\textwidth}
+    \begin{minipage}[b]{0.46\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{inc/img/screen_dashboard.png}
+        \includegraphics[width=\textwidth]{inc/img/screen_waiters.png}
         \vspace{3pt}
 
-        {\footnotesize а\symbol{41} «Общая сводка» (\textit{dashboard})}
+        {\footnotesize а\symbol{41} «Ожидание ввода» (\textit{waiters})}
     \end{minipage}\hfill
-    \begin{minipage}[b]{0.44\textwidth}
+    \begin{minipage}[b]{0.46\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{inc/img/screen_tasks.png}
+        \includegraphics[width=\textwidth]{inc/img/screen_keyboard.png}
         \vspace{3pt}
 
-        {\footnotesize б\symbol{41} «Аудит процессов» (\textit{tasks})}
-    \end{minipage}
-
-    \vspace{8pt}
-    \begin{minipage}[b]{0.44\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{inc/img/screen_memory.png}
-        \vspace{3pt}
-
-        {\footnotesize в\symbol{41} «Оперативная память» (\textit{memory})}
-    \end{minipage}\hfill
-    \begin{minipage}[b]{0.44\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{inc/img/screen_sched.png}
-        \vspace{3pt}
-
-        {\footnotesize г\symbol{41} «ЦП и планировщик» (\textit{sched})}
+        {\footnotesize б\symbol{41} «Клавиатура и ввод» (\textit{keyboard})}
     \end{minipage}
     \caption{Сформированные кадры}
     \label{fig:rendered-screens}
 \end{figure}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.5\textwidth]{inc/img/screen_keyboard.png}
-    \caption{Сформированный кадр страницы «Клавиатура и ввод» (\textit{keyboard})}
-    \label{fig:rendered-screen-keyboard}
-\end{figure}
-
-На сформированных кадрах (рисунки~\ref{fig:rendered-screens} и~\ref{fig:rendered-screen-keyboard}) используются следующие обозначения:
+На сформированных кадрах (рисунок~\ref{fig:rendered-screens}) используются следующие обозначения:
 \begin{itemize}
-    \item \textit{U}, \textit{Usr}~--- доля процессорного времени в режиме пользователя (\%);
-    \item \textit{K}, \textit{Sys}~--- доля процессорного времени в режиме ядра (\%);
-    \item \textit{Mem}~--- занятый и общий объём оперативной памяти (МиБ);
-    \item \textit{Up}~--- время непрерывной работы ОС (часы и минуты);
-    \item \textit{Run}, \textit{Slp}, \textit{Blk}, \textit{Zmb}~--- число процессов в состояниях выполнения, прерываемого сна, непрерываемого сна и процессов-зомби;
-    \item \textit{Prc}, \textit{Thr}~--- общее число процессов и потоков;
-    \item \textit{Swp}~--- занятый и общий объём сваппинга (МиБ);
-    \item \textit{Min}, \textit{Maj}~--- интенсивность мягких и жёстких отказов страниц ($\text{с}^{-1}$);
-    \item \textit{Vcw}, \textit{Icw}~--- интенсивность добровольных и вытесняющих переключений контекста ($\text{с}^{-1}$);
-    \item \textit{Wait}, \textit{PID}~--- число процессов, ожидающих ввод с клавиатуры, и идентификатор первого ожидающего процесса;
-    \item \textit{EvRd}~--- число процессов с открытым устройством ввода (\textit{evdev}) клавиатуры;
+    \item \textit{W}~--- общее число активных процессов, ожидающих ввод с клавиатуры;
+    \item \textit{A}, \textit{Lat}~--- средняя задержка пробуждения и завершения \textit{read()} по скользящему окну ($32$~замера), мкс;
+    \item \textit{M}~--- максимальная задержка пробуждения в скользящем окне, мкс;
+    \item \textit{1.~\textless{}PID\textgreater{}}, \textit{2.~\textless{}PID\textgreater{}},~\dots~--- нумерованный отсортированный список идентификаторов процессов (\textit{PID}), заблокированных на чтении ввода (до~$8$ элементов, при превышении выводится число скрытых процессов);
+    \item \textit{TTY}, \textit{Evd}~--- число процессов, ожидающих ввод в \textit{n\_tty\_read()} и \textit{evdev\_read()} соответственно;
     \item \textit{IRQ}~--- частота аппаратных прерываний хост-контроллера USB ($\text{с}^{-1}$);
     \item \textit{Caps}, \textit{Num}~--- состояние индикаторов \textit{Caps Lock} и \textit{Num Lock}.
 \end{itemize}
 
-На рисунке~\ref{fig:keyboard-idle} приведены фотографии встроенного дисплея клавиатуры Ajazz AK832 Pro при работе системы без нагрузки вместе со снимком утилиты \textit{btop} для сверки объёма памяти ($4\,218$~МБ на дисплее соответствует $4{,}13$~ГиБ в \textit{btop}, сваппинг не используется).
-
-\begin{figure}[H]
-    \centering
-    \begin{minipage}[b]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{inc/img/examples/crop_img_0294.jpg}
-        \vspace{3pt}
-
-        {\footnotesize а\symbol{41} «Аудит процессов» (\textit{tasks})}
-    \end{minipage}\hfill
-    \begin{minipage}[b]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{inc/img/examples/crop_img_0296.jpg}
-        \vspace{3pt}
-
-        {\footnotesize б\symbol{41} «ЦП и планировщик» (\textit{sched})}
-    \end{minipage}
-
-    \vspace{8pt}
-    \begin{minipage}[b]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{inc/img/examples/crop_img_0295.jpg}
-        \vspace{3pt}
-
-        {\footnotesize в\symbol{41} «Оперативная память» (\textit{memory})}
-    \end{minipage}\hfill
-    \begin{minipage}[b]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{inc/img/examples/screenshot-2026-12-03_21-17-49.png}
-        \vspace{3pt}
-
-        {\footnotesize г\symbol{41} Сверка показателей памяти в \textit{btop}}
-    \end{minipage}
-    \caption{Отображение системных показателей на встроенном дисплее клавиатуры Ajazz AK832 Pro без нагрузки на систему и сверка памяти}
-    \label{fig:keyboard-idle}
-\end{figure}
-
-На рисунке~\ref{fig:keyboard-load} показаны фотографии дисплея при воспроизведении видео в браузере: зафиксирован рост числа добровольных и принудительных переключений контекста (с $461$ до $4\,800$~с$^{-1}$ и с $1$ до $46$~с$^{-1}$) и увеличение числа потоков с $642$ до $945$.
-
-\begin{figure}[H]
-    \centering
-    \begin{minipage}[b]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{inc/img/examples/crop_img_0297.jpg}
-        \vspace{3pt}
-
-        {\footnotesize а\symbol{41} «ЦП и планировщик» (\textit{sched})}
-    \end{minipage}\hfill
-    \begin{minipage}[b]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{inc/img/examples/crop_img_0298.jpg}
-        \vspace{3pt}
-
-        {\footnotesize б\symbol{41} «Аудит процессов» (\textit{tasks})}
-    \end{minipage}
-    \caption{Отображение системных показателей на встроенном дисплее клавиатуры Ajazz AK832 Pro при воспроизведении видео в браузере}
-    \label{fig:keyboard-load}
-\end{figure}
-
-В листинге~\ref{lst:runtime-logs} приведены диагностические журналы ядра (\textit{dmesg}) при загрузке, привязке, открытии, обработке ошибочного пакета, закрытии и выгрузке модуля \textit{ajazz\_display}, а также журнал запуска и перечитывания конфигурации утилиты \textit{ajazz-utility}.
+В листинге~\ref{lst:runtime-logs} приведены диагностические журналы ядра (\textit{dmesg}) при загрузке, регистрации проб, привязке, открытии, обработке ошибочного пакета, закрытии и выгрузке модуля \textit{ajazz\_display}, а также журнал запуска и перечитывания конфигурации утилиты \textit{ajazz-utility}.
 
 \begin{lstlisting}[
     breaklines=true,
@@ -212,6 +118,7 @@ static struct usb_driver ajazz_driver = {
 $ dmesg | grep ajazz_display
 [  142.310412] ajazz_display 1-4:1.3: ajazz_display: control interface 3 bound;
                write 30720 bytes to /dev/ajazz_display for a frame
+[  142.310520] ajazz_display: input_diag ready (tty=1, evdev=1, wakeup_tp=1)
 [  142.310590] ajazz_display: /dev/ajazz_display ready
 [  148.004120] ajazz_display: opened, interface 2 claimed, ready for frames
 [  153.218904] ajazz_display: already open by another process
@@ -224,15 +131,15 @@ $ ajazz-utility /etc/ajazz/config.toml
 [INFO  ajazz_utility::device] Opening display device: /dev/ajazz_display
 [INFO  ajazz_utility::app::core] Starting ajazz-utility core orchestrator...
 [INFO  ajazz_utility::app::config_watch] Config file reload detected from /etc/ajazz/config.toml
-[INFO  ajazz_utility::app::core] Applied reloaded config: update_interval=2s, page=memory
+[INFO  ajazz_utility::app::core] Applied reloaded config: update_interval=2s, page=waiters
 \end{lstlisting}
 
 \section{Выводы}
 
 В результате данного раздела были выполнены следующие задачи:
 \begin{itemize}
-    \item реализован драйвер устройства в виде загружаемого модуля ядра на языке C;
-    \item реализована утилита для пересчета метрик и рендеринга кадров --- утилита и драйвер связаны через символьное устройство и обмениваются командами и данными через установленный протокол;
-    \item проведено тестирование модуля ядра;
+    \item реализован драйвер устройства в виде загружаемого модуля ядра на языке C с подсистемой перехвата чтения ввода (\textit{kretprobe}, \textit{sched\_wakeup});
+    \item реализована пользовательская утилита на языке Rust для визуализации нумерованного списка ожидающих процессов и задержек пробуждения;
+    \item проведено тестирование модуля ядра и пользовательской утилиты;
     \item представлены примеры формируемых экранов и диагностические журналы работы модуля ядра и утилиты.
 \end{itemize}

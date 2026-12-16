@@ -7,7 +7,7 @@ pub const DEFAULT_DEVICE_PATH: &str = "/dev/ajazz_display";
 pub const DEFAULT_OUTPUT_IMAGE_PATH: &str = "output.bmp";
 pub const DEFAULT_UPDATE_INTERVAL_SEC: u64 = 1;
 pub const DEFAULT_TIME_SYNC_INTERVAL_HOURS: u64 = 1;
-pub const DEFAULT_PAGE_ID: &str = "dashboard";
+pub const DEFAULT_PAGE_ID: &str = "waiters";
 pub const DEFAULT_BACKGROUND_RGB: [u8; 3] = [16, 18, 26];
 pub const DEFAULT_TEXT_PRIMARY_RGB: [u8; 3] = [240, 242, 245];
 pub const DEFAULT_ACCENT_RGB: [u8; 3] = [0, 230, 118];
@@ -90,23 +90,8 @@ impl Default for DisplayConfig {
             theme: ThemeConfig::default(),
             pages: vec![
                 PageConfig {
-                    id: "dashboard".to_string(),
-                    name: "System Dashboard".to_string(),
-                    enabled: true,
-                },
-                PageConfig {
-                    id: "tasks".to_string(),
-                    name: "Process Audit".to_string(),
-                    enabled: true,
-                },
-                PageConfig {
-                    id: "memory".to_string(),
-                    name: "Memory (MB)".to_string(),
-                    enabled: true,
-                },
-                PageConfig {
-                    id: "sched".to_string(),
-                    name: "CPU & Sched".to_string(),
+                    id: "waiters".to_string(),
+                    name: "Input Wait".to_string(),
                     enabled: true,
                 },
                 PageConfig {
@@ -172,7 +157,7 @@ mod tests {
         headless = true
 
         [display]
-        current_page = "tasks"
+        current_page = "keyboard"
 
         [display.theme]
         background_rgb = [0, 255, 0]
@@ -180,9 +165,9 @@ mod tests {
         let parsed: Config = toml::from_str(toml_str).expect("valid toml");
         assert!(parsed.device.headless);
         assert_eq!(parsed.device.path, PathBuf::from(DEFAULT_DEVICE_PATH));
-        assert_eq!(parsed.display.current_page, "tasks");
+        assert_eq!(parsed.display.current_page, "keyboard");
         assert_eq!(parsed.display.theme.background_rgb, [0, 255, 0]);
         assert_eq!(parsed.display.theme.accent_rgb, DEFAULT_ACCENT_RGB);
-        assert_eq!(parsed.display.pages.len(), 5);
+        assert_eq!(parsed.display.pages.len(), 2);
     }
 }

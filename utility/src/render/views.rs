@@ -1,14 +1,23 @@
 use super::canvas::{Painter, Tone};
-use crate::telemetry::{Telemetry, TelemetryRates};
+use crate::diag::{InputDiag, InputDiagRates};
 
-const CPU_WARN_PCT: u64 = 60;
-const CPU_CRIT_PCT: u64 = 85;
-const SYS_WARN_PCT: u64 = 30;
-const MEM_CRIT_PCT: u64 = 90;
-const INVOLUNTARY_CSW_WARN_PER_SEC: u64 = 1000;
-const KBD_WAITERS_WARN: u32 = 4;
+const WAITERS_WARN_COUNT: u32 = 4;
+const WAKE_LAT_WARN_US: u64 = 150;
+const WAKE_LAT_CRIT_US: u64 = 500;
 const RATE_KILO: u64 = 1000;
 const RATE_MEGA: u64 = 1_000_000;
+const US_PER_MS: u64 = 1000;
+
+const LIST_SUMMARY_Y: i32 = 24;
+const LIST_X_WAIT: i32 = 6;
+const LIST_X_AVG: i32 = 44;
+const LIST_X_MAX: i32 = 100;
+const LIST_COL_LEFT_X: i32 = 6;
+const LIST_COL_RIGHT_X: i32 = 84;
+const LIST_START_Y: i32 = 40;
+const LIST_ROW_STEP: i32 = 14;
+const LIST_ROWS_PER_COL: usize = 4;
+const LIST_MAX_SLOTS: usize = LIST_ROWS_PER_COL * 2;
 
 fn format_rate(per_sec: u64) -> String {
     if per_sec < RATE_KILO {
@@ -24,37 +33,37 @@ fn format_rate(per_sec: u64) -> String {
     }
 }
 
-fn cpu_tone(busy_pct: u64) -> Tone {
-    if busy_pct >= CPU_CRIT_PCT {
+fn format_latency_us(us: u64) -> String {
+    if us < US_PER_MS {
+        format!("{us}us")
+    } else {
+        let whole = us / US_PER_MS;
+        let tenths = (us % US_PER_MS) / 100;
+        format!("{whole}.{tenths}ms")
+    }
+}
+
+fn latency_tone(us: u64) -> Tone {
+    if us >= WAKE_LAT_CRIT_US {
         Tone::Critical
-    } else if busy_pct >= CPU_WARN_PCT {
+    } else if us >= WAKE_LAT_WARN_US {
         Tone::Warning
     } else {
         Tone::Primary
     }
 }
 
-/// One screen layout. The page title is drawn by the renderer; a view draws
-/// the body.
-///
-/// The set of layouts is open, so this one *is* a trait: a new page is a new
-/// type plus one line in the registry, nothing else changes.
 pub trait View: Send {
-    fn draw(&self, p: &mut Painter<'_>, tel: &Telemetry, rates: &TelemetryRates);
+    fn draw(&self, p: &mut Painter<'_>, diag: &InputDiag, rates: &InputDiagRates);
 }
 
 type ViewFactory = fn() -> Box<dyn View>;
 
 const REGISTRY: &[(&str, ViewFactory)] = &[
-    ("dashboard", || Box::new(DashboardView)),
-    ("tasks", || Box::new(TasksView)),
-    ("memory", || Box::new(MemoryView)),
-    ("sched", || Box::new(SchedView)),
+    ("waiters", || Box::new(WaitersView)),
     ("keyboard", || Box::new(KeyboardView)),
 ];
 
-/// Finds and instantiates the layout for the given page ID.
-/// Returns `None` if the page ID is unknown.
 pub fn view_for(page_id: &str) -> Option<Box<dyn View>> {
     REGISTRY
         .iter()
@@ -62,137 +71,87 @@ pub fn view_for(page_id: &str) -> Option<Box<dyn View>> {
         .map(|(_, factory)| factory())
 }
 
-pub struct DashboardView;
+pub struct WaitersView;
 
-impl View for DashboardView {
-    fn draw(&self, p: &mut Painter<'_>, tel: &Telemetry, rates: &TelemetryRates) {
-        let (h, m) = (tel.uptime_secs / 3600, tel.uptime_secs % 3600 / 60);
-        p.cell(
-            0,
-            0,
-            &format!("CPU U{}% K{}%", rates.cpu_user_pct, rates.cpu_sys_pct),
-            cpu_tone(rates.cpu_busy_pct),
+impl View for WaitersView {
+    fn draw(&self, p: &mut Painter<'_>, diag: &InputDiag, _rates: &InputDiagRates) {
+        p.compact_text(
+            LIST_X_WAIT,
+            LIST_SUMMARY_Y,
+            &format!("W:{}", diag.waiters_count),
+            Tone::Warning.when(diag.waiters_count >= WAITERS_WARN_COUNT),
         );
-        p.cell(
-            0,
-            1,
-            &format!("Mem: {}/{}M", tel.mem_used_mb(), tel.mem_total_mb()),
-            Tone::Critical.when(tel.mem_used_percent() >= MEM_CRIT_PCT),
+        p.compact_text(
+            LIST_X_AVG,
+            LIST_SUMMARY_Y,
+            &format!("A:{}", format_latency_us(diag.wake_lat_avg_us)),
+            latency_tone(diag.wake_lat_avg_us),
         );
-        p.cell(0, 2, &format!("Up: {h:02}h {m:02}m"), Tone::Primary);
-    }
-}
+        p.compact_text(
+            LIST_X_MAX,
+            LIST_SUMMARY_Y,
+            &format!("M:{}", format_latency_us(diag.wake_lat_max_us)),
+            latency_tone(diag.wake_lat_max_us),
+        );
 
-pub struct TasksView;
+        let pids: Vec<u32> = diag.active_pids().collect();
+        if pids.is_empty() {
+            p.compact_text(LIST_COL_LEFT_X, LIST_START_Y, "No waiters", Tone::Primary);
+            return;
+        }
 
-impl View for TasksView {
-    fn draw(&self, p: &mut Painter<'_>, tel: &Telemetry, _rates: &TelemetryRates) {
-        p.cell(0, 0, &format!("Run: {}", tel.procs_running), Tone::Primary);
-        p.cell(
-            1,
-            0,
-            &format!("Slp: {}", tel.procs_sleeping),
-            Tone::Primary,
-        );
-        p.cell(
-            0,
-            1,
-            &format!("Blk: {}", tel.procs_blocked),
-            Tone::Warning.when(tel.procs_blocked > 0),
-        );
-        p.cell(
-            1,
-            1,
-            &format!("Zmb: {}", tel.procs_zombie),
-            Tone::Critical.when(tel.procs_zombie > 0),
-        );
-        p.cell(0, 2, &format!("Prc: {}", tel.procs_total), Tone::Primary);
-        p.cell(1, 2, &format!("Thr: {}", tel.threads_total), Tone::Primary);
-    }
-}
+        let total = diag.waiters_count as usize;
+        let has_overflow = total > LIST_MAX_SLOTS;
+        let shown_pids = if has_overflow {
+            LIST_MAX_SLOTS - 1
+        } else {
+            pids.len().min(LIST_MAX_SLOTS)
+        };
 
-pub struct MemoryView;
+        for (idx, &pid) in pids.iter().take(shown_pids).enumerate() {
+            let x = if idx < LIST_ROWS_PER_COL {
+                LIST_COL_LEFT_X
+            } else {
+                LIST_COL_RIGHT_X
+            };
+            let y = LIST_START_Y + ((idx % LIST_ROWS_PER_COL) as i32) * LIST_ROW_STEP;
+            let num = idx + 1;
+            p.compact_text(x, y, &format!("{num}. {pid}"), Tone::Primary);
+        }
 
-impl View for MemoryView {
-    fn draw(&self, p: &mut Painter<'_>, tel: &Telemetry, rates: &TelemetryRates) {
-        p.cell(
-            0,
-            0,
-            &format!("Mem {}/{}", tel.mem_used_mb(), tel.mem_total_mb()),
-            Tone::Critical.when(tel.mem_used_percent() >= MEM_CRIT_PCT),
-        );
-        p.cell(
-            0,
-            1,
-            &format!("Swp {}/{}", tel.swap_used_mb(), tel.swap_total_mb()),
-            Tone::Warning.when(tel.swap_used_mb() > 0),
-        );
-        p.cell(
-            0,
-            2,
-            &format!("Min {}", format_rate(rates.pgfault_minor_per_sec)),
-            Tone::Primary,
-        );
-        p.cell(
-            1,
-            2,
-            &format!("Maj {}", format_rate(rates.pgfault_major_per_sec)),
-            Tone::Warning.when(rates.pgfault_major_per_sec > 0),
-        );
-    }
-}
-
-pub struct SchedView;
-
-impl View for SchedView {
-    fn draw(&self, p: &mut Painter<'_>, _tel: &Telemetry, rates: &TelemetryRates) {
-        p.cell(
-            0,
-            0,
-            &format!("Usr: {}%", rates.cpu_user_pct),
-            cpu_tone(rates.cpu_busy_pct),
-        );
-        p.cell(
-            1,
-            0,
-            &format!("Sys: {}%", rates.cpu_sys_pct),
-            Tone::Warning.when(rates.cpu_sys_pct >= SYS_WARN_PCT),
-        );
-        p.cell(
-            0,
-            1,
-            &format!("Vcw: {}", format_rate(rates.ctx_voluntary_per_sec)),
-            Tone::Primary,
-        );
-        p.cell(
-            0,
-            2,
-            &format!("Icw: {}", format_rate(rates.ctx_involuntary_per_sec)),
-            Tone::Warning.when(rates.ctx_involuntary_per_sec >= INVOLUNTARY_CSW_WARN_PER_SEC),
-        );
+        if has_overflow {
+            let remaining = total.saturating_sub(shown_pids);
+            let y = LIST_START_Y + ((LIST_ROWS_PER_COL - 1) as i32) * LIST_ROW_STEP;
+            p.compact_text(
+                LIST_COL_RIGHT_X,
+                y,
+                &format!("+{remaining} more"),
+                Tone::Warning,
+            );
+        }
     }
 }
 
 pub struct KeyboardView;
 
 impl View for KeyboardView {
-    fn draw(&self, p: &mut Painter<'_>, tel: &Telemetry, rates: &TelemetryRates) {
-        let pid_label = if tel.kbd_waiter_pid > 0 {
-            format!("PID: {}", tel.kbd_waiter_pid)
-        } else {
-            "PID: -".to_string()
-        };
-        let caps_state = if tel.kbd_caps_lock { "ON" } else { "OFF" };
-        let num_state = if tel.kbd_num_lock { "ON" } else { "OFF" };
+    fn draw(&self, p: &mut Painter<'_>, diag: &InputDiag, rates: &InputDiagRates) {
+        let caps_state = if diag.caps_lock { "ON" } else { "OFF" };
+        let num_state = if diag.num_lock { "ON" } else { "OFF" };
 
         p.cell(
             0,
             0,
-            &format!("Wait: {}", tel.kbd_waiters),
-            Tone::Warning.when(tel.kbd_waiters >= KBD_WAITERS_WARN),
+            &format!("TTY: {}", diag.tty_waiters),
+            Tone::Warning.when(diag.tty_waiters >= WAITERS_WARN_COUNT),
         );
-        p.cell(1, 0, &pid_label, Tone::Primary);
-        p.cell(0, 1, &format!("EvRd: {}", tel.kbd_evdev_readers), Tone::Primary);
+        p.cell(1, 0, &format!("Evd: {}", diag.evdev_waiters), Tone::Primary);
+        p.cell(
+            0,
+            1,
+            &format!("Lat: {}", format_latency_us(diag.wake_lat_avg_us)),
+            latency_tone(diag.wake_lat_avg_us),
+        );
         p.cell(
             1,
             1,
@@ -203,7 +162,7 @@ impl View for KeyboardView {
             0,
             2,
             &format!("Caps: {caps_state}"),
-            Tone::Warning.when(tel.kbd_caps_lock),
+            Tone::Warning.when(diag.caps_lock),
         );
         p.cell(1, 2, &format!("Num: {num_state}"), Tone::Primary);
     }
@@ -215,19 +174,20 @@ mod tests {
 
     #[test]
     fn test_view_for_known_and_unknown() {
-        assert!(view_for("dashboard").is_some());
-        assert!(view_for("tasks").is_some());
-        assert!(view_for("memory").is_some());
-        assert!(view_for("sched").is_some());
+        assert!(view_for("waiters").is_some());
         assert!(view_for("keyboard").is_some());
+        assert!(view_for("dashboard").is_none());
         assert!(view_for("unknown_widget").is_none());
     }
 
     #[test]
-    fn test_format_rate_scales() {
+    fn test_format_rate_and_latency_scales() {
         assert_eq!(format_rate(0), "0/s");
         assert_eq!(format_rate(420), "420/s");
         assert_eq!(format_rate(1_450), "1.4k/s");
         assert_eq!(format_rate(2_350_000), "2.3M/s");
+
+        assert_eq!(format_latency_us(48), "48us");
+        assert_eq!(format_latency_us(1_250), "1.2ms");
     }
 }

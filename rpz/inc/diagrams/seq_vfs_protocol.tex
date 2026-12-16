@@ -24,15 +24,15 @@
     \path[fragtab] (-2.05, -0.85) -- (-0.65, -0.85) -- (-0.65, -1.18) -- (-0.88, -1.38) -- (-2.05, -1.38) -- cycle;
     \node[font=\scriptsize\bfseries, anchor=west] at (-1.92, -1.11) {alt};
 
-    % === Ветвь 1: Чтение системных показателей (read) ===
-    \node[guardlbl] at (-0.40, -1.15) {[чтение системных показателей]};
+    % === Ветвь 1: Чтение диагностического пакета (read) ===
+    \node[guardlbl] at (-0.40, -1.15) {[чтение диагностического пакета]};
     \draw[act] (-0.11, -1.85) rectangle (0.11, -3.95);
     \draw[act] (6.69, -2.05) rectangle (6.91, -3.75);
 
     \draw[msg] (0.11, -2.05) -- node[msglbl] {\textit{read()}} (6.69, -2.05);
     \draw[msg] (6.91, -2.35) -- (7.95, -2.35) -- (7.95, -2.95) -- (6.91, -2.95);
-    \node[font=\scriptsize, anchor=west, align=left, fill=white, inner sep=1.5pt] at (8.05, -2.65) {сбор \textit{struct ajazz\_telemetry}};
-    \draw[retmsg] (6.69, -3.75) -- node[msglbl] {снимок} (0.11, -3.75);
+    \node[font=\scriptsize, anchor=west, align=left, fill=white, inner sep=1.5pt] at (8.05, -2.65) {снимок \textit{struct ajazz\_input\_diag}};
+    \draw[retmsg] (6.69, -3.75) -- node[msglbl] {пакет (112~Б)} (0.11, -3.75);
 
     % Разделитель 1 -> 2
     \draw[dashed, thick, black!75] (-2.05, -4.25) -- (15.65, -4.25);

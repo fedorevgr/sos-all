@@ -11,12 +11,12 @@
 #include <linux/usb.h>
 #include "protocol.h"
 #include "display.h"
-#include "telemetry.h"
+#include "input_diag.h"
 
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("Evgrafov Fedor");
 MODULE_DESCRIPTION("Ajazz AK832 Pro USB Display Controller");
-MODULE_VERSION("0.6");
+MODULE_VERSION("0.7");
 
 /*
  * Mechanism, not policy.
@@ -44,7 +44,7 @@ MODULE_VERSION("0.6");
  *              Blocks for the duration of the upload and returns the byte count
  *              once committed, or a negative errno on failure.
  *   release()  gives interface 2 back to usbhid.
- *   read()     returns struct ajazz_telemetry (96 bytes).
+ *   read()     returns struct ajazz_input_diag (112 bytes).
  */
 
 static bool take_data_interface = true;
@@ -241,30 +241,30 @@ static int ajazz_release(struct inode *inode, struct file *filp)
 }
 
 /*
- * Telemetry Read Handler (Ring 0 -> Ring 3).
- * Returns struct ajazz_telemetry (136 bytes).
+ * Input Diagnostics Read Handler (Ring 0 -> Ring 3).
+ * Returns struct ajazz_input_diag (112 bytes).
  */
 static ssize_t ajazz_read(struct file *filp, char __user *ubuf,
 			  size_t count, loff_t *ppos)
 {
 	struct ajazz_device *d = filp->private_data;
-	struct ajazz_telemetry telem;
+	struct ajazz_input_diag diag;
 
 	if (!d)
 		return -ENODEV;
 
-	if (count < sizeof(struct ajazz_telemetry)) {
+	if (count < sizeof(struct ajazz_input_diag)) {
 		pr_err("ajazz_display: read buffer too small (%zu < %zu)\n",
-		       count, sizeof(struct ajazz_telemetry));
+		       count, sizeof(struct ajazz_input_diag));
 		return -EINVAL;
 	}
 
-	ajazz_telemetry_collect(&telem);
+	ajazz_input_diag_snapshot(&diag);
 
-	if (copy_to_user(ubuf, &telem, sizeof(telem)))
+	if (copy_to_user(ubuf, &diag, sizeof(diag)))
 		return -EFAULT;
 
-	return sizeof(telem);
+	return sizeof(diag);
 }
 
 static int ajazz_handle_frame_raw(struct ajazz_device *d,
@@ -516,12 +516,15 @@ static int __init ajazz_init(void)
 		return ret;
 	}
 
+	ajazz_input_diag_init();
+
 	pr_info("ajazz_display: /dev/%s ready\n", ajazz_misc.name);
 	return 0;
 }
 
 static void __exit ajazz_exit(void)
 {
+	ajazz_input_diag_exit();
 	/* Stop probing first, then remove the node. */
 	usb_deregister(&ajazz_driver);
 	misc_deregister(&ajazz_misc);

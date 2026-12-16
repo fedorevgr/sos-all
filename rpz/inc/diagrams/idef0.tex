@@ -3,11 +3,11 @@
         func/.style={draw=black, very thick, fill=white, rectangle, minimum width=6.6cm, minimum height=2.6cm},
         arr/.style={thick, -{Latex[length=2.2mm, width=1.5mm]}}
     ]
-    \node[func, font=\footnotesize\bfseries] (box) at (0,0) {Вывод системных показателей\\и синхронизация времени\\на дисплее USB-клавиатуры\\[4pt]\normalfont\scriptsize A0};
+    \node[func, font=\footnotesize\bfseries] (box) at (0,0) {Вывод диагностики ввода\\и синхронизация времени\\на дисплее USB-клавиатуры\\[4pt]\normalfont\scriptsize A0};
 
     % Входы (слева)
     \draw[arr] (-7.4, 0.85) -- ([yshift=0.85cm]box.west)
-    node[midway, above] {Системные показатели ОС};
+    node[midway, above] {События чтения ввода ОС};
     \draw[arr] (-7.4, 0.0) -- (box.west)
     node[midway, above] {Параметры отображения};
     \draw[arr] (-7.4, -0.85) -- ([yshift=-0.85cm]box.west)

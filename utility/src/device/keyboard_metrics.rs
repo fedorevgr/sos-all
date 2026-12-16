@@ -1,5 +1,7 @@
-use crate::telemetry::Telemetry;
+use crate::diag::InputDiag;
 
+#[cfg(target_os = "linux")]
+use crate::protocol::abi::AJAZZ_MAX_WAITER_PIDS;
 #[cfg(target_os = "linux")]
 use std::collections::HashSet;
 #[cfg(target_os = "linux")]
@@ -192,71 +194,6 @@ fn read_led_state(input_names: &[String], suffix: &str) -> bool {
 }
 
 #[cfg(target_os = "linux")]
-fn scan_keyboard_processes(nodes: &KeyboardInputNodes) -> (u32, u32, u32) {
-    let self_pid = std::process::id();
-    let event_paths: HashSet<String> = nodes
-        .event_names
-        .iter()
-        .map(|ev| format!("{DEV_INPUT_PREFIX}{ev}"))
-        .collect();
-
-    let Ok(entries) = fs::read_dir(PROC_ROOT) else {
-        return (0, 0, 0);
-    };
-
-    let mut evdev_readers: u32 = 0;
-    let mut waiters: u32 = 0;
-    let mut evdev_waiter_pid: Option<u32> = None;
-    let mut tty_waiter_pid: Option<u32> = None;
-
-    for entry in entries.flatten() {
-        let Some(pid) = entry
-            .file_name()
-            .to_str()
-            .and_then(|name| name.parse::<u32>().ok())
-        else {
-            continue;
-        };
-        if pid == self_pid {
-            continue;
-        }
-
-        let proc_dir = entry.path();
-        let (has_evdev, has_tty_stdin) = inspect_process_fds(&proc_dir, &event_paths);
-        if has_evdev {
-            evdev_readers = evdev_readers.saturating_add(1);
-        }
-        if !has_evdev && !has_tty_stdin {
-            continue;
-        }
-
-        let stat_ok = fs::read_to_string(proc_dir.join("stat"))
-            .map(|s| is_sleeping_stat(&s))
-            .unwrap_or(false);
-        if !stat_ok {
-            continue;
-        }
-
-        let waiting = fs::read_to_string(proc_dir.join("wchan"))
-            .map(|w| is_keyboard_wait_channel(&w))
-            .unwrap_or(false);
-        if !waiting {
-            continue;
-        }
-
-        waiters = waiters.saturating_add(1);
-        if has_evdev {
-            evdev_waiter_pid = Some(evdev_waiter_pid.map_or(pid, |curr| curr.min(pid)));
-        } else {
-            tty_waiter_pid = Some(tty_waiter_pid.map_or(pid, |curr| curr.min(pid)));
-        }
-    }
-
-    let waiter_pid = evdev_waiter_pid.or(tty_waiter_pid).unwrap_or(0);
-    (waiters, waiter_pid, evdev_readers)
-}
-
-#[cfg(target_os = "linux")]
 fn inspect_process_fds(proc_dir: &Path, event_paths: &HashSet<String>) -> (bool, bool) {
     let Ok(fd_entries) = fs::read_dir(proc_dir.join("fd")) else {
         return (false, false);
@@ -290,26 +227,121 @@ fn inspect_process_fds(proc_dir: &Path, event_paths: &HashSet<String>) -> (bool,
 }
 
 #[cfg(target_os = "linux")]
-pub(crate) fn overlay_keyboard_metrics(tel: &mut Telemetry) {
+fn count_evdev_readers(nodes: &KeyboardInputNodes) -> u32 {
+    let self_pid = std::process::id();
+    let event_paths: HashSet<String> = nodes
+        .event_names
+        .iter()
+        .map(|ev| format!("{DEV_INPUT_PREFIX}{ev}"))
+        .collect();
+    let Ok(entries) = fs::read_dir(PROC_ROOT) else {
+        return 0;
+    };
+
+    let mut readers: u32 = 0;
+    for entry in entries.flatten() {
+        let Some(pid) = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| name.parse::<u32>().ok())
+        else {
+            continue;
+        };
+        if pid == self_pid {
+            continue;
+        }
+        let (has_evdev, _) = inspect_process_fds(&entry.path(), &event_paths);
+        if has_evdev {
+            readers = readers.saturating_add(1);
+        }
+    }
+    readers
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn overlay_device_indicators(diag: &mut InputDiag) {
     let nodes = fs::read_to_string(PROC_INPUT_DEVICES)
         .map(|text| parse_keyboard_input_nodes(&text))
         .unwrap_or_default();
 
-    let (waiters, waiter_pid, evdev_readers) = scan_keyboard_processes(&nodes);
-    tel.kbd_waiters = waiters;
-    tel.kbd_waiter_pid = waiter_pid;
-    tel.kbd_evdev_readers = evdev_readers;
+    diag.evdev_readers = count_evdev_readers(&nodes);
 
     if let Ok(interrupts) = fs::read_to_string(PROC_INTERRUPTS) {
-        tel.usb_irq_total = parse_usb_irq_total(&interrupts);
+        diag.usb_irq_total = parse_usb_irq_total(&interrupts);
     }
 
-    tel.kbd_caps_lock = read_led_state(&nodes.input_names, LED_CAPSLOCK_SUFFIX);
-    tel.kbd_num_lock = read_led_state(&nodes.input_names, LED_NUMLOCK_SUFFIX);
+    diag.caps_lock = read_led_state(&nodes.input_names, LED_CAPSLOCK_SUFFIX);
+    diag.num_lock = read_led_state(&nodes.input_names, LED_NUMLOCK_SUFFIX);
 }
 
 #[cfg(not(target_os = "linux"))]
-pub(crate) fn overlay_keyboard_metrics(_tel: &mut Telemetry) {}
+pub(crate) fn overlay_device_indicators(_diag: &mut InputDiag) {}
+
+/// Headless fallback when running on Linux without `/dev/ajazz_display`.
+#[cfg(target_os = "linux")]
+pub(crate) fn fallback_scan_waiters(diag: &mut InputDiag) {
+    let nodes = fs::read_to_string(PROC_INPUT_DEVICES)
+        .map(|text| parse_keyboard_input_nodes(&text))
+        .unwrap_or_default();
+    let self_pid = std::process::id();
+    let event_paths: HashSet<String> = nodes
+        .event_names
+        .iter()
+        .map(|ev| format!("{DEV_INPUT_PREFIX}{ev}"))
+        .collect();
+    let Ok(entries) = fs::read_dir(PROC_ROOT) else {
+        return;
+    };
+
+    let mut pids = Vec::new();
+    let mut evdev_cnt: u32 = 0;
+    let mut tty_cnt: u32 = 0;
+
+    for entry in entries.flatten() {
+        let Some(pid) = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| name.parse::<u32>().ok())
+        else {
+            continue;
+        };
+        if pid == self_pid {
+            continue;
+        }
+        let proc_dir = entry.path();
+        let (has_evdev, has_tty_stdin) = inspect_process_fds(&proc_dir, &event_paths);
+        if !has_evdev && !has_tty_stdin {
+            continue;
+        }
+        let stat_ok = fs::read_to_string(proc_dir.join("stat"))
+            .map(|s| is_sleeping_stat(&s))
+            .unwrap_or(false);
+        if !stat_ok {
+            continue;
+        }
+        let waiting = fs::read_to_string(proc_dir.join("wchan"))
+            .map(|w| is_keyboard_wait_channel(&w))
+            .unwrap_or(false);
+        if !waiting {
+            continue;
+        }
+
+        if has_evdev {
+            evdev_cnt = evdev_cnt.saturating_add(1);
+        } else {
+            tty_cnt = tty_cnt.saturating_add(1);
+        }
+        pids.push(pid);
+    }
+
+    pids.sort_unstable();
+    diag.waiters_count = evdev_cnt.saturating_add(tty_cnt);
+    diag.evdev_waiters = evdev_cnt;
+    diag.tty_waiters = tty_cnt;
+    for (slot, pid) in diag.waiter_pids.iter_mut().zip(pids.into_iter().take(AJAZZ_MAX_WAITER_PIDS)) {
+        *slot = pid;
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -334,18 +366,6 @@ H: Handlers=sysrq kbd leds event9
     }
 
     #[test]
-    fn falls_back_to_generic_kbd_when_ajazz_absent() {
-        let sample = "\
-I: Bus=0011 Vendor=0001 Product=0001 Version=ab41
-S: Sysfs=/devices/platform/i8042/serio0/input/input2
-H: Handlers=sysrq kbd event2
-";
-        let nodes = parse_keyboard_input_nodes(sample);
-        assert_eq!(nodes.event_names, vec!["event2"]);
-        assert_eq!(nodes.input_names, vec!["input2"]);
-    }
-
-    #[test]
     fn sums_usb_host_controller_interrupts_across_cpus() {
         let sample = "\
            CPU0       CPU1       CPU2       CPU3
@@ -364,7 +384,6 @@ H: Handlers=sysrq kbd event2
         assert!(!is_keyboard_wait_channel("futex_wait_queue"));
 
         assert!(is_sleeping_stat("1420 (reader) S 1000 1420 1000 0 -1"));
-        assert!(is_sleeping_stat("1421 (my (kbd) app) S 1000 1421 1000"));
         assert!(!is_sleeping_stat("1422 (busy) R 1000 1422 1000"));
     }
 

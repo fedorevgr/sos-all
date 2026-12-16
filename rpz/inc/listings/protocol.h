@@ -133,34 +133,25 @@ struct ajazz_time_payload {
 	__u8  day_of_week;
 } __packed;
 
-struct ajazz_telemetry {
-	__u64 uptime_secs;
-	__u32 procs_total;
-	__u32 procs_running;
-	__u32 procs_sleeping;
-	__u32 procs_blocked;
-	__u32 procs_zombie;
-	__u32 threads_total;
-	__u64 cpu_user;
-	__u64 cpu_system;
-	__u64 cpu_idle;
-	__u64 cpu_iowait;
-	__u64 mem_total_kb;
-	__u64 mem_free_kb;
-	__u64 mem_available_kb;
-	__u64 mem_buffers_kb;
-	__u64 mem_cached_kb;
-	__u64 ctx_voluntary;
-	__u64 ctx_involuntary;
-	__u64 pgfault_minor;
-	__u64 pgfault_major;
+#define AJAZZ_MAX_WAITER_PIDS		16
+
+struct ajazz_input_diag {
+	__u32 waiters_count;
+	__u32 evdev_waiters;
+	__u32 tty_waiters;
+	__u32 probe_missed;
+	__u32 waiter_pids[AJAZZ_MAX_WAITER_PIDS];
+	__u64 wake_lat_last_us;
+	__u64 wake_lat_avg_us;
+	__u64 wake_lat_max_us;
+	__u64 wake_samples;
 } __packed;
 
 static_assert(sizeof(struct ajazz_user_packet) == 8,
 	      "ajazz_user_packet must be 8 bytes");
 static_assert(sizeof(struct ajazz_time_payload) == 8,
 	      "ajazz_time_payload must be 8 bytes");
-static_assert(sizeof(struct ajazz_telemetry) == 136,
-	      "ajazz_telemetry must be 136 bytes");
+static_assert(sizeof(struct ajazz_input_diag) == 112,
+	      "ajazz_input_diag must be 112 bytes");
 
 #endif

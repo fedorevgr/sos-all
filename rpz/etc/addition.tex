@@ -1,31 +1,10 @@
 \ssr{ПРИЛОЖЕНИЕ А}
 
+\lstset{float=false}
 \setcounter{lstlisting}{0}
 \renewcommand{\thelstlisting}{А.\arabic{lstlisting}}
 
-\lstinputlisting[
-    language=C,
-    caption={Заголовочный файл протокола и двоичного интерфейса ВФС (\textit{module/protocol.h})},
-    label={lst:app-protocol-h}
-]{inc/listings/protocol.h}
-
-\lstinputlisting[
-    language=C,
-    caption={Загружаемый модуль ядра и обработчики символьного устройства ВФС (\textit{module/main.c})},
-    label={lst:app-main-c}
-]{inc/listings/main.c}
-
-\lstinputlisting[
-    language=C,
-    caption={Функции DMA-совместимого обмена USB и выгрузки кадров (\textit{module/display.c})},
-    label={lst:app-display-c}
-]{inc/listings/display.c}
-
-\lstinputlisting[
-    language=C,
-    caption={Неблокирующий сбор системных показателей в пространстве ядра (\textit{module/telemetry.c})},
-    label={lst:app-telemetry-c}
-]{inc/listings/telemetry.c}
+\input{inc/listings/appendix_a_body}
 
 \clearpage
 \ssr{ПРИЛОЖЕНИЕ Б}

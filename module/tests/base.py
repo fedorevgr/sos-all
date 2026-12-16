@@ -8,6 +8,7 @@ AJAZZ_CMD_SET_TIME = 0x03
 DISPLAY_WIDTH = 160
 DISPLAY_HEIGHT = 96
 DISPLAY_FRAME_SIZE = DISPLAY_WIDTH * DISPLAY_HEIGHT * 2  # 30720
+INPUT_DIAG_SIZE = 112
 
 
 class BaseDeviceTest(unittest.TestCase):
@@ -27,10 +28,10 @@ class BaseDeviceTest(unittest.TestCase):
         self.assertEqual(written, len(packet), "Short write to device")
         return written
 
-    def read_telemetry(self) -> bytes:
+    def read_input_diag(self) -> bytes:
         with open(self.device_path, "rb") as f:
-            data = f.read(136)
-        self.assertEqual(len(data), 136, "Short read from device")
+            data = f.read(INPUT_DIAG_SIZE)
+        self.assertEqual(len(data), INPUT_DIAG_SIZE, "Short read from device")
         return data
 
     def confirm(self, prompt: str):

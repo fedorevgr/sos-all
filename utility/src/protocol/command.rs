@@ -83,7 +83,7 @@ impl DeviceCommand for PutFrameCommand<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::device::{ProcfsTelemetryClient, Writer};
+    use crate::device::{SyntheticDiagClient, Writer};
     use crate::protocol::abi::DISPLAY_FRAME_SIZE;
     use std::sync::{Arc, Mutex};
 
@@ -120,7 +120,7 @@ mod tests {
     fn commands_grab_writer_role_via_keyboard_execute() {
         let writer = RecordingWriter::default();
         let packets = writer.packets.clone();
-        let mut dev = KeyboardDevice::new(Box::new(ProcfsTelemetryClient), Box::new(writer));
+        let mut dev = KeyboardDevice::new(Box::new(SyntheticDiagClient), Box::new(writer));
 
         let mut sync_cmd = SyncTimeCommand::from_payload(AjazzTimePayload::default());
         dev.execute(&mut sync_cmd).unwrap();
