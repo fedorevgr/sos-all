@@ -8,7 +8,7 @@ import unittest
 from base import BaseDeviceTest
 
 MAX_WAITER_PIDS = 16
-INPUT_DIAG_FMT = f"<4I{MAX_WAITER_PIDS}I4Q"
+INPUT_DIAG_FMT = f"<4I{MAX_WAITER_PIDS}I8Q"
 
 
 def unpack_input_diag(raw: bytes) -> dict:
@@ -23,6 +23,10 @@ def unpack_input_diag(raw: bytes) -> dict:
         "wake_lat_avg_us": fields[21],
         "wake_lat_max_us": fields[22],
         "wake_samples": fields[23],
+        "retry_lat_last_us": fields[24],
+        "retry_lat_avg_us": fields[25],
+        "retry_lat_max_us": fields[26],
+        "retry_samples": fields[27],
     }
 
 

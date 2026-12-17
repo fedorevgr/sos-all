@@ -4,11 +4,11 @@
         hdr/.style={font=\scriptsize\bfseries}
     ]
     % 1. Пакет записи в символьное устройство
-    \node[hdr, anchor=west] at (-7.3, 2.75) {а\symbol{41} Пакет записи в символьное устройство \texttt{/dev/ajazz\_display} (\texttt{struct ajazz\_user\_packet} + данные):};
+    \node[hdr, anchor=west] at (-7.3, 2.75) {а\symbol{41} Пакет записи в символьное устройство (\textit{struct ajazz\_user\_packet} + данные):};
 
-    \node[cell, minimum width=3.0cm] (m1) at (-5.8, 1.95) {\texttt{magic}};
-    \node[cell, minimum width=2.3cm, right=0pt of m1] (m2) {\texttt{cmd}};
-    \node[cell, minimum width=2.5cm, right=0pt of m2] (m3) {\texttt{payload\_len}};
+    \node[cell, minimum width=3.0cm] (m1) at (-5.8, 1.95) {\textit{magic}};
+    \node[cell, minimum width=2.3cm, right=0pt of m1] (m2) {\textit{cmd}};
+    \node[cell, minimum width=2.5cm, right=0pt of m2] (m3) {\textit{payload\_len}};
     \node[cell, minimum width=6.7cm, right=0pt of m3] (m4) {Блок полезных данных};
 
     \node[anchor=north west, font=\tiny] at (m1.south west) {0};
@@ -18,22 +18,24 @@
     \node[anchor=north east, font=\tiny] at (m4.south east) {30\,728 / 16};
 
     % 2. Диагностический пакет подсистемы ввода
-    \node[hdr, anchor=west] at (-7.3, 0.85) {б\symbol{41} Диагностический пакет ввода при чтении (\texttt{struct ajazz\_input\_diag}, 112~байт):};
+    \node[hdr, anchor=west] at (-7.3, 0.85) {б\symbol{41} Диагностический пакет ввода при чтении (\textit{struct ajazz\_input\_diag}, 144~байта):};
 
-    \node[cell, minimum width=3.4cm] (t1) at (-5.60, 0.05) {Счётчики \texttt{waiters}, \texttt{missed}};
-    \node[cell, minimum width=5.6cm, right=0pt of t1] (t2) {Массив \texttt{waiter\_pids[16]}};
-    \node[cell, minimum width=5.5cm, right=0pt of t2] (t3) {Задержки \texttt{wake\_lat\_*} и \texttt{samples}};
+    \node[cell, minimum width=2.8cm] (t1) at (-5.90, 0.05) {Счётчики\\\textit{waiters}, \textit{missed}};
+    \node[cell, minimum width=3.9cm, right=0pt of t1] (t2) {Массив\\\textit{waiter\_pids[16]}};
+    \node[cell, minimum width=3.9cm, right=0pt of t2] (t3) {Пробуждение\\\textit{wake\_lat\_*}, \textit{samples}};
+    \node[cell, minimum width=3.9cm, right=0pt of t3] (t4) {Пустое пробуждение\\\textit{retry\_lat\_*}, \textit{samples}};
 
     \node[anchor=north west, font=\tiny] at (t1.south west) {0};
     \node[anchor=north west, font=\tiny] at (t2.south west) {16};
     \node[anchor=north west, font=\tiny] at (t3.south west) {80};
-    \node[anchor=north east, font=\tiny] at (t3.south east) {112};
+    \node[anchor=north west, font=\tiny] at (t4.south west) {112};
+    \node[anchor=north east, font=\tiny] at (t4.south east) {144};
 
     % 3. Канальный буфер USB
-    \node[hdr, anchor=west] at (-7.3, -1.05) {в\symbol{41} Канальный буфер кадра для шины USB (\texttt{struct ajazz\_image\_payload}):};
+    \node[hdr, anchor=west] at (-7.3, -1.05) {в\symbol{41} Канальный буфер кадра для шины USB (\textit{struct ajazz\_image\_payload}):};
 
-    \node[cell, minimum width=4.2cm] (u1) at (-5.2, -1.85) {Заголовок \texttt{ajazz\_image\_header}};
-    \node[cell, minimum width=7.2cm, right=0pt of u1] (u2) {Массив точек \texttt{pixels} в формате RGB565};
+    \node[cell, minimum width=4.2cm] (u1) at (-5.2, -1.85) {Заголовок \textit{ajazz\_image\_header}};
+    \node[cell, minimum width=7.2cm, right=0pt of u1] (u2) {Массив точек \textit{pixels} в формате RGB565};
     \node[cell, minimum width=3.1cm, right=0pt of u2] (u3) {Выравнивание};
 
     \node[anchor=north west, font=\tiny] at (u1.south west) {0};

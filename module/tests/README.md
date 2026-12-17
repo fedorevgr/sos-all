@@ -1,46 +1,30 @@
-# ajazz_display Kernel Module Tests
+# Тесты и бенчмарк модуля `ajazz_display`
 
-Test suite for `/dev/ajazz_display` driver using Python's standard `unittest` framework.
+Набор интеграционных тестов на базе `unittest` и бенчмарк задержки пробуждения для символьного устройства `/dev/ajazz_display`.
 
-## Test Scenarios
+## Сценарии
 
-| ID | Scenario | Test Case | Description | Verification |
-|---|---|---|---|---|
-| **TC-01** | **SyncTime** | `test_sync_time.py` | Sends `AjazzUserPacket` (`cmd = 0x03`) with `AjazzTimePayload` (8 bytes). Verifies RTC hardware time synchronization. | Interactive `(y/n)` |
-| **TC-02** | **PutFrame** | `test_put_frame.py` | Sends `AjazzUserPacket` (`cmd = 0x01`) with test pattern frame (32 KB) from `assets/pattern_{geometry}.rgb565` (default: 160×96). Verifies TFT panel display geometry. | Interactive `(y/n)` |
+| Файл | Назначение | Проверка |
+|---|---|---|
+| `test_sync_time.py` | Отправка команды `AJAZZ_CMD_SET_TIME` (`0x03`) с `struct ajazz_time_payload` (`8` Б) для синхронизации ЧРВ | Интерактивно `(y/n)` |
+| `test_put_frame.py` | Отправка тестового кадра `AJAZZ_CMD_FRAME_RAW` (`0x01`, `160x96` RGB565, `30 720` Б) из `assets/` | Интерактивно `(y/n)` |
+| `test_input_diag.py` | Проверка `read()` (`144` Б `struct ajazz_input_diag`): регистрация `PID` ожидающего читателя PTY и фиксация задержки пробуждения | Автоматически |
+| `bench_kbd_waiters.py` | Замер задержки пробуждения обслуженных и голодающих читателей при росте числа ожидающих процессов $N$ | Выгрузка в CSV |
 
-## Directory Structure
+## Запуск
 
-* `base.py` — Base test class `BaseDeviceTest(unittest.TestCase)` providing packet framing, device I/O helpers, and interactive confirmation prompt.
-* `test_sync_time.py` — Test case for TC-01 (SyncTime).
-* `test_put_frame.py` — Test case for TC-02 (PutFrame).
-* `run.py` — Test suite runner using `unittest.TestLoader().discover()`.
-* `assets/` — Reference test images and raw binary buffers:
-  * `reference/pattern_128x128.bmp` — Visual BMP reference for 128×128 test pattern (1px border, diagonal, colored corners).
-  * `pattern_128x128.rgb565` — Binary RGB565 buffer (32,768 bytes) for 128×128 panel geometry.
-  * `reference/pattern_160x96.bmp` — Visual BMP reference for 160×96 test pattern with padding.
-  * `pattern_160x96.rgb565` — Binary RGB565 buffer (32,768 bytes, padded) for 160×96 panel geometry.
+Все тесты:
 
-## Running Tests
-
-### Run all tests:
 ```bash
 sudo python3 module/tests/run.py
-```
-
-### Run individual tests:
-```bash
-# Default (160x96):
-sudo python3 module/tests/test_sync_time.py
-sudo python3 module/tests/test_put_frame.py
-
-# Or explicitly select geometry:
-AJAZZ_GEOMETRY=160x96 sudo python3 module/tests/test_put_frame.py
-AJAZZ_GEOMETRY=128x128 sudo python3 module/tests/test_put_frame.py
-```
-
-### Non-interactive execution:
-To skip operator prompts (e.g. in automated test pipelines):
-```bash
 NON_INTERACTIVE=1 sudo python3 module/tests/run.py
+```
+
+Отдельные тесты и бенчмарк:
+
+```bash
+sudo python3 module/tests/test_input_diag.py
+sudo python3 module/tests/test_put_frame.py
+sudo python3 module/tests/test_sync_time.py
+sudo python3 module/tests/bench_kbd_waiters.py --out rpz/scripts/waiter_latency.csv
 ```

@@ -44,7 +44,7 @@ MODULE_VERSION("0.7");
  *              Blocks for the duration of the upload and returns the byte count
  *              once committed, or a negative errno on failure.
  *   release()  gives interface 2 back to usbhid.
- *   read()     returns struct ajazz_input_diag (112 bytes).
+ *   read()     returns struct ajazz_input_diag (144 bytes).
  */
 
 static bool take_data_interface = true;
@@ -242,7 +242,7 @@ static int ajazz_release(struct inode *inode, struct file *filp)
 
 /*
  * Input Diagnostics Read Handler (Ring 0 -> Ring 3).
- * Returns struct ajazz_input_diag (112 bytes).
+ * Returns struct ajazz_input_diag (144 bytes).
  */
 static ssize_t ajazz_read(struct file *filp, char __user *ubuf,
 			  size_t count, loff_t *ppos)

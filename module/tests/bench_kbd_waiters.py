@@ -16,9 +16,9 @@ import time
 from pathlib import Path
 
 DEVICE_PATH_DEFAULT = "/dev/ajazz_display"
-INPUT_DIAG_SIZE = 112
+INPUT_DIAG_SIZE = 144
 MAX_WAITER_PIDS = 16
-INPUT_DIAG_FMT = f"<4I{MAX_WAITER_PIDS}I4Q"
+INPUT_DIAG_FMT = f"<4I{MAX_WAITER_PIDS}I8Q"
 DEFAULT_COUNTS = (1, 2, 5, 10, 20, 40, 80)
 WARMUP_ROUNDS = 5
 MEASURE_ROUNDS = 30
@@ -41,6 +41,10 @@ def read_diag(dev_fd: int) -> dict:
         "wake_lat_avg_us": f[21],
         "wake_lat_max_us": f[22],
         "wake_samples": f[23],
+        "retry_lat_last_us": f[24],
+        "retry_lat_avg_us": f[25],
+        "retry_lat_max_us": f[26],
+        "retry_samples": f[27],
     }
 
 
@@ -62,6 +66,7 @@ def spawn_pty_readers(slave_fd: int, count: int) -> list[int]:
                     chunk = os.read(slave_fd, 1)
                     if not chunk:
                         break
+                    os.sched_yield()
             except OSError:
                 pass
             finally:
@@ -113,6 +118,10 @@ def run_series(dev_fd: int, n_waiters: int, rounds: int) -> list[dict]:
                     "wake_lat_avg_us": after["wake_lat_avg_us"],
                     "wake_lat_max_us": after["wake_lat_max_us"],
                     "delta_samples": after["wake_samples"] - before["wake_samples"],
+                    "retry_lat_last_us": after["retry_lat_last_us"],
+                    "retry_lat_avg_us": after["retry_lat_avg_us"],
+                    "retry_lat_max_us": after["retry_lat_max_us"],
+                    "delta_retry": after["retry_samples"] - before["retry_samples"],
                 }
             )
     finally:
@@ -138,16 +147,24 @@ def main() -> None:
     dev_fd = os.open(args.device, os.O_RDONLY)
     all_rows: list[dict] = []
     try:
-        print(f"{'N':>4} | {'obs_W':>5} | {'avg_us':>8} | {'max_us':>8} | {'missed':>6}")
-        print("-" * 44)
+        print(
+            f"{'N':>4} | {'obs_W':>5} | {'avg_us':>8} | {'max_us':>8} | "
+            f"{'ravg_us':>8} | {'rmax_us':>8} | {'missed':>6}"
+        )
+        print("-" * 66)
         for n in args.counts:
             rows = run_series(dev_fd, n, args.rounds)
             all_rows.extend(rows)
             avg_mean = sum(r["wake_lat_avg_us"] for r in rows) / len(rows)
             max_peak = max(r["wake_lat_max_us"] for r in rows)
+            ravg_mean = sum(r["retry_lat_avg_us"] for r in rows) / len(rows)
+            rmax_peak = max(r["retry_lat_max_us"] for r in rows)
             obs_max = max(r["observed_waiters"] for r in rows)
             missed = rows[-1]["probe_missed"]
-            print(f"{n:4d} | {obs_max:5d} | {avg_mean:8.2f} | {max_peak:8d} | {missed:6d}")
+            print(
+                f"{n:4d} | {obs_max:5d} | {avg_mean:8.2f} | {max_peak:8d} | "
+                f"{ravg_mean:8.2f} | {rmax_peak:8d} | {missed:6d}"
+            )
     finally:
         os.close(dev_fd)
 
@@ -161,6 +178,10 @@ def main() -> None:
         "wake_lat_avg_us",
         "wake_lat_max_us",
         "delta_samples",
+        "retry_lat_last_us",
+        "retry_lat_avg_us",
+        "retry_lat_max_us",
+        "delta_retry",
     ]
     with args.out.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Plot wakeup-to-read-return latency vs concurrent waiter count N from CSV.
 
+Two reader populations side by side: served readers (wake -> read() return)
+and starved readers (wake -> back to sleep without data).
+
 Usage:
     python3 rpz/scripts/plot_waiter_latency.py rpz/scripts/waiter_latency.csv rpz/inc/img/03_waiter_latency.pdf
 """
@@ -13,14 +16,22 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
+SERIES = (
+    ("wake_lat_avg_us", "wake_lat_max_us"),
+    ("retry_lat_avg_us", "retry_lat_max_us"),
+)
 
-def load_grouped(csv_path: Path) -> dict[int, tuple[list[float], list[float]]]:
-    grouped: dict[int, tuple[list[float], list[float]]] = defaultdict(lambda: ([], []))
+
+def load_grouped(csv_path: Path) -> dict[int, dict[str, list[float]]]:
+    grouped: dict[int, dict[str, list[float]]] = defaultdict(
+        lambda: {key: [] for pair in SERIES for key in pair}
+    )
     with csv_path.open("r", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             n = int(row["n_waiters"])
-            grouped[n][0].append(float(row["wake_lat_avg_us"]))
-            grouped[n][1].append(float(row["wake_lat_max_us"]))
+            for pair in SERIES:
+                for key in pair:
+                    grouped[n][key].append(float(row[key]))
     return dict(sorted(grouped.items()))
 
 
@@ -28,6 +39,23 @@ def mean_std(vals: list[float]) -> tuple[float, float]:
     mean = sum(vals) / len(vals)
     var = sum((v - mean) ** 2 for v in vals) / max(len(vals) - 1, 1)
     return mean, math.sqrt(var)
+
+
+def plot_panel(ax, ns, means, stds, marker, linestyle, title):
+    ax.errorbar(
+        ns,
+        means,
+        yerr=stds,
+        marker=marker,
+        color="black",
+        linestyle=linestyle,
+        linewidth=1.3,
+        capsize=3,
+    )
+    ax.set_title(title, fontsize=10)
+    ax.set_xlabel("Число ожидающих процессов N")
+    ax.set_ylabel("Задержка, мкс")
+    ax.grid(True, linestyle="--", linewidth=0.5, alpha=0.6)
 
 
 def main() -> None:
@@ -39,19 +67,11 @@ def main() -> None:
     grouped = load_grouped(csv_path)
 
     ns = list(grouped.keys())
-    avg_means = []
-    avg_stds = []
-    max_means = []
-    max_stds = []
-
-    for n in ns:
-        avgs, maxs = grouped[n]
-        am, asd = mean_std(avgs)
-        mm, msd = mean_std(maxs)
-        avg_means.append(am)
-        avg_stds.append(asd)
-        max_means.append(mm)
-        max_stds.append(msd)
+    stats: dict[str, tuple[list[float], list[float]]] = {}
+    for pair in SERIES:
+        for key in pair:
+            vals = [mean_std(grouped[n][key]) for n in ns]
+            stats[key] = ([v[0] for v in vals], [v[1] for v in vals])
 
     plt.rcParams.update(
         {
@@ -62,36 +82,25 @@ def main() -> None:
         }
     )
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 3.6), dpi=200)
+    fig, axes = plt.subplots(2, 2, figsize=(9.2, 6.4), dpi=200)
+    (ax1, ax2), (ax3, ax4) = axes
 
-    ax1.errorbar(
-        ns,
-        avg_means,
-        yerr=avg_stds,
-        marker="o",
-        color="black",
-        linewidth=1.3,
-        capsize=3,
+    plot_panel(
+        ax1, ns, *stats["wake_lat_avg_us"], "o", "-",
+        "а) Средняя задержка пробуждения (обслуженные)",
     )
-    ax1.set_title("а) Средняя задержка пробуждения", fontsize=10)
-    ax1.set_xlabel("Число ожидающих процессов N")
-    ax1.set_ylabel("Задержка, мкс")
-    ax1.grid(True, linestyle="--", linewidth=0.5, alpha=0.6)
-
-    ax2.errorbar(
-        ns,
-        max_means,
-        yerr=max_stds,
-        marker="s",
-        color="black",
-        linestyle="--",
-        linewidth=1.3,
-        capsize=3,
+    plot_panel(
+        ax2, ns, *stats["wake_lat_max_us"], "s", "--",
+        "б) Пиковая задержка пробуждения (обслуженные)",
     )
-    ax2.set_title("б) Пиковая задержка пробуждения", fontsize=10)
-    ax2.set_xlabel("Число ожидающих процессов N")
-    ax2.set_ylabel("Задержка, мкс")
-    ax2.grid(True, linestyle="--", linewidth=0.5, alpha=0.6)
+    plot_panel(
+        ax3, ns, *stats["retry_lat_avg_us"], "o", "-",
+        "в) Средняя задержка пустого пробуждения (голодающие)",
+    )
+    plot_panel(
+        ax4, ns, *stats["retry_lat_max_us"], "s", "--",
+        "г) Пиковая задержка пустого пробуждения (голодающие)",
+    )
 
     fig.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)

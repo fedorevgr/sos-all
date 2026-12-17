@@ -24,7 +24,7 @@
     % Внешние системы и аппаратура
     \node[c4ext, text width=4.4cm, minimum height=1.85cm] (kstats) at (-5.6, 2.55) {
         \textbf{Подсистемы ввода и планировщик ОС Linux}\\[2pt]
-        {\tiny \textit{n\_tty\_read}, \textit{evdev\_read},\\точка \textit{sched\_wakeup}, \textit{procfs/sysfs}}
+        {\tiny \textit{n\_tty\_read}, \textit{evdev\_read},\\\textit{sched\_wakeup}/\textit{sched\_switch}, \textit{procfs/sysfs}}
     };
 
     \node[c4ext, text width=5.6cm, minimum height=1.05cm] (usbstack) at (1.9, -0.85) {
@@ -36,7 +36,7 @@
     };
 
     % Связи
-    \draw[c4rel] (userapp.south) -- node[rellbl, right=4pt] {Диагностика, кадры и время\\(\textit{/dev/ajazz\_display})} (lkm.north);
+    \draw[c4rel] (userapp.south) -- node[rellbl, right=4pt] {Диагностика, кадры и время\\(символьное устройство)} (lkm.north);
 
     \draw[c4rel] (userapp.west) -| node[rellbl, pos=0.35, above=2pt] {Прерывания и LED\\(\textit{procfs}, \textit{sysfs})} (kstats.north);
 

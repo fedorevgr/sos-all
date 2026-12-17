@@ -1,0 +1,93 @@
+\begin{tikzpicture}[
+        every node/.style={font=\scriptsize, align=center},
+        lifeline/.style={draw=black, thick, fill=black!6, rectangle, minimum width=2.45cm, minimum height=0.68cm, inner sep=3pt},
+        act/.style={draw=black, thick, fill=white, rectangle, minimum width=0.22cm, inner sep=0pt},
+        msg/.style={thick, -{Latex[length=2.1mm, width=1.4mm]}},
+        asyncmsg/.style={thick, -{Straight Barb[length=2.3mm, width=1.8mm]}},
+        retmsg/.style={thick, dashed, -{Latex[length=2.1mm, width=1.4mm]}},
+        msglbl/.style={font=\scriptsize, align=center, above=2pt, fill=white, inner sep=1pt},
+        frag/.style={draw=black!85, thick},
+        fragtab/.style={draw=black!85, thick, fill=black!6, font=\scriptsize\bfseries},
+        stateinv/.style={draw=black!85, thick, fill=white, rounded rectangle, inner sep=3pt, font=\scriptsize},
+        envline/.style={dash dot, thick, black!55},
+        envlbl/.style={font=\scriptsize\bfseries, text=black!80}
+    ]
+    % Вертикальные линии разграничения сред выполнения (Ring 3 | Ring 0 | Аппаратура)
+    \draw[envline] (1.75,  1.25) -- (1.75,  -15.10);
+    \draw[envline] (16.50, 1.25) -- (16.50, -15.10);
+
+    % Подписи сред выполнения
+    \node[envlbl] at (0.00,  0.92) {Пространство\\пользователя};
+    \node[envlbl] at (9.15,  0.92) {Пространство ядра};
+    \node[envlbl] at (18.20, 0.92) {Аппаратный\\уровень};
+
+    % Заголовки линий жизни (UML 2.x Sequence Diagram)
+    \node[lifeline] (proc)  at (0.0,  0) {\textbf{Процесс}};
+    \node[lifeline] (vfs)   at (3.5,  0) {\textbf{ВФС}};
+    \node[lifeline] (tty)   at (7.3,  0) {\textbf{TTY / evdev}};
+    \node[lifeline] (sched) at (11.3, 0) {\textbf{Планировщик}};
+    \node[lifeline] (usb)   at (14.8, 0) {\textbf{USB / HID}};
+    \node[lifeline] (kbd)   at (18.2, 0) {\textbf{Клавиатура}};
+
+    % Вертикальные линии жизни
+    \foreach \x/\n in {0.0/proc, 3.5/vfs, 7.3/tty, 11.3/sched, 14.8/usb, 18.2/kbd} {
+        \draw[dashed, thick, black!75] (\n.south) -- (\x, -15.05);
+    }
+
+    % Горизонтальная линия границы ожидания (TASK_INTERRUPTIBLE)
+    \draw[dashed, thick, black!55] (-1.20, -6.75) -- (19.45, -6.75);
+    \node[font=\tiny\itshape, text=black!75, fill=white, inner sep=2pt] at (13.05, -6.75) {ожидание нажатия клавиши};
+
+    % Прямоугольники активности
+    \draw[act] (-0.11, -0.85) rectangle (0.11, -14.65);
+    \draw[act] (3.39,  -1.50) rectangle (3.61, -14.45);
+    \draw[act] (7.19,  -3.15) rectangle (7.41, -6.10);
+    \draw[act] (11.19, -5.85) rectangle (11.41, -6.30);
+    \draw[act] (18.09, -7.65) rectangle (18.31, -8.15);
+    \draw[act] (14.69, -7.85) rectangle (14.91, -9.85);
+    \draw[act] (7.19,  -9.75) rectangle (7.41, -11.25);
+    \draw[act] (11.19, -11.05) rectangle (11.41, -12.05);
+    \draw[act] (7.19,  -11.95) rectangle (7.41, -13.70);
+
+    % 1. Системный вызов read() -> VFS
+    \draw[msg] (0.11, -1.50) -- node[msglbl] {\textit{read(fd, buf, count)}\\\textit{ksys\_read()} $\rightarrow$ \textit{vfs\_read()}} (3.39, -1.50);
+
+    % 2. Комбинированный фрагмент alt: TTY (stdin) vs evdev (/dev/input/eventX)
+    \draw[frag] (2.75, -1.85) rectangle (8.35, -5.05);
+    \path[fragtab] (2.75, -1.85) -- (3.65, -1.85) -- (3.65, -2.16) -- (3.45, -2.34) -- (2.75, -2.34) -- cycle;
+    \node[font=\scriptsize\bfseries, anchor=west] at (2.86, -2.09) {alt};
+    \node[font=\scriptsize, anchor=west, fill=white, inner sep=1pt] at (3.75, -2.09) {[\textit{stdin} (\textit{TTY})]};
+    \draw[msg] (3.61, -3.15) -- node[msglbl] {\textit{tty\_read()} $\rightarrow$ \textit{n\_tty\_read()}} (7.19, -3.15);
+
+    \draw[dashed, thick, black!75] (2.75, -3.50) -- (8.35, -3.50);
+    \node[font=\scriptsize, anchor=west, fill=white, inner sep=1pt] at (3.75, -3.76) {[\textit{/dev/input/eventX}]};
+    \draw[msg] (3.61, -4.75) -- node[msglbl] {\textit{evdev\_read()}} (7.19, -4.75);
+
+    % 3. Переход в сон в wait_queue_head_t
+    \draw[msg] (7.41, -5.95) -- node[msglbl] {\textit{wait\_woken()} / \textit{schedule()}\\(сон в \textit{wait\_queue\_head\_t})} (11.19, -5.95);
+
+    % Инвариант состояния (UML 2.x StateInvariant)
+    \node[stateinv] at (7.3, -6.75) {\{\textit{TASK\_INTERRUPTIBLE}\}};
+
+    % 4. Прерывание от клавиатуры по USB HID
+    \draw[asyncmsg] (18.09, -7.85) -- node[msglbl] {\textit{Interrupt IN} (\textit{IF}~0, $8$~Б)\\нажатие клавиши} (14.91, -7.85);
+
+    % Самовызов в USB/HID (строго внутри зоны Ring 0)
+    \draw[msg] (14.69, -8.25) -- (14.05, -8.25) -- (14.05, -8.85) -- (14.69, -8.85);
+    \node[font=\tiny, anchor=east, align=right, fill=white, inner sep=1pt] at (13.98, -8.55) {\textit{xhci\_irq()} $\rightarrow$ \textit{hid\_irq\_in()}\\$\rightarrow$ \textit{hid\_input\_report()}};
+
+    % Доставка события в TTY / evdev
+    \draw[msg] (14.69, -9.75) -- node[msglbl] {\textit{input\_event()} $\rightarrow$ \textit{kbd\_event()}\\$\rightarrow$ \textit{n\_tty\_receive\_buf\_common()} / \textit{evdev\_event()}} (7.41, -9.75);
+
+    % Пробуждение ожидающего потока (точка трассировки sched_wakeup)
+    \draw[msg] (7.41, -11.10) -- node[msglbl, fill=none, font=\tiny] {\textit{wake\_up\_interruptible()} $\rightarrow$ \textit{try\_to\_wake\_up()}\\(точка трассировки \textit{sched\_wakeup})} (11.19, -11.10);
+    \draw[retmsg] (11.19, -11.95) -- node[msglbl] {пробуждение (\textit{TASK\_RUNNING})} (7.41, -11.95);
+
+    % Копирование данных в пространство пользователя (самовызов на TTY/evdev)
+    \draw[msg] (7.41, -12.35) -- (8.10, -12.35) -- (8.10, -12.95) -- (7.41, -12.95);
+    \node[font=\scriptsize, anchor=west, align=left, fill=white, inner sep=1pt] at (8.18, -12.65) {\textit{copy\_to\_user(buf, read\_buf)}};
+
+    % Возврат из n_tty_read / evdev_read -> vfs_read -> read()
+    \draw[retmsg] (7.19, -13.65) -- node[msglbl] {число байт} (3.61, -13.65);
+    \draw[retmsg] (3.39, -14.45) -- node[msglbl] {возврат из \textit{read()}\\(символы в \textit{buf})} (0.11, -14.45);
+\end{tikzpicture}

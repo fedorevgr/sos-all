@@ -45,8 +45,17 @@ static u32 lat_count;
 static u64 lat_last_us;
 static u64 lat_total_samples;
 
+/* wake -> back-to-sleep-without-data intervals (herd losers) */
+static u64 retry_ring[AJAZZ_LAT_RING_SIZE];
+static u32 retry_head;
+static u32 retry_count;
+static u64 retry_last_us;
+static u64 retry_total_samples;
+
 static struct tracepoint *sched_wakeup_tp;
+static struct tracepoint *sched_switch_tp;
 static bool sched_wakeup_registered;
+static bool sched_switch_registered;
 static bool tty_rp_registered;
 static bool evdev_rp_registered;
 
@@ -157,8 +166,49 @@ static void notrace probe_sched_wakeup(void *data, struct task_struct *p)
 	raw_spin_lock_irqsave(&diag_lock, flags);
 	for (i = 0; i < AJAZZ_WAITER_SLOTS; i++) {
 		if (waiter_table[i].used && waiter_table[i].tid == tid) {
-			if (waiter_table[i].wake_ns == 0)
-				waiter_table[i].wake_ns = ktime_get_ns();
+			waiter_table[i].wake_ns = ktime_get_ns();
+			break;
+		}
+	}
+	raw_spin_unlock_irqrestore(&diag_lock, flags);
+}
+
+/*
+ * Fires on every context switch while waiters exist: a tracked reader that
+ * goes back to TASK_INTERRUPTIBLE sleep with a pending wake timestamp woke
+ * up, found no data and lost the herd race. Record that interval separately
+ * so starved readers are visible in the stats too.
+ */
+static void notrace probe_sched_switch(void *data, bool preempt,
+		struct task_struct *prev, struct task_struct *next,
+		unsigned int prev_state)
+{
+	unsigned long flags;
+	u64 now_ns;
+	pid_t tid;
+	int i;
+
+	if (!READ_ONCE(active_waiters))
+		return;
+	if (!(prev_state & TASK_INTERRUPTIBLE))
+		return;
+
+	tid = prev->pid;
+	now_ns = ktime_get_ns();
+
+	raw_spin_lock_irqsave(&diag_lock, flags);
+	for (i = 0; i < AJAZZ_WAITER_SLOTS; i++) {
+		if (waiter_table[i].used && waiter_table[i].tid == tid &&
+		    waiter_table[i].wake_ns != 0) {
+			u64 lat_us = (now_ns - waiter_table[i].wake_ns) / NSEC_PER_USEC;
+
+			retry_ring[retry_head] = lat_us;
+			retry_head = (retry_head + 1) % AJAZZ_LAT_RING_SIZE;
+			if (retry_count < AJAZZ_LAT_RING_SIZE)
+				retry_count++;
+			retry_last_us = lat_us;
+			retry_total_samples++;
+			waiter_table[i].wake_ns = 0;
 			break;
 		}
 	}
@@ -169,6 +219,8 @@ static void lookup_sched_wakeup_tp(struct tracepoint *tp, void *priv)
 {
 	if (!strcmp(tp->name, "sched_wakeup"))
 		sched_wakeup_tp = tp;
+	else if (!strcmp(tp->name, "sched_switch"))
+		sched_switch_tp = tp;
 }
 
 static struct kretprobe tty_rp = {
@@ -192,6 +244,7 @@ int ajazz_input_diag_init(void)
 	int ret;
 
 	sched_wakeup_tp = NULL;
+	sched_switch_tp = NULL;
 	for_each_kernel_tracepoint(lookup_sched_wakeup_tp, NULL);
 	if (sched_wakeup_tp) {
 		ret = tracepoint_probe_register(sched_wakeup_tp,
@@ -205,6 +258,20 @@ int ajazz_input_diag_init(void)
 		}
 	} else {
 		pr_warn("ajazz_display: sched_wakeup tracepoint not found\n");
+	}
+
+	if (sched_switch_tp) {
+		ret = tracepoint_probe_register(sched_switch_tp,
+						(void *)probe_sched_switch,
+						NULL);
+		if (ret) {
+			pr_warn("ajazz_display: sched_switch tracepoint failed: %d\n",
+				ret);
+		} else {
+			sched_switch_registered = true;
+		}
+	} else {
+		pr_warn("ajazz_display: sched_switch tracepoint not found\n");
 	}
 
 	ret = register_kretprobe(&tty_rp);
@@ -221,8 +288,9 @@ int ajazz_input_diag_init(void)
 		evdev_rp_registered = true;
 	}
 
-	pr_info("ajazz_display: input_diag ready (tty=%d, evdev=%d, wakeup_tp=%d)\n",
-		tty_rp_registered, evdev_rp_registered, sched_wakeup_registered);
+	pr_info("ajazz_display: input_diag ready (tty=%d, evdev=%d, wakeup_tp=%d, switch_tp=%d)\n",
+		tty_rp_registered, evdev_rp_registered, sched_wakeup_registered,
+		sched_switch_registered);
 	return 0;
 }
 
@@ -235,6 +303,12 @@ void ajazz_input_diag_exit(void)
 	if (tty_rp_registered) {
 		unregister_kretprobe(&tty_rp);
 		tty_rp_registered = false;
+	}
+	if (sched_switch_registered && sched_switch_tp) {
+		tracepoint_probe_unregister(sched_switch_tp,
+					    (void *)probe_sched_switch,
+					    NULL);
+		sched_switch_registered = false;
 	}
 	if (sched_wakeup_registered && sched_wakeup_tp) {
 		tracepoint_probe_unregister(sched_wakeup_tp,
@@ -271,7 +345,10 @@ void ajazz_input_diag_snapshot(struct ajazz_input_diag *diag)
 	u32 tty_cnt = 0;
 	u64 sum_us = 0;
 	u64 max_us = 0;
+	u64 retry_sum_us = 0;
+	u64 retry_max_us = 0;
 	u32 samples_in_ring;
+	u32 retry_in_ring;
 	u32 i;
 	u32 j;
 
@@ -313,6 +390,18 @@ void ajazz_input_diag_snapshot(struct ajazz_input_diag *diag)
 
 	diag->wake_lat_last_us = lat_last_us;
 	diag->wake_samples = lat_total_samples;
+
+	retry_in_ring = retry_count;
+	for (i = 0; i < retry_in_ring; i++) {
+		u64 v = retry_ring[i];
+
+		retry_sum_us += v;
+		if (v > retry_max_us)
+			retry_max_us = v;
+	}
+
+	diag->retry_lat_last_us = retry_last_us;
+	diag->retry_samples = retry_total_samples;
 	raw_spin_unlock_irqrestore(&diag_lock, flags);
 
 	sort_pids_asc(unique_pids, unique_count);
@@ -326,4 +415,7 @@ void ajazz_input_diag_snapshot(struct ajazz_input_diag *diag)
 	if (samples_in_ring > 0)
 		diag->wake_lat_avg_us = div64_u64(sum_us, samples_in_ring);
 	diag->wake_lat_max_us = max_us;
+	if (retry_in_ring > 0)
+		diag->retry_lat_avg_us = div64_u64(retry_sum_us, retry_in_ring);
+	diag->retry_lat_max_us = retry_max_us;
 }

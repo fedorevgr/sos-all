@@ -78,11 +78,15 @@ pub struct AjazzInputDiag {
     pub wake_lat_avg_us: u64,
     pub wake_lat_max_us: u64,
     pub wake_samples: u64,
+    pub retry_lat_last_us: u64,
+    pub retry_lat_avg_us: u64,
+    pub retry_lat_max_us: u64,
+    pub retry_samples: u64,
 }
 
 const _: () = assert!(size_of::<AjazzUserPacket>() == 8);
 const _: () = assert!(size_of::<AjazzTimePayload>() == 8);
-const _: () = assert!(size_of::<AjazzInputDiag>() == 112);
+const _: () = assert!(size_of::<AjazzInputDiag>() == 144);
 
 /// Plain-old-data that crosses the kernel boundary as raw bytes.
 ///
@@ -121,8 +125,8 @@ mod tests {
     }
 
     #[test]
-    fn input_diag_wire_size_is_112_bytes() {
+    fn input_diag_wire_size_is_144_bytes() {
         let diag = AjazzInputDiag::default();
-        assert_eq!(diag.as_bytes().len(), 112);
+        assert_eq!(diag.as_bytes().len(), 144);
     }
 }

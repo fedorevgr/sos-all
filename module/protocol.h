@@ -224,13 +224,17 @@ struct ajazz_input_diag {
 	__u64 wake_lat_avg_us;
 	__u64 wake_lat_max_us;
 	__u64 wake_samples;
+	__u64 retry_lat_last_us;
+	__u64 retry_lat_avg_us;
+	__u64 retry_lat_max_us;
+	__u64 retry_samples;
 } __packed;
 
 static_assert(sizeof(struct ajazz_user_packet) == 8,
 	      "ajazz_user_packet must be 8 bytes");
 static_assert(sizeof(struct ajazz_time_payload) == 8,
 	      "ajazz_time_payload must be 8 bytes");
-static_assert(sizeof(struct ajazz_input_diag) == 112,
-	      "ajazz_input_diag must be 112 bytes");
+static_assert(sizeof(struct ajazz_input_diag) == 144,
+	      "ajazz_input_diag must be 144 bytes");
 
 #endif /* _AJAZZ_PROTOCOL_H */

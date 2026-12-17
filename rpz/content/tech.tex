@@ -1,7 +1,5 @@
 \chapter{Технологический раздел}
 
-В разделе обоснован выбор средств реализации, приведены структура исходного кода и ключевые структуры данных загружаемого модуля ядра \textit{ajazz\_display}, описаны примеры работы программы и диагностические журналы.
-
 \section{Выбор языка и среды программирования}
 
 В качестве языка реализации загружаемого модуля ядра был выбран язык C, поскольку загружаемые модули ядра Linux, подсистема USB, виртуальная файловая система и механизмы трассировки (\textit{kretprobe}, \textit{tracepoint}) предоставляют программные интерфейсы на языке C.
@@ -44,6 +42,26 @@ static struct usb_driver ajazz_driver = {
     label={lst:vfs-structs}
 ]{../module/main.c}
 
+В листинге~\ref{lst:kretprobe-structs} приведено заполнение структур \textit{struct kretprobe} для перехвата входа и возврата функций \textit{n\_tty\_read()} и \textit{evdev\_read()} (\textit{module/input\_diag.c}), а в листинге~\ref{lst:kretprobe-init}~--- регистрация точек трассировки \textit{sched\_wakeup}, \textit{sched\_switch} и обеих проб в функции \textit{ajazz\_input\_diag\_init()}.
+
+\lstinputlisting[
+    language=C,
+    firstline=213,
+    lastline=227,
+    caption={Заполнение структур проб \textit{kretprobe} для перехвата чтения ввода (\textit{module/input\_diag.c})},
+    label={lst:kretprobe-structs}
+]{inc/listings/input_diag.c}
+
+\lstinputlisting[
+    language=C,
+    float=htb,
+    firstline=229,
+    lastline=282,
+    caption={Регистрация точек трассировки \textit{sched\_wakeup}, \textit{sched\_switch} и проб \textit{kretprobe} (\textit{module/input\_diag.c})},
+    label={lst:kretprobe-init}
+]{inc/listings/input_diag.c}
+\FloatBarrier
+
 Назначение файлов исходного кода программы сведено в таблицу~\ref{tab:source-structure}.
 Полные тексты загружаемого модуля ядра на языке C приведены в приложении~А.
 
@@ -62,7 +80,7 @@ static struct usb_driver ajazz_driver = {
         \hline
         \textit{module/display.c} & Передача кадра и установка ЧРВ \\
         \hline
-        \textit{module/input\_diag.c} & Перехват \textit{n\_tty\_read}/\textit{evdev\_read} через \textit{kretprobe}, точка трассировки \textit{sched\_wakeup} и формирование диагностического пакета \\
+        \textit{module/input\_diag.c} & Перехват \textit{n\_tty\_read}/\textit{evdev\_read} через \textit{kretprobe}, точки трассировки \textit{sched\_wakeup} и \textit{sched\_switch}, формирование диагностического пакета \\
         \hline
         \textit{utility/src/protocol/} & Зеркальные упакованные структуры ABI ВФС \\
         \hline
@@ -108,6 +126,15 @@ static struct usb_driver ajazz_driver = {
     \item \textit{Caps}, \textit{Num}~--- состояние индикаторов \textit{Caps Lock} и \textit{Num Lock}.
 \end{itemize}
 
+Пример вывода экрана «Ожидание ввода» непосредственно на встроенный TFT-дисплей клавиатуры Ajazz AK832 Pro приведён на рисунке~\ref{fig:kbd-display-demo}: зафиксировано $3$~процесса, ожидающих ввод (\textit{PID} $6514$, $48590$, $52129$), при средней задержке пробуждения $5$~мкс и максимальной~$8$~мкс.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.68\textwidth]{inc/img/kbd_display_demo.jpg}
+    \caption{Отображение диагностического экрана «Ожидание ввода» на встроенном дисплее клавиатуры Ajazz AK832 Pro}
+    \label{fig:kbd-display-demo}
+\end{figure}
+
 В листинге~\ref{lst:runtime-logs} приведены диагностические журналы ядра (\textit{dmesg}) при загрузке, регистрации проб, привязке, открытии, обработке ошибочного пакета, закрытии и выгрузке модуля \textit{ajazz\_display}, а также журнал запуска и перечитывания конфигурации утилиты \textit{ajazz-utility}.
 
 \begin{lstlisting}[
@@ -118,7 +145,7 @@ static struct usb_driver ajazz_driver = {
 $ dmesg | grep ajazz_display
 [  142.310412] ajazz_display 1-4:1.3: ajazz_display: control interface 3 bound;
                write 30720 bytes to /dev/ajazz_display for a frame
-[  142.310520] ajazz_display: input_diag ready (tty=1, evdev=1, wakeup_tp=1)
+[  142.310520] ajazz_display: input_diag ready (tty=1, evdev=1, wakeup_tp=1, switch_tp=1)
 [  142.310590] ajazz_display: /dev/ajazz_display ready
 [  148.004120] ajazz_display: opened, interface 2 claimed, ready for frames
 [  153.218904] ajazz_display: already open by another process
@@ -138,7 +165,7 @@ $ ajazz-utility /etc/ajazz/config.toml
 
 В результате данного раздела были выполнены следующие задачи:
 \begin{itemize}
-    \item реализован драйвер устройства в виде загружаемого модуля ядра на языке C с подсистемой перехвата чтения ввода (\textit{kretprobe}, \textit{sched\_wakeup});
+    \item реализован драйвер устройства в виде загружаемого модуля ядра на языке C с подсистемой перехвата чтения ввода (\textit{kretprobe}, \textit{sched\_wakeup}, \textit{sched\_switch});
     \item реализована пользовательская утилита на языке Rust для визуализации нумерованного списка ожидающих процессов и задержек пробуждения;
     \item проведено тестирование модуля ядра и пользовательской утилиты;
     \item представлены примеры формируемых экранов и диагностические журналы работы модуля ядра и утилиты.
